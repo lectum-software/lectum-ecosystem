@@ -1,6 +1,7 @@
 # ADR-0743 - Avisos de cortesia (TASK-382)
 
-Status: implementacao local; ativacao e aprovacao visual pendentes.
+Status: implementacao local; previa aprovada, publicacao e ativacao pendentes.
+Previa dos avisos aprovada em 30/11/2026; publicacao continua pendente. Pedido adicional: prazo de concessao de 14 dias, sem alterar o padrao de 90 dias ou o calendario de avisos. A selecao padrao deixa de depender do indice da lista.
 
 Reutilizar notification, notification_delivery, push e template transactional. Feature flag backend opcional COURTESY_EXPIRY_NOTICES_ENABLED=false; nenhum envio por startup ate ativacao explicita. Contrato aditivo courtesy_notice no billing/current; frontend antigo ignora, novo tolera ausencia.
 

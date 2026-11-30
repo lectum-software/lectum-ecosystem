@@ -37,6 +37,7 @@ import {
 import { gatewayLabel, sourceLabel } from "./billing-labels";
 
 const COURTESY_PERIOD_OPTIONS = [
+  { days: 14, label: "14 dias" },
   { days: 30, label: "30 dias" },
   { days: 90, label: "90 dias" },
   { days: 180, label: "180 dias" },

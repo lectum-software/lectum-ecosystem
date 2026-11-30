@@ -28,6 +28,8 @@ Publicar backend/frontend aditivamente, flag desligada. Conferir destinatarios a
 
 ## Evidencias locais
 
+Ajuste adicional aprovado em 30/11/2026: incluir 14 dias no seletor administrativo de concessao, mantendo 30/90/180/365 dias e o padrao de 90 dias. Nao altera cortesias existentes nem os avisos de 7/3/1 dia. Sem publicacao.
+
 - Galeria ignorada out/courtesy-notices-preview/index.html: 24 variacoes, componentes reais, template transactional real, textos push sem simular fidelidade do sistema operacional.
 - Playwright/Chrome isolado: 72 combinacoes (320/390/1280 px), sem overflow horizontal ou pagina vazia; screenshots mobile revisados.
 - Builds backend/frontend aprovados. Testes dedicados de politica e SSR aprovados.

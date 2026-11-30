@@ -61,7 +61,7 @@ const CourtesyGrantForm = ({ billing, id }: { billing: AdminPsychologistBilling;
         ) || "",
       crp_registration_date: formatInputDate(billing.courtesy.crp_registration_date),
       notes: "",
-      period_days: String(billing.courtesy.period_options[1]?.days ?? 90),
+      period_days: "90",
       regional_crp: resolveCrpRegionFieldValue(billing.courtesy.regional_crp),
     },
     mode: "onSubmit",
@@ -91,7 +91,7 @@ const CourtesyGrantForm = ({ billing, id }: { billing: AdminPsychologistBilling;
         ) || "",
       crp_registration_date: formatInputDate(billing.courtesy.crp_registration_date),
       notes: "",
-      period_days: String(billing.courtesy.period_options[1]?.days ?? 90),
+      period_days: "90",
       regional_crp: resolveCrpRegionFieldValue(billing.courtesy.regional_crp),
     });
     confirmationForm.reset({ confirmation: "" });
