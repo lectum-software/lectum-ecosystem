@@ -22,6 +22,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNotification } from "@/api/callers/notification";
 import type { notification as ApiNotification } from "@/api/generator/types";
 import { BrowserPushNotice } from "@/components/notifications/browser-push-notice";
+import { CourtesyNotificationCard } from "@/components/notifications/courtesy-notification-card";
 import { VerificationVideoNotification } from "@/components/notifications/verification-video-notification";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InfiniteListLoader } from "@/components/ui/infinite-list-loader";
@@ -445,6 +446,24 @@ export const NotificationsLogic = () => {
   }, [hasAuthToken, index.isError, index.isLoading, seen]);
 
   const renderItem = (item: NotificationItem) => {
+    if (item.message_key === "courtesy_expiring") {
+      return (
+        <li key={item.id}>
+          <CourtesyNotificationCard
+            title={
+              getStringProp(item.message_props, "title") || "Sua cortesia está chegando ao fim"
+            }
+            body={getStringProp(item.message_props, "body") || "Confira sua assinatura na Lectum."}
+            href={item.redirect}
+            read={Boolean(item.read)}
+            time={getRelativeTime(item.createdAt)}
+            onRead={() => {
+              if (!item.read && item.id) update.mutate({ id: item.id, read: true });
+            }}
+          />
+        </li>
+      );
+    }
     if (item.message_key === "weekly_whatsapp_report") {
       return (
         <li key={item.id}>

@@ -66,6 +66,7 @@ test("a tela usa o módulo temporal sem redefinir as funções extraídas", () =
   );
   assert.doesNotMatch(source, /const (startOfToday|getRelativeTime|groupNotifications) =/);
   assert.match(source, /useMemo\(\(\) => groupNotifications\(items\), \[items\]\)/);
-  assert.equal(source.match(/getRelativeTime\(item.createdAt\)/g)?.length, 2);
+  assert.equal(source.match(/getRelativeTime\(item.createdAt\)/g)?.length, 3);
 });
 import "../../../components/notifications/verification-video-policy.test.mjs";
+import "../../../components/notifications/courtesy-notice.test.mjs";

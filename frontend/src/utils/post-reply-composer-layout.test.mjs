@@ -108,7 +108,8 @@ test("single-line text and placeholder share the media button vertical center", 
   const composer = readSource(
     "../app/app/community/[slug]/post/[id]/components/reply-composer.tsx",
   );
-  assert.match(form, /min-h-\[44px\].*py-3 text-sm leading-5/);
+  assert.match(form, /min-h-\[44px\].*py-3 text-\[16px\] leading-5/);
+  assert.match(form, /md:pointer-fine:text-sm/);
   assert.match(form, /autoGrow: true/);
   assert.match(form, /max-h-\[160px\]/);
   assert.match(composer, /top-1\/2 left-1 z-10 -translate-y-1\/2/);

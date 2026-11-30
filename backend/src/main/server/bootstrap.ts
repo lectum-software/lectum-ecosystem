@@ -1,5 +1,6 @@
 import { prisma } from "@/external/prisma/client";
 import { captureOperationalError, flushSentry } from "@/infra/observability/sentry";
+import { startCourtesyNoticeScheduler, stopCourtesyNoticeScheduler } from "@/main/billing/courtesy";
 import { startBillingDunningScheduler, stopBillingDunningScheduler } from "@/main/billing/dunning";
 import { startInvoiceScheduler, stopInvoiceScheduler } from "@/main/billing/invoices";
 import {
@@ -40,6 +41,7 @@ const server = app.listen(env.PORT, () => {
   startNotificationDigestScheduler();
   startNotificationCampaignScheduler();
   startBillingDunningScheduler();
+  startCourtesyNoticeScheduler();
   startStripeBillingScheduler();
   startInvoiceScheduler();
   startAccountMediaCleanup();
@@ -57,6 +59,7 @@ const shutdown = async () => {
   stopNotificationCampaignScheduler();
   stopNotificationDigestScheduler();
   stopBillingDunningScheduler();
+  stopCourtesyNoticeScheduler();
   stopStripeBillingScheduler();
   stopInvoiceScheduler();
   stopAccountMediaCleanup();

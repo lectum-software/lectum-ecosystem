@@ -18,6 +18,7 @@ import { FollowBeforePublishDialog } from "@/components/community/follow-before-
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { LegalAcceptanceRequest } from "@/components/legal/acceptance-request";
 import { canPromptLegalOnPath } from "@/components/legal/policy";
+import { CourtesyExpiryBanner } from "@/components/notifications/courtesy-expiry-banner";
 import { useVerificationVideo } from "@/components/notifications/use-verification-video";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Logo, LogoIcon } from "@/components/ui/logo";
@@ -599,6 +600,7 @@ const PrivateTemplateContent = ({
     <>
       <NotificationManager />
       <PageShell contentClassName={pageShellClassName} style={pageShellStyle}>
+        <CourtesyExpiryBanner enabled={Boolean(hasToken && sessionUser?.role === "psicologo")} />
         {children}
       </PageShell>
       {navigationMarkup}

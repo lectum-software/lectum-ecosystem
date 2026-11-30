@@ -44,6 +44,20 @@ test("composer uses viewport height plus top and does not double-compensate nati
   );
 });
 
+test("first and nested reply targets keep the editor above a panning keyboard viewport", () => {
+  let currentOffset = 0;
+  for (const viewportTop of [0, 80, 0, 120, 0]) {
+    const nextOffset = getReplyKeyboardOffset({
+      ...keyboard,
+      viewportTop,
+      currentOffset,
+      composerBottom: keyboard.layoutHeight - currentOffset,
+    });
+    assert.ok(keyboard.layoutHeight - nextOffset <= viewportTop + keyboard.viewportHeight);
+    currentOffset = nextOffset;
+  }
+});
+
 test("keyboard dismissal clears the offset even when composer active state was retained", () => {
   assert.equal(getReplyKeyboardOffset({ ...keyboard, focused: false, currentOffset: 272 }), 0);
   assert.equal(getReplyKeyboardOffset({ ...keyboard, viewportHeight: 844, currentOffset: 272 }), 0);

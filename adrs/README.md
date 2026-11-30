@@ -827,3 +827,4 @@ Formato recomendado:
 - [ADR-0741 — Pixel com recibos confirmados da API](0741-meta-pixel-confirmed-events.md)
 
 - [ADR-0742 — PageView explicito com consentimento](0742-meta-pixel-page-views.md)
+- [ADR-0743 — Avisos de fim da cortesia](0743-courtesy-expiry-notices.md)

@@ -73,6 +73,7 @@ export type BillingPlansResponse = {
 };
 
 export type BillingCurrentResponse = {
+  courtesy_notice?: CourtesyExpiryNotice | null;
   current: ProfessionalSubscription | null;
   billing_address_complete?: boolean;
   billing_address_editable?: boolean;
@@ -81,6 +82,16 @@ export type BillingCurrentResponse = {
     device_session_id?: boolean;
     device_session_id_dotted?: boolean;
   };
+};
+
+export type CourtesyExpiryNotice = {
+  title: string;
+  body: string;
+  expires_at: string;
+  days_remaining: number;
+  scheduled: boolean;
+  action: string;
+  href: string;
 };
 
 export type BillingPaymentMethod = {
