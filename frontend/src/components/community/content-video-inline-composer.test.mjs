@@ -74,6 +74,13 @@ test("post reply editor avoids focus zoom for touch screens and keeps desktop ty
       );
       const input = page.getByRole("textbox");
       assert.equal(await input.evaluate((el) => getComputedStyle(el).fontSize), expected);
+      const placeholderSize = await input.evaluate(
+        (el) => getComputedStyle(el, "::before").fontSize,
+      );
+      const previousSize = await page.evaluate(
+        () => `${Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.875}px`,
+      );
+      assert.equal(placeholderSize, previousSize);
       await input.focus();
       assert.equal(await input.evaluate((el) => getComputedStyle(el).fontSize), expected);
       assert.equal(await input.evaluate((el) => el === document.activeElement), true);

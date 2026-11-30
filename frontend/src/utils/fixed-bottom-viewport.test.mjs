@@ -60,11 +60,48 @@ test("first and nested reply targets keep the editor above a panning keyboard vi
 
 test("keyboard dismissal clears the offset even when composer active state was retained", () => {
   assert.equal(getReplyKeyboardOffset({ ...keyboard, focused: false, currentOffset: 272 }), 0);
-  assert.equal(getReplyKeyboardOffset({ ...keyboard, viewportHeight: 844, currentOffset: 272 }), 0);
+  assert.equal(
+    getReplyKeyboardOffset({
+      ...keyboard,
+      viewportHeight: 844,
+      currentOffset: 272,
+      composerBottom: 844 - 272,
+    }),
+    0,
+  );
   assert.equal(getReplyKeyboardOffset({ ...keyboard, viewportHeight: 820 }), 0);
-  assert.equal(getReplyKeyboardOffset({ ...keyboard, layoutHeight: 500, viewportTop: 0 }), 0);
+  assert.equal(
+    getReplyKeyboardOffset({ ...keyboard, layoutHeight: 500, viewportTop: 0, composerBottom: 500 }),
+    0,
+  );
   assert.equal(getReplyKeyboardOffset({ ...keyboard, scale: 2 }), 0);
   assert.equal(getReplyKeyboardOffset({ ...keyboard, composerBottom: Number.NaN }), 0);
+});
+
+test("resized iOS layout still corrects a fixed footer hidden behind the keyboard", () => {
+  const offset = getReplyKeyboardOffset({ ...keyboard, layoutHeight: 500, viewportTop: 0 });
+  assert.equal(offset, 352);
+  assert.equal(
+    getReplyKeyboardOffset({
+      ...keyboard,
+      layoutHeight: 500,
+      viewportTop: 0,
+      composerBottom: 844 - offset,
+      currentOffset: offset,
+    }),
+    offset,
+  );
+  assert.equal(
+    getReplyKeyboardOffset({
+      ...keyboard,
+      layoutHeight: 844,
+      viewportHeight: 844,
+      viewportTop: 0,
+      composerBottom: 844 - offset,
+      currentOffset: offset,
+    }),
+    0,
+  );
 });
 
 test("small keyboard overlaps are corrected and repeated scroll measurements do not accumulate", () => {
