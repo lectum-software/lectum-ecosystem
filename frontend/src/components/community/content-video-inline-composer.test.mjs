@@ -44,6 +44,54 @@ const renderComposer = (props = {}) =>
     }),
   );
 
+test("post reply editor avoids focus zoom for touch screens and keeps desktop typography", async (t) => {
+  if (!process.env.PLAYWRIGHT_MODULE) return t.skip("Chrome harness not configured");
+  const require = createRequire(import.meta.url);
+  const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
+  const postcss = createRequire(require.resolve("@tailwindcss/postcss"));
+  const { compile } = postcss("@tailwindcss/node");
+  const { Scanner } = postcss("@tailwindcss/oxide");
+  const globals = new URL("../../app/globals.css", import.meta.url);
+  const html = renderComposer({ appearance: "default", variant: "main" });
+  const compiler = await compile(readFileSync(globals, "utf8"), {
+    base: path.dirname(fileURLToPath(globals)),
+    onDependency() {},
+  });
+  const css = compiler.build(
+    new Scanner({ sources: [] }).scanFiles([{ content: html, extension: "html" }]),
+  );
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    for (const [width, hasTouch, expected] of [
+      [320, true, "16px"],
+      [390, true, "16px"],
+      [844, true, "16px"],
+      [1440, false, "14px"],
+    ]) {
+      const page = await browser.newPage({ viewport: { width, height: 844 }, hasTouch });
+      await page.setContent(
+        `<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style>${html}`,
+      );
+      const input = page.getByRole("textbox");
+      assert.equal(await input.evaluate((el) => getComputedStyle(el).fontSize), expected);
+      await input.focus();
+      assert.equal(await input.evaluate((el) => getComputedStyle(el).fontSize), expected);
+      assert.equal(await input.evaluate((el) => el === document.activeElement), true);
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+      if (process.env.LECTUM_QA_SCREENSHOTS)
+        await page.screenshot({
+          path: path.join(process.env.LECTUM_QA_SCREENSHOTS, `reply-editor-${width}.png`),
+        });
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
 test("real reels composer retains camera, field and real file input without a fixed footer", () => {
   const html = renderComposer();
   assert.match(html, /data-reply-composer-appearance="reels"/);

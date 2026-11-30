@@ -2959,3 +2959,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 
 | 379 | [TASK-379 - Simplificar aviso de cookies](TASK-379-simple-cookie-notice.md) | Concluida localmente |
 | 380 | [TASK-380 - Responder nas acoes de comentarios](TASK-380-reply-action-label.md) | Concluida localmente |
+| 381 | [TASK-381 - Editor de respostas no iPhone](TASK-381-ios-reply-editor-zoom.md) | Concluida localmente; confirmacao em iPhone pendente |
