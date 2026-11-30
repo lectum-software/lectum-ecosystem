@@ -14,6 +14,7 @@ export const NOTIFICATION_MESSAGE_KEYS = [
   "salvamento",
   "top_mentor_podium",
   "billing_subscription_status",
+  "courtesy_expiring",
   "admin_campaign",
 ] as const;
 

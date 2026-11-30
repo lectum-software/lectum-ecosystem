@@ -1,4 +1,6 @@
 import { error, msg } from "@/helpers/translate";
+import { getCourtesyNoticeContext } from "@/modules/billing/courtesy-notice-context";
+import { courtesyNoticesEnabled } from "@/modules/billing/courtesy-notice-policy";
 import { billingAddressAccess } from "@/modules/billing/invoices/address-access";
 import { withContractedPlan } from "@/modules/billing/subscription-provider";
 import type { ICurrentDTO } from "../DTOs/ICurrentDTO";
@@ -21,6 +23,9 @@ export default async (data: ICurrentDTO) => {
     ...msg("show", {}),
     data: {
       current: current ? withContractedPlan(current) : null,
+      courtesy_notice: courtesyNoticesEnabled()
+        ? ((await getCourtesyNoticeContext(data.auth.id!))?.notice ?? null)
+        : null,
       billing_address_complete: await repository.hasBillingAddress(data.auth.id!),
       billing_address_editable: addressAccess.editable,
       billing_address_maintenance_only: addressAccess.maintenanceOnly,

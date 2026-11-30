@@ -29,6 +29,10 @@ const resolveBillingNoticeStage = (data: Record<string, unknown>) => {
 };
 
 export const messages = {
+  courtesy_expiring: (data: Record<string, unknown>) => ({
+    title: typeof data.title === "string" ? data.title : "Sua cortesia está chegando ao fim",
+    body: typeof data.body === "string" ? data.body : "Confira sua assinatura na Lectum.",
+  }),
   depoimentos_pendentes: (_data: Record<string, unknown>) => ({
     title: "Recebeu acolhimento? Retribua com uma avaliação.",
     body: "Conte como foi sua experiência e ajude a valorizar o trabalho de quem respondeu você.",
