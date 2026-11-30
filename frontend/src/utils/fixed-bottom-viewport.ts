@@ -44,11 +44,13 @@ export const getReplyKeyboardOffset = ({
       Number.isFinite,
     ) ||
     viewportHeight <= 0 ||
-    layoutHeight - viewportHeight < 100
+    layoutHeight <= 0
   ) {
     return 0;
   }
 
+  // iOS can resize innerHeight while leaving the fixed footer behind the keyboard.
+  // Measure actual overlap instead of inferring a keyboard from two viewport heights.
   const visibleBottom = viewportTop + viewportHeight;
   const overlap = Math.max(0, currentOffset + composerBottom - visibleBottom);
   return overlap > 4 ? Math.min(Math.round(overlap) + 8, layoutHeight - 1) : 0;
