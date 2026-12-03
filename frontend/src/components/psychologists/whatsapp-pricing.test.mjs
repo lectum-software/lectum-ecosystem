@@ -53,8 +53,9 @@ test("real pricing provider: responsive modal, cancellation, receipts, identity 
     stdin: {
       contents: `import React,{useState} from 'react';import{createRoot}from'react-dom/client';
       import{WhatsAppPricingProvider,useWhatsAppPricingNotice}from'./src/components/psychologists/whatsapp-pricing-provider';
+      import{PsychologistWhatsAppRedirectModal}from'./src/components/psychologists/psychologist-whatsapp-redirect-button';
       window.receipts={};window.calls=[];window.delay=0;window.fail=false;window.results=[];
-      function Trigger(){const request=useWhatsAppPricingNotice();return <button id="contact" onClick={async()=>window.results.push(await request())}>Contato</button>}
+      function Trigger(){const request=useWhatsAppPricingNotice();const[transition,setTransition]=useState(false);return <><button id="contact" onClick={async()=>{const allowed=await request();window.results.push(allowed);if(allowed&&window.testTransition)setTransition(true)}}>Contato</button><PsychologistWhatsAppRedirectModal isOpen={transition} manualFallbackVisible={true} onClose={()=>setTransition(false)} onManualOpen={()=>{}} psychologist={{id:'test',name:'Teste'}} redirectUrl="https://wa.me/5500000000000"/></>}
       function App(){const[user,setUser]=useState(null),[route,setRoute]=useState('/');window.setUser=setUser;window.setRoute=setRoute;return <WhatsAppPricingProvider userId={user} pathname={route} sessionReady={true}><Trigger/></WhatsAppPricingProvider>}
       createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);`,
       resolveDir: root,
@@ -66,7 +67,7 @@ test("real pricing provider: responsive modal, cancellation, receipts, identity 
     platform: "browser",
     jsx: "automatic",
     alias: { "@": path.join(root, "src") },
-    define: { "process.env.NODE_ENV": '"production"' },
+    define: { "process.env.NODE_ENV": '"production"', "process.env": "{}" },
     plugins: [
       {
         name: "test-api",
@@ -87,7 +88,10 @@ test("real pricing provider: responsive modal, cancellation, receipts, identity 
   t.after(() => browser.close());
   const page = await browser.newPage();
   const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("pageerror", (e) => {
+    errors.push(e.message);
+    console.error(e.message);
+  });
   await page.route("**/*", (r) =>
     r.fulfill({
       contentType: "text/html",
@@ -95,11 +99,54 @@ test("real pricing provider: responsive modal, cancellation, receipts, identity 
     }),
   );
   await page.goto("http://pricing.test/");
+  await page.setViewportSize({ width: 390, height: 844 });
   const click = () => page.locator("#contact").click();
   const visible = () => page.locator("dialog[open]").waitFor();
   const confirm = () =>
     page.getByRole("button", { name: "Entendi, continuar para o WhatsApp" }).click();
   const close = () => page.getByRole("button", { name: "Fechar aviso" }).click();
+  await page.evaluate(() => {
+    window.testTransition = true;
+    document.body.style.minHeight = "3000px";
+  });
+  await click();
+  await visible();
+  await confirm();
+  await page.locator("[data-psychologists-scroll-lock]").waitFor();
+  assert.equal(
+    await page
+      .locator("[data-psychologists-scroll-lock]")
+      .evaluate((el) => Boolean(el.closest("dialog:not([open])"))),
+    false,
+  );
+  assert.equal(await page.locator("dialog[open]").count(), 0);
+  await page.evaluate(() => {
+    window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: true }));
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+  });
+  await page.waitForFunction(() => !document.querySelector("[data-psychologists-scroll-lock]"));
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "");
+  assert.equal(await page.evaluate(() => document.documentElement.style.overflow), "");
+  await page.evaluate(() => window.scrollTo(0, 500));
+  assert.ok(await page.evaluate(() => window.scrollY > 0));
+  // A repeated contact bypasses pricing but must still recover on app-switch return.
+  await click();
+  await page.locator("[data-psychologists-scroll-lock]").waitFor();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    delete document.visibilityState;
+  });
+  await page.waitForFunction(() => !document.querySelector("[data-psychologists-scroll-lock]"));
+  assert.equal(await page.evaluate(() => document.body.style.overflow), "");
+  await click();
+  await page.locator("[data-psychologists-scroll-lock]").waitFor();
+  await page.getByRole("button", { name: "Voltar à Lectum" }).click();
+  assert.equal(await page.evaluate(() => document.documentElement.style.overflow), "");
+  await page.reload();
+  await page.evaluate(() => localStorage.clear());
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await click();

@@ -36,3 +36,16 @@ Suite backend final: 1578 aprovados, zero falhas, 63 testes opt-in nao habilitad
 O teste PostgreSQL especifico desta entrega foi executado separadamente e passou.
 Builds 0.1.891 de frontend/backend aprovados; integracao visual nao substitui teste em iPhone fisico.
 0.1.892 classifica a flag opt-in de teste como excluida do template de producao, sem alterar runtime.
+
+## Correcao de retorno (2026-12-03)
+
+- [x] Fechar o aviso nativo antes de liberar o portal de redirecionamento.
+- [x] Compartilhar ownership de scroll lock com as demais modais.
+- [x] Fechar transicao no retorno do aplicativo e na restauracao via bfcache.
+- [x] Testar primeiro contato, contato repetido, retorno e fechamento manual em Chrome.
+- [x] Frontend check completo, typecheck, build de producao local e guards de tamanho/ciclos.
+- [ ] Publicar a correcao e validar retorno no dispositivo do usuario.
+
+Teste local usa os componentes reais e eventos de ciclo de vida controlados;
+nao substitui validacao em iPhone fisico nem realiza contato com profissionais.
+25 testes direcionados aprovados sem skips; teste do fluxo mobile repetido em 390px.

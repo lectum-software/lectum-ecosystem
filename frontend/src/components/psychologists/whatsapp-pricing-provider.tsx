@@ -33,23 +33,39 @@ export const WhatsAppPricingProvider = ({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const pending = useRef<((allowed: boolean) => void) | null>(null);
+  const completion = useRef<{ resolve: (allowed: boolean) => void; allowed: boolean } | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const saving = useRef(false);
   const previousPath = useRef(pathname);
   const previousUser = useRef(userId);
-  const finish = useCallback((allowed: boolean) => {
-    const resolve = pending.current;
-    pending.current = null;
-    saving.current = false;
-    setBusy(false);
-    setOpen(false);
-    resolve?.(allowed);
-  }, []);
+  const finish = useCallback(
+    (allowed: boolean) => {
+      const resolve = pending.current ?? completion.current?.resolve;
+      pending.current = null;
+      completion.current = null;
+      saving.current = false;
+      setBusy(false);
+      setOpen(false);
+      // Let the native dialog close before the next modal chooses its portal host.
+      if (open && resolve) completion.current = { resolve, allowed };
+      else resolve?.(allowed);
+    },
+    [open],
+  );
+
+  useEffect(() => {
+    if (open) return;
+    const result = completion.current;
+    completion.current = null;
+    result?.resolve(result.allowed);
+  }, [open]);
 
   useEffect(
     () => () => {
       pending.current?.(false);
       pending.current = null;
+      completion.current?.resolve(false);
+      completion.current = null;
     },
     [],
   );
@@ -61,7 +77,7 @@ export const WhatsAppPricingProvider = ({
   }, [pathname, userId, sessionReady, finish]);
 
   const request = useCallback((): Promise<boolean> => {
-    if (!sessionReady || pending.current) return Promise.resolve(false);
+    if (!sessionReady || pending.current || completion.current) return Promise.resolve(false);
     returnFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     return new Promise((resolve) => {
