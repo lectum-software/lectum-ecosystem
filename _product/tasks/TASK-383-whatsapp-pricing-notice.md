@@ -35,3 +35,4 @@ Links do WhatsApp do suporte nao sao alterados. Nenhuma mensagem foi enviada.
 Suite backend final: 1578 aprovados, zero falhas, 63 testes opt-in nao habilitados.
 O teste PostgreSQL especifico desta entrega foi executado separadamente e passou.
 Builds 0.1.891 de frontend/backend aprovados; integracao visual nao substitui teste em iPhone fisico.
+0.1.892 classifica a flag opt-in de teste como excluida do template de producao, sem alterar runtime.
