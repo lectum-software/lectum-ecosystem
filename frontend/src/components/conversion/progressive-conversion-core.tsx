@@ -8,6 +8,7 @@ import {
   SIGNUP_TIME_KEY,
   trackVisibleNavigation,
 } from "@/components/onboarding/navigation-prompt-timing";
+import { useWhatsAppPricingNotice } from "@/components/psychologists/whatsapp-pricing-provider";
 import { normalizeTrustedWhatsAppUrl } from "@/utils/external-url";
 
 import {
@@ -33,9 +34,11 @@ import {
 export const ProgressiveConversionProvider = ({
   children,
   isAuthenticated,
+  sessionReady = true,
   pathname,
 }: ProgressiveConversionProviderProps) => {
   const router = useRouter();
+  const requestPricingNotice = useWhatsAppPricingNotice();
   const [prompt, setPrompt] = useConversionPromptState(isAuthenticated);
   const pathnameRef = useRef(pathname);
 
@@ -89,7 +92,7 @@ export const ProgressiveConversionProvider = ({
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !sessionReady) return;
 
     const intent = readPendingIntent();
     if (intent?.type !== "open_whatsapp") return;
@@ -99,10 +102,14 @@ export const ProgressiveConversionProvider = ({
     const whatsappUrl = normalizeTrustedWhatsAppUrl(String(intent.payload?.whatsappUrl ?? ""));
     if (!whatsappUrl) return;
 
-    window.setTimeout(() => {
-      window.location.assign(whatsappUrl);
-    }, 250);
-  }, [isAuthenticated]);
+    let cancelled = false;
+    void requestPricingNotice().then((allowed) => {
+      if (allowed && !cancelled) window.location.assign(whatsappUrl);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, sessionReady, requestPricingNotice]);
 
   useEffect(() => {
     if (

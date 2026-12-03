@@ -22,6 +22,7 @@ import {
   WHATSAPP_REDIRECT_FALLBACK_VISIBLE_DELAY_MS,
   WHATSAPP_REDIRECT_MIN_DELAY_MS,
 } from "@/components/psychologists/psychologist-whatsapp-redirect-button";
+import { useWhatsAppPricingNotice } from "@/components/psychologists/whatsapp-pricing-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -128,6 +129,7 @@ const PrivacyCard = () => {
 };
 
 export const PsychologistContactLogic = () => {
+  const requestPricingNotice = useWhatsAppPricingNotice();
   const params = useParams<{ id?: string | string[] }>();
   const router = useRouter();
   const psychologistId = getParamId(params?.id);
@@ -225,7 +227,7 @@ export const PsychologistContactLogic = () => {
     navigateBackToPersistedOrigin(router, "/psicologos");
   };
 
-  const onSubmit = hook.handleSubmit((values: WhatsAppContactForm) => {
+  const onSubmit = hook.handleSubmit(async (values: WhatsAppContactForm) => {
     setApiError(null);
     setWhatsappUrl(null);
     setWhatsappRedirectUrl(null);
@@ -239,6 +241,7 @@ export const PsychologistContactLogic = () => {
       return;
     }
 
+    if (!(await requestPricingNotice())) return;
     contact.mutate({
       patient_phone: toContactPhoneE164(values.patient_phone),
       consent_accepted: values.consent_accepted,

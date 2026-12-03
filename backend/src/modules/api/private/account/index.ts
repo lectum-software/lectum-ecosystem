@@ -17,8 +17,10 @@ import {
   onboardingTipsValidator,
   passwordValidator,
 } from "./validator";
+import whatsappPricing from "./whatsapp-pricing";
 
 const routes = Router();
+routes.use("/whatsapp-pricing", requireReadyAccount, whatsappPricing);
 
 routes.get("/security", security);
 routes.get("/tips", requireReadyAccount, onboardingTips);

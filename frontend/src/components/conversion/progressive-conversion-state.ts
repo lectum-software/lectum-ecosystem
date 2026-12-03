@@ -50,6 +50,7 @@ export type ProgressiveConversionContextValue = {
 
 export type ProgressiveConversionProviderProps = PropsWithChildren<{
   isAuthenticated: boolean;
+  sessionReady?: boolean;
   pathname: string;
 }>;
 
