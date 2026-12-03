@@ -829,3 +829,4 @@ Formato recomendado:
 - [ADR-0742 — PageView explicito com consentimento](0742-meta-pixel-page-views.md)
 - [ADR-0743 — Avisos de fim da cortesia](0743-courtesy-expiry-notices.md)
 - [ADR-0744 — Sobreposicao do editor de respostas](0744-reply-keyboard-visible-overlap.md)
+- [ADR-0745 — Aviso de valores no contato WhatsApp](0745-whatsapp-pricing-notice.md)

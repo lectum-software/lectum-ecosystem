@@ -27,6 +27,7 @@ import {
   normalizeProfessionalDisplayName,
   normalizeProfessionalNamePart,
 } from "@/utils/professional-name";
+import { useWhatsAppPricingNotice } from "./whatsapp-pricing-provider";
 
 export const WHATSAPP_REDIRECT_MIN_DELAY_MS = 900;
 export const WHATSAPP_REDIRECT_FALLBACK_VISIBLE_DELAY_MS = 2300;
@@ -348,6 +349,15 @@ export const PsychologistWhatsAppRedirectButton = ({
   const tracking = useDirectoryPsychologistContactClick(psychologist.id);
   const importantActionTracking = useImportantActionTracking();
   const conversion = useProgressiveConversion();
+  const requestPricingNotice = useWhatsAppPricingNotice();
+  const contactSession = useRef<object | null>(null);
+
+  useEffect(() => {
+    contactSession.current = { id: psychologist.id, url: psychologist.whatsappUrl };
+    return () => {
+      contactSession.current = null;
+    };
+  }, [psychologist.id, psychologist.whatsappUrl]);
 
   useEffect(() => {
     const timers = timersRef.current;
@@ -381,6 +391,9 @@ export const PsychologistWhatsAppRedirectButton = ({
 
     if (!fallbackUrl) return;
 
+    const session = contactSession.current;
+    if (!(await requestPricingNotice()) || !session || contactSession.current !== session) return;
+
     if (!conversion.requestWhatsAppAccess(fallbackUrl)) {
       return;
     }
@@ -395,6 +408,7 @@ export const PsychologistWhatsAppRedirectButton = ({
     let nextUrl: string;
     try {
       const data = await tracking.mutateAsync();
+      if (contactSession.current !== session) return;
       nextUrl = preserveFallbackWhatsAppText(fallbackUrl, data.whatsapp_url, psychologist);
     } catch (error) {
       setIsTransitionOpen(false);
