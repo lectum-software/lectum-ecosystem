@@ -16,6 +16,7 @@ import { guestMeasurementToken } from "@/components/privacy/attribution-client";
 import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
 import { useModalPortalHost } from "@/hooks/use-modal-portal-host";
+import { useModalScrollLock } from "@/hooks/use-modal-scroll-lock";
 import { cn } from "@/lib/utils";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { getCurrentInteractionPath, interactionAnalyticsPath } from "@/utils/analytics-path";
@@ -213,6 +214,8 @@ export const PsychologistWhatsAppRedirectModal = ({
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const portalHost = useModalPortalHost(isOpen, dialogRef);
+  useModalScrollLock(isOpen);
+  const departed = useRef(false);
   const avatarSrc = useMemo(
     () => resolvePublicMediaUrl(psychologist.avatar ?? null),
     [psychologist.avatar],
@@ -222,18 +225,39 @@ export const PsychologistWhatsAppRedirectModal = ({
     if (!isOpen || typeof document === "undefined") return;
     if (portalHost && !portalHost.contains(dialogRef.current)) return;
 
-    const previousBodyOverflow = document.body.style.overflow;
-    const previousDocumentOverflow = document.documentElement.style.overflow;
-
-    document.body.style.overflow = "hidden";
-    document.documentElement.style.overflow = "hidden";
     dialogRef.current?.focus({ preventScroll: true });
-
-    return () => {
-      document.body.style.overflow = previousBodyOverflow;
-      document.documentElement.style.overflow = previousDocumentOverflow;
-    };
   }, [isOpen, portalHost]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      departed.current = false;
+      return;
+    }
+    const leave = () => {
+      departed.current = true;
+    };
+    const resume = () => {
+      if (!departed.current) return;
+      departed.current = false;
+      onClose();
+    };
+    const visibility = () => {
+      if (document.visibilityState === "hidden") leave();
+      else resume();
+    };
+    const pageshow = (event: PageTransitionEvent) => {
+      if (event.persisted) leave();
+      resume();
+    };
+    document.addEventListener("visibilitychange", visibility);
+    window.addEventListener("pagehide", leave);
+    window.addEventListener("pageshow", pageshow);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", leave);
+      window.removeEventListener("pageshow", pageshow);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
