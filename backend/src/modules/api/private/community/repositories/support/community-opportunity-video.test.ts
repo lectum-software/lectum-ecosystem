@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import prisma from "@/infra/database/prisma";
+import {
+  communityOpportunityScore,
+  emptyCommunityPostSortMetrics,
+  type PostResult,
+  sortCommunityPostResults,
+} from "./community-feed";
+import { getCommunityPostSortMetrics } from "./community-ranking";
+
+const now = Date.now();
+const post = (id: string, days: number) =>
+  ({
+    id,
+    createdAt: new Date(now - days * 86_400_000),
+    status: "publicado",
+    author: { role: "paciente" },
+  }) as PostResult;
+
+test("text-only professional coverage ranks above one video at comparable ages", () => {
+  const textOnly = post("text-only", 2);
+  const video = post("video", 1);
+  const textMetrics = { ...emptyCommunityPostSortMetrics(), psychologist_replies_count: 12 };
+  const videoMetrics = {
+    ...emptyCommunityPostSortMetrics(),
+    psychologist_replies_count: 1,
+    psychologist_video_replies_count: 1,
+  };
+  assert.deepEqual(
+    sortCommunityPostResults(
+      [video, textOnly],
+      "opportunities",
+      "all",
+      new Map([
+        [textOnly.id, textMetrics],
+        [video.id, videoMetrics],
+      ]),
+    ).map((item) => item.id),
+    [textOnly.id, video.id],
+  );
+  assert.equal(
+    communityOpportunityScore(textOnly, textMetrics, now),
+    communityOpportunityScore(textOnly, emptyCommunityPostSortMetrics(), now),
+  );
+});
+
+test("opportunities preserves temporal decay, eligibility and text-independent tie breaks", () => {
+  const recentVideo = post("recent-video", 0);
+  const oldText = post("old-text", 89);
+  const videoMetrics = { ...emptyCommunityPostSortMetrics(), psychologist_video_replies_count: 1 };
+  assert.ok(
+    communityOpportunityScore(recentVideo, videoMetrics, now) >
+      communityOpportunityScore(oldText, emptyCommunityPostSortMetrics(), now),
+  );
+  const a = post("a", 2);
+  const b = post("b", 2);
+  const metrics = new Map([
+    [b.id, { ...emptyCommunityPostSortMetrics(), psychologist_replies_count: 20 }],
+  ]);
+  assert.deepEqual(
+    sortCommunityPostResults(
+      [
+        a,
+        b,
+        post("expired", 91),
+        { ...a, id: "professional", author: { ...a.author, role: "psicologo" } },
+      ],
+      "opportunities",
+      "all",
+      metrics,
+    ).map((item) => item.id),
+    ["b", "a"],
+  );
+});
+
+test("metrics counts only verified active professional videos with media, retaining total replies", async (t) => {
+  const profile = {
+    cfp_verified_at: new Date(),
+    crp_status: "aprovado",
+    subscriptions: [{ source: "admin_grant" }],
+  };
+  const professional = {
+    id: "professional",
+    role: "psicologo",
+    active: true,
+    deleted: false,
+    psychologist_profile: profile,
+  };
+  const base = {
+    post_id: "post",
+    createdAt: new Date(),
+    upvotes_count: 0,
+    author: professional,
+    media_type: "video",
+    media_url: "/public/files/posts/media/video.mp4",
+  };
+  const originalVotes = prisma.post_vote.findMany;
+  const originalShares = prisma.post_share.findMany;
+  const originalReplies = prisma.post_reply.findMany;
+  t.after(() => {
+    prisma.post_vote.findMany = originalVotes;
+    prisma.post_share.findMany = originalShares;
+    prisma.post_reply.findMany = originalReplies;
+  });
+  prisma.post_vote.findMany = t.mock.fn(async () => []) as unknown as typeof originalVotes;
+  prisma.post_share.findMany = t.mock.fn(async () => []) as unknown as typeof originalShares;
+  prisma.post_reply.findMany = t.mock.fn(
+    async (args: {
+      where: { deleted: boolean };
+      select: { media_type: boolean; media_url: boolean };
+    }) => {
+      assert.equal(args.where.deleted, false);
+      assert.equal(args.select.media_type, true);
+      assert.equal(args.select.media_url, true);
+      return [
+        base,
+        { ...base, media_type: null, media_url: null },
+        { ...base, media_type: "image" },
+        { ...base, media_url: " " },
+        { ...base, author: { ...professional, active: false } },
+        { ...base, author: { ...professional, deleted: true } },
+        { ...base, author: { ...professional, psychologist_profile: null } },
+        {
+          ...base,
+          author: { ...professional, id: "patient", role: "paciente", psychologist_profile: null },
+        },
+      ];
+    },
+  ) as unknown as typeof originalReplies;
+  const metrics = (await getCommunityPostSortMetrics(["post"])).get("post");
+  assert.equal(metrics?.psychologist_video_replies_count, 1);
+  assert.equal(metrics?.psychologist_replies_count, 6);
+  assert.equal(metrics?.patient_comments_count, 1);
+  assert.equal(metrics?.comments.all, 8);
+});

@@ -176,6 +176,7 @@ export type CommunityPostSortMetricsDTO = {
   unique_patient_commenters_count: number;
   latest_patient_comment_at: Date | null;
   psychologist_replies_count: number;
+  psychologist_video_replies_count: number;
   top_mentor_replies_count: number;
   shares_count: number;
   penalty: number;

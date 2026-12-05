@@ -288,6 +288,7 @@ export const emptyCommunityPostSortMetrics = (): CommunityPostSortMetricsDTO => 
   unique_patient_commenters_count: 0,
   latest_patient_comment_at: null,
   psychologist_replies_count: 0,
+  psychologist_video_replies_count: 0,
   top_mentor_replies_count: 0,
   shares_count: 0,
   penalty: 0,
@@ -426,8 +427,10 @@ export const communityOpportunityScore = (
     now,
   );
   const professionalReplyPenalty =
-    Math.min(COMMUNITY_OPPORTUNITY_PROFESSIONAL_REPLY_CAP, metrics.psychologist_replies_count) *
-    COMMUNITY_OPPORTUNITY_PROFESSIONAL_REPLY_PENALTY;
+    Math.min(
+      COMMUNITY_OPPORTUNITY_PROFESSIONAL_REPLY_CAP,
+      metrics.psychologist_video_replies_count,
+    ) * COMMUNITY_OPPORTUNITY_PROFESSIONAL_REPLY_PENALTY;
 
   return (
     freshnessScore +
@@ -471,7 +474,7 @@ export const sortCommunityPostResults = (
       if (scoreDiff !== 0) return scoreDiff;
 
       const professionalRepliesDiff =
-        aMetrics.psychologist_replies_count - bMetrics.psychologist_replies_count;
+        aMetrics.psychologist_video_replies_count - bMetrics.psychologist_video_replies_count;
       if (professionalRepliesDiff !== 0) return professionalRepliesDiff;
 
       const uniquePatientDiff =
