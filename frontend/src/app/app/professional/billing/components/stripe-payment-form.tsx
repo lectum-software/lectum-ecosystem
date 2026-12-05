@@ -257,6 +257,7 @@ export const StripePaymentForm = (props: Props) => {
                   .getPropertyValue("--lectum-primary")
                   .trim() || undefined,
           fontFamily: "system-ui, sans-serif",
+          fontSizeBase: "16px",
         },
       },
     };

@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./focus-zoom.css";
 
 .admin-content-library {
   --admin-background: #f0f2f5;

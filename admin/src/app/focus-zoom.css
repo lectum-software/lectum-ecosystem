@@ -1,0 +1,27 @@
+/* Keep focus legible without restricting user-controlled pinch zoom. */
+@media (max-width: 767px), (any-pointer: coarse) {
+  html {
+    touch-action: manipulation;
+  }
+
+  input:not(
+    [type="hidden"],
+    [type="checkbox"],
+    [type="radio"],
+    [type="range"],
+    [type="color"],
+    [type="file"],
+    [type="button"],
+    [type="submit"],
+    [type="reset"],
+    [type="image"]
+  ),
+  textarea,
+  select,
+  [contenteditable=""],
+  [contenteditable="true"],
+  [contenteditable="plaintext-only"] {
+    /* biome-ignore lint/complexity/noImportantStyles: focus safety must override small field utilities and inline sizes. */
+    font-size: max(16px, 1em, var(--lectum-focus-font-size, 0px)) !important;
+  }
+}

@@ -244,6 +244,7 @@ export const MercadoPagoCheckoutLogic = () => {
         hideFormTitle: true,
         style: {
           theme: "default",
+          customVariables: { fontSizeMedium: "16px" },
         },
         texts: {
           formSubmit: isCourtesyRenewal ? "Cadastrar cartão" : "Pagar",

@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { useForm } from "react-hook-form";
@@ -11,6 +14,129 @@ const { InputController } = await import("./input/index.tsx");
 const { OtpController } = await import("./otp/index.tsx");
 const { Container } = await import("./container.tsx");
 const { SelectController } = await import("./select/index.tsx");
+
+test("global focus protection is loaded without disabling manual viewport zoom", () => {
+  for (const app of ["frontend", "admin"]) {
+    const root = new URL(
+      `../../../${app === "frontend" ? "" : "../admin/"}src/app/`,
+      import.meta.url,
+    );
+    const globals = readFileSync(new URL("globals.css", root), "utf8");
+    const viewport = readFileSync(new URL("layout.tsx", root), "utf8");
+    const guard = readFileSync(new URL("focus-zoom.css", root), "utf8");
+    assert.match(globals, /@import "\.\/focus-zoom.css"/);
+    assert.doesNotMatch(viewport, /maximumScale|userScalable:\s*false/);
+    assert.match(guard, /any-pointer: coarse/);
+    assert.match(guard, /font-size: max\(16px,/);
+    assert.doesNotMatch(guard, /touch-action:\s*none|transform:|zoom:/);
+  }
+});
+
+test("real fields keep focus readable across mobile screens without resetting manual zoom", async (t) => {
+  if (!process.env.PLAYWRIGHT_MODULE) return t.skip("Browser harness not configured");
+  const require = createRequire(import.meta.url);
+  const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
+  const tailwind = createRequire(require.resolve("@tailwindcss/postcss"));
+  const { compile } = tailwind("@tailwindcss/node");
+  const { Scanner } = tailwind("@tailwindcss/oxide");
+  const html = `<main class="mx-auto max-w-md space-y-4 p-4">
+    ${renderToStaticMarkup(createElement(SearchField))}
+    ${renderToStaticMarkup(createElement(PasswordField))}
+    ${renderToStaticMarkup(createElement(CodeField, { value: "" }))}
+    <textarea aria-label="Descricao" class="text-sm w-full">Descricao</textarea>
+    <select aria-label="Opcao" class="text-sm w-full"><option>Opcao</option></select>
+    <div contenteditable="plaintext-only" class="text-xs" aria-label="Comentario">Comentario</div>
+    <input type="date" aria-label="Data" class="text-xs w-full">
+    <p id="copy" class="text-sm">Texto de conteudo preservado</p>
+    <input id="checkbox" type="checkbox" class="text-xs">
+    <div id="readonly" contenteditable="false" class="text-xs">Somente leitura</div>
+    </main>`;
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    for (const app of ["frontend", "admin"]) {
+      const globals = new URL(
+        `../../../${app === "frontend" ? "" : "../admin/"}src/app/globals.css`,
+        import.meta.url,
+      );
+      const compiler = await compile(readFileSync(globals, "utf8"), {
+        base: path.dirname(fileURLToPath(globals)),
+        onDependency() {},
+      });
+      const css = compiler.build(
+        new Scanner({ sources: [] }).scanFiles([{ content: html, extension: "html" }]),
+      );
+      for (const [width, hasTouch] of [
+        [320, true],
+        [390, true],
+        [844, true],
+        [1024, true],
+        [1440, false],
+      ]) {
+        const page = await browser.newPage({
+          viewport: { width, height: 900 },
+          hasTouch,
+          isMobile: hasTouch,
+        });
+        await page.setContent(
+          `<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style>${html}`,
+        );
+        const inputs = page.locator(
+          'input:not([type="checkbox"]),textarea,select,[contenteditable="plaintext-only"]',
+        );
+        for (const input of await inputs.all()) {
+          const before = await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+          if (hasTouch) assert.ok(before >= 16, `${app} ${width}: font ${before}`);
+          await input.focus();
+          assert.equal(
+            await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+            before,
+          );
+        }
+        const otp = await page
+          .locator('input[autocomplete="one-time-code"]')
+          .evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        if (hasTouch) assert.ok(otp > 16, "OTP retains its larger type");
+        assert.equal(
+          await page.locator("#copy").evaluate((el) => getComputedStyle(el).fontSize),
+          width < 768 ? "13.125px" : "14px",
+        );
+        assert.ok(
+          (await page
+            .locator("#readonly")
+            .evaluate((el) => parseFloat(getComputedStyle(el).fontSize))) < 16,
+        );
+        assert.equal(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          true,
+        );
+        if (!hasTouch)
+          assert.equal(
+            await page
+              .locator('input[type="password"]')
+              .evaluate((el) => getComputedStyle(el).fontSize),
+            "14px",
+          );
+        await page.evaluate(() => {
+          document.activeElement.blur();
+          window.scrollTo(0, 0);
+        });
+        if (process.env.LECTUM_QA_SCREENSHOTS)
+          await page.screenshot({
+            path: path.join(process.env.LECTUM_QA_SCREENSHOTS, `focus-zoom-${app}-${width}.png`),
+            fullPage: true,
+          });
+        if (hasTouch) {
+          const cdp = await page.context().newCDPSession(page);
+          await cdp.send("Emulation.setPageScaleFactor", { pageScaleFactor: 2 });
+          assert.ok((await page.evaluate(() => visualViewport.scale)) > 1.5);
+        }
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
 const { FALLBACK_COMMUNITY_PALETTE } = await import(
   "../../app/app/community/[slug]/modules/palette.ts"
 );
