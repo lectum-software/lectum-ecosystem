@@ -2,6 +2,24 @@
 
 Status: implementado localmente; validacao nativa iOS pendente.
 
+## Extensao global (2026-12-05)
+
+A protecao pontual do composer nao cobre busca, login, cadastro, perfil e modais.
+Carregar focus-zoom.css no layout global de cada app, sem dependencia entre apps.
+Em max-width 767px ou any-pointer coarse, campos editaveis recebem font-size
+max(16px, 1em, var(--lectum-focus-font-size, 0px)) com prioridade sobre utilities.
+A variavel permite preservar fontes maiores intencionais, como OTP (1.25rem).
+Nao mudar font-size do html, texto de conteudo ou placeholder especifico do composer.
+Nao reduzir fonte so no blur, escalar campos via transform, redefinir viewport
+dinamicamente nem cancelar eventos de gesto. Zoom manual permanece disponivel.
+Desktop com ponteiro fino fica intacto. Admin usa touch-action manipulation para
+evitar ampliacao por toque duplo, preservando pan e pinch.
+Campos hospedados de pagamento recebem fontSizeBase/fontSizeMedium de 16px nas
+opcoes oficiais ja tipadas dos SDKs; sem mudar o fluxo ou realizar pagamentos.
+CSS nao controla ajustes de acessibilidade do sistema nem garante comportamento
+de terceiros: teclado e zoom nativos exigem teste em iPhone real.
+Sem API, banco ou nova dependencia; publicar frontend/admin apos validacao.
+
 O retorno do usuario em 30/11/2026 confirma que a fonte de 16px nao resolveu
 o campo encoberto pelo teclado. O placeholder tambem ficou maior que o aprovado.
 

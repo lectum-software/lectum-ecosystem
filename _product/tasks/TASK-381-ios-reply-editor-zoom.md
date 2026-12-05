@@ -2,6 +2,25 @@
 
 Status: Concluida localmente; confirmacao em iPhone pendente
 
+## Protecao global de foco (2026-12-05)
+
+- [x] Estender protecao a inputs de texto, textarea, select e contenteditable
+  em todas as rotas do frontend e admin via CSS global.
+- [x] Cobrir telas pequenas e qualquer ponteiro de toque, inclusive paisagem/tablet.
+- [x] Preservar pinch zoom, texto de conteudo, placeholder do composer e desktop.
+- [x] Preservar fonte maior do OTP; nao alterar checkbox, arquivo, range ou botoes.
+- [x] Explicitar fonte-base de 16px nas opcoes suportadas de Stripe e Mercado Pago.
+- [x] 41 testes focais aprovados sem skips, com CSS real e componentes compartilhados.
+- [x] Checks e builds completos de frontend/admin.
+- [x] Login real de frontend/admin validado em 390/844/1440px, sem overflow.
+
+Capturas locais em out/focus-zoom-{frontend,admin}-{320,390,844,1024,1440}.png.
+Logins reais em out/focus-login-{frontend,admin}-{390,844,1440}.png.
+Chrome valida geometria, foco e escala manual emulada; nao substitui Safari/iPhone.
+Checkout hospedado usa opcoes do SDK; sem transacao ou validacao nativa do provedor.
+Sem backend, banco, API, env ou dependencia nova. Deploy funcional frontend/admin;
+rollback por reversao revisada. Sem push/deploy automatico.
+
 ## Ajuste apos retorno de 30/11/2026
 
 - Placeholder Adicionar comentario retorna a text-sm; editor preserva 16px no toque.

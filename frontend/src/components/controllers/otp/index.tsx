@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { type CSSProperties, useMemo, useRef } from "react";
 import { Controller, type FieldValues } from "react-hook-form";
 import { Container } from "@/components/controllers/container";
 import { describedBy, fieldId } from "@/components/controllers/utils";
@@ -87,6 +87,7 @@ export function OtpController<FormType extends FieldValues>({
 
                 return (
                   <input
+                    style={{ "--lectum-focus-font-size": "1.25rem" } as CSSProperties}
                     aria-invalid={Boolean(error)}
                     aria-label={`Dígito ${index + 1} de ${length}`}
                     autoComplete={index === 0 ? "one-time-code" : "off"}
