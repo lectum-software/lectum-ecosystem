@@ -551,7 +551,7 @@ describe("modos do feed profissional", () => {
     );
   });
 
-  it("oportunidades reduz progressivamente posts ja cobertos por psicologos", () => {
+  it("oportunidades reduz progressivamente posts ja cobertos por videos de psicologos", () => {
     const candidate = post("candidate", 4, 1);
     const base = {
       ...emptyCommunityPostSortMetrics(),
@@ -559,8 +559,16 @@ describe("modos do feed profissional", () => {
       unique_patient_commenters_count: 4,
       latest_patient_comment_at: daysAgo(0),
     };
-    const oneReply = { ...base, psychologist_replies_count: 1 };
-    const threeReplies = { ...base, psychologist_replies_count: 3 };
+    const oneReply = {
+      ...base,
+      psychologist_replies_count: 1,
+      psychologist_video_replies_count: 1,
+    };
+    const threeReplies = {
+      ...base,
+      psychologist_replies_count: 3,
+      psychologist_video_replies_count: 3,
+    };
 
     assert.ok(
       communityOpportunityScore(candidate, base, now) >

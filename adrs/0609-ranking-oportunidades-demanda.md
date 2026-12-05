@@ -28,6 +28,17 @@ O frontend deixa de recalcular `Oportunidades` sobre as paginas ja carregadas e
 preserva a ordem global enviada pela API. As metricas novas sao aditivas e opcionais
 no consumidor para manter compatibilidade durante rollout misto.
 
+## Revisao de cobertura (2026-12-05)
+
+Em Oportunidades, a penalidade de 35 pontos por resposta (teto de quatro) e o
+desempate passam a considerar psychologist_video_replies_count. Respostas em
+texto nao equivalem a cobertura em video. A nova metrica conta respostas nao
+excluidas de psicologos verificados e ativos com media_type video e URL nao vazia.
+psychologist_replies_count permanece total, preservando os demais consumidores.
+O score temporal e de demanda nao muda: nao existe prioridade absoluta de posts
+antigos sem video sobre posts recentes com video. Ordenacao anterior a paginacao.
+Campo aditivo na resposta; backend apenas, sem migration e sem novo pacote.
+
 ## Consequencias
 
 Posts novos sem cobertura continuam visiveis, enquanto conversas com demanda coletiva

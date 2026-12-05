@@ -381,6 +381,8 @@ export const getCommunityPostSortMetrics = async (postIds: string[]) => {
         post_id: true,
         createdAt: true,
         upvotes_count: true,
+        media_type: true,
+        media_url: true,
         author: {
           select: authorSelect,
         },
@@ -446,6 +448,14 @@ export const getCommunityPostSortMetrics = async (postIds: string[]) => {
     if (!isVerifiedPsychologist) continue;
 
     metrics.psychologist_replies_count += 1;
+    if (
+      reply.author.active &&
+      !reply.author.deleted &&
+      reply.media_type === "video" &&
+      reply.media_url?.trim()
+    ) {
+      metrics.psychologist_video_replies_count += 1;
+    }
 
     if (mentorBadgeForScore(profile, reply.upvotes_count)) {
       metrics.top_mentor_replies_count += 1;
