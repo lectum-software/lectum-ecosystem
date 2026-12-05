@@ -45,13 +45,22 @@ test("text-only professional coverage ranks above one video at comparable ages",
   );
 });
 
-test("opportunities preserves temporal decay, eligibility and text-independent tie breaks", () => {
+test("opportunities preserves temporal decay and eligibility within coverage priorities", () => {
   const recentVideo = post("recent-video", 0);
   const oldText = post("old-text", 89);
   const videoMetrics = { ...emptyCommunityPostSortMetrics(), psychologist_video_replies_count: 1 };
   assert.ok(
     communityOpportunityScore(recentVideo, videoMetrics, now) >
       communityOpportunityScore(oldText, emptyCommunityPostSortMetrics(), now),
+  );
+  assert.deepEqual(
+    sortCommunityPostResults(
+      [recentVideo, oldText],
+      "opportunities",
+      "all",
+      new Map([[recentVideo.id, videoMetrics]]),
+    ).map((item) => item.id),
+    [oldText.id, recentVideo.id],
   );
   const a = post("a", 2);
   const b = post("b", 2);
@@ -71,6 +80,43 @@ test("opportunities preserves temporal decay, eligibility and text-independent t
       metrics,
     ).map((item) => item.id),
     ["b", "a"],
+  );
+});
+
+test("unanswered posts precede text replies and high-demand videos before pagination", () => {
+  const posts = Array.from({ length: 6 }, (_, i) => post(String(i), 10 - i));
+  const metrics = new Map(
+    posts.map((item, i) => [
+      item.id,
+      {
+        ...emptyCommunityPostSortMetrics(),
+        comments: { week: 0, month: 0, year: i, all: i },
+        psychologist_replies_count: i,
+        psychologist_video_replies_count: i === 5 ? 1 : 0,
+        patient_comments_count: i * 10,
+        unique_patient_commenters_count: i,
+        latest_patient_comment_at: new Date(now),
+      },
+    ]),
+  );
+  for (const period of ["week", "all"] as const) {
+    const ranked = sortCommunityPostResults([...posts].reverse(), "opportunities", period, metrics);
+    assert.deepEqual(
+      ranked.map((item) => item.id),
+      ["0", "1", "2", "3", "4", "5"],
+    );
+    assert.deepEqual(
+      ranked.slice(0, 2).map((item) => item.id),
+      ["0", "1"],
+    );
+  }
+});
+
+test("equal reply counts retain recency and stable date tie breaks", () => {
+  const posts = [post("old", 30), post("a", 1), post("b", 1)];
+  assert.deepEqual(
+    sortCommunityPostResults(posts, "opportunities", "all", new Map()).map((item) => item.id),
+    ["b", "a", "old"],
   );
 });
 

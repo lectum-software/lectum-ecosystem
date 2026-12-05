@@ -469,6 +469,16 @@ export const sortCommunityPostResults = (
     return sortedItems.sort((a, b) => {
       const aMetrics = communityPostMetrics(a.id, metricsByPostId);
       const bMetrics = communityPostMetrics(b.id, metricsByPostId);
+      const videoCoverageDiff =
+        Number(aMetrics.psychologist_video_replies_count > 0) -
+        Number(bMetrics.psychologist_video_replies_count > 0);
+      if (videoCoverageDiff !== 0) return videoCoverageDiff;
+
+      if (aMetrics.psychologist_video_replies_count === 0) {
+        const repliesDiff = aMetrics.comments.all - bMetrics.comments.all;
+        if (repliesDiff !== 0) return repliesDiff;
+      }
+
       const scoreDiff =
         communityOpportunityScore(b, bMetrics, now) - communityOpportunityScore(a, aMetrics, now);
       if (scoreDiff !== 0) return scoreDiff;

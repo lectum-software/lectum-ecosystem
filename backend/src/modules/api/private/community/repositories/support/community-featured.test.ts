@@ -499,12 +499,13 @@ describe("modos do feed profissional", () => {
     assert.equal(isMixedFeedEligible(professional), true);
   });
 
-  it("oportunidades prioriza demanda coletiva recente com pouca cobertura profissional", () => {
+  it("oportunidades prioriza sem respostas mesmo com demanda coletiva mais pontuada", () => {
     const freshUnanswered = post("fresh-unanswered", 0, 0);
     const activeConversation = post("active-conversation", 6, 2);
     const freshMetrics = emptyCommunityPostSortMetrics();
     const activeMetrics = {
       ...emptyCommunityPostSortMetrics(),
+      comments: { week: 6, month: 6, year: 6, all: 6 },
       patient_comments_count: 6,
       unique_patient_commenters_count: 5,
       latest_patient_comment_at: daysAgo(0),
@@ -525,7 +526,7 @@ describe("modos do feed profissional", () => {
           [activeConversation.id, activeMetrics],
         ]),
       ).map((item) => item.id),
-      [activeConversation.id, freshUnanswered.id],
+      [freshUnanswered.id, activeConversation.id],
     );
   });
 
