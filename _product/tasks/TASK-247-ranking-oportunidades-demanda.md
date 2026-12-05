@@ -33,6 +33,21 @@ Sem push/deploy.
 Campo aditivo psychologist_video_replies_count; sem migration, env ou dependencia.
 Apenas backend precisa de deploy funcional para este ajuste. Sem publicacao automatica.
 
+## Correcao de prioridade explicita (2026-12-05)
+
+- [x] Posts sem video profissional precedem posts com video na janela de 90 dias.
+- [x] Entre posts sem video, menos respostas totais nao excluidas vem primeiro.
+- [x] Score temporal/de demanda desempata apenas prioridades equivalentes.
+- [x] Ordenacao global anterior a paginacao; demais abas inalteradas.
+- [x] Regressao com seis posts inclui zero respostas, textos e video com alta atividade.
+
+27 testes focais aprovados. Check backend aprovado: 1583 testes passaram,
+zero falhas, 63 opt-in ignorados; Biome, dependencias e tipos aprovados.
+Guards de versao, tamanho, tasks e ADRs aprovados.
+Substitui a prioridade apenas por score da revisao anterior: a atividade nao pode
+ultrapassar os grupos de cobertura. Sem migration, env ou dependencia nova.
+Deploy funcional apenas backend; rollback por reversao revisada. Sem push/deploy.
+
 ## Impacto de deploy original
 
 Backend e frontend, sem alteracao de dados persistidos. O contrato recebe metricas

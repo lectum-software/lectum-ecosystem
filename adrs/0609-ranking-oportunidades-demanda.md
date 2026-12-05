@@ -41,6 +41,19 @@ Campo aditivo na resposta; backend apenas, sem migration e sem novo pacote.
 
 ## Consequencias
 
+### Correcao apos validacao do usuario (2026-12-05)
+
+A revisao anterior apenas penalizava videos no score, permitindo que atividade
+e recencia colocassem posts respondidos acima dos sem resposta. Esta regra fica
+substituida por grupos explicitos: primeiro ausencia de video profissional; entre
+esses posts, comments.all crescente (todas as respostas nao excluidas, incluindo
+pacientes e psicologos). Nao usar apenas respostas profissionais nem periodo da UI.
+Depois desses criterios, aplicar o score existente e os desempates estaveis.
+A janela temporal de 90 dias permanece; recencia nao ultrapassa esses grupos.
+Posts com video mantem a ordenacao por score. Ordenar antes de paginar tanto no
+feed global quanto na comunidade, usando o comparador compartilhado.
+Sem alteracao de contrato ou dados persistidos; somente backend precisa publicar.
+
 Posts novos sem cobertura continuam visiveis, enquanto conversas com demanda coletiva
 e pouca atencao profissional podem subir. Repeticoes da mesma pessoa ajudam pouco e
 nao equivalem a novos participantes. Nao ha migration, escrita de dados, env ou pacote
