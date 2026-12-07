@@ -39,6 +39,19 @@ O score temporal e de demanda nao muda: nao existe prioridade absoluta de posts
 antigos sem video sobre posts recentes com video. Ordenacao anterior a paginacao.
 Campo aditivo na resposta; backend apenas, sem migration e sem novo pacote.
 
+## Desempate dos posts com video (2026-12-07)
+
+Nos posts com video, ordenar por quantidade de videos profissionais crescente e,
+em seguida, pelo total existente psychologist_replies_count crescente (video e
+texto). O score temporal/de demanda permanece como desempate para cobertura igual.
+Comparar quantidade de videos antes do total garante uma ordem transitiva mesmo
+quando tres posts tem combinacoes diferentes de recencia e cobertura.
+Substitui a regra abaixo que mantinha posts com video ordenados apenas pelo score.
+Preservar a prioridade e comments.all dos posts sem video, a janela de 90 dias,
+os sinais de pacientes e a ordenacao compartilhada anterior a paginacao.
+Sem mudanca de contrato, consulta, banco, env ou dependencias. Publicacao funcional
+apenas backend; rollback por reversao revisada. Sem deploy automatico.
+
 ## Consequencias
 
 ### Correcao apos validacao do usuario (2026-12-05)
