@@ -48,6 +48,22 @@ Substitui a prioridade apenas por score da revisao anterior: a atividade nao pod
 ultrapassar os grupos de cobertura. Sem migration, env ou dependencia nova.
 Deploy funcional apenas backend; rollback por reversao revisada. Sem push/deploy.
 
+## Desempate dos posts com video (2026-12-07)
+
+- [x] Entre posts com video, menos videos precedem mais videos; com videos iguais,
+  menos respostas totais de psicologos (video e texto) vem primeiro.
+- [x] Pacientes nao contam como cobertura profissional; conservam sinal de demanda.
+- [x] Preservar sem video, janela de 90 dias, score temporal e demais abas.
+- [x] Testar exemplo 1 video versus 1 video + 2 textos, ordem transitiva e paginacao.
+- [x] Check completo do backend e guards aprovados; commit local sem publicacao.
+
+Validacao: 30 testes focados aprovados; backend check com 1586 aprovados, 63 skipped
+e zero falhas (1649 testes). Guards de versao, source-size, tasks e ADRs aprovados.
+Versao 0.1.897. Sem push ou deploy.
+
+Sem alteracao de contrato, banco, env ou dependencia. Deploy funcional apenas backend;
+rollback por reversao revisada. ADR-0609. Nenhuma publicacao automatica.
+
 ## Impacto de deploy original
 
 Backend e frontend, sem alteracao de dados persistidos. O contrato recebe metricas

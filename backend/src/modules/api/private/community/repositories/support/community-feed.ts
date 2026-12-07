@@ -477,6 +477,14 @@ export const sortCommunityPostResults = (
       if (aMetrics.psychologist_video_replies_count === 0) {
         const repliesDiff = aMetrics.comments.all - bMetrics.comments.all;
         if (repliesDiff !== 0) return repliesDiff;
+      } else {
+        const videosDiff =
+          aMetrics.psychologist_video_replies_count - bMetrics.psychologist_video_replies_count;
+        if (videosDiff !== 0) return videosDiff;
+
+        const repliesDiff =
+          aMetrics.psychologist_replies_count - bMetrics.psychologist_replies_count;
+        if (repliesDiff !== 0) return repliesDiff;
       }
 
       const scoreDiff =

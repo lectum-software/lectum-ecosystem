@@ -1,6 +1,6 @@
 {
   "name": "frontend",
-  "version": "0.1.896",
+  "version": "0.1.897",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack",

@@ -120,6 +120,104 @@ test("equal reply counts retain recency and stable date tie breaks", () => {
   );
 });
 
+test("video opportunities rank by videos then professional replies before activity and pagination", () => {
+  const posts = [post("two-videos", 0), post("video-texts", 1), post("video-only", 80)];
+  const metrics = new Map([
+    [
+      "two-videos",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        psychologist_video_replies_count: 2,
+        psychologist_replies_count: 2,
+      },
+    ],
+    [
+      "video-texts",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        psychologist_video_replies_count: 1,
+        psychologist_replies_count: 3,
+        patient_comments_count: 50,
+        unique_patient_commenters_count: 5,
+        latest_patient_comment_at: new Date(now),
+      },
+    ],
+    [
+      "video-only",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        psychologist_video_replies_count: 1,
+        psychologist_replies_count: 1,
+        comments: { week: 0, month: 0, year: 100, all: 100 },
+      },
+    ],
+  ]);
+  for (const period of ["week", "all"] as const) {
+    for (const input of [posts, [...posts].reverse(), [posts[1], posts[0], posts[2]]]) {
+      const ranked = sortCommunityPostResults(input, "opportunities", period, metrics);
+      assert.deepEqual(
+        ranked.map((item) => item.id),
+        ["video-only", "video-texts", "two-videos"],
+      );
+      assert.equal(ranked.slice(0, 1)[0].id, "video-only");
+    }
+  }
+});
+
+test("equivalent video coverage retains temporal score, stable ties and eligibility", () => {
+  const posts = [
+    post("old", 80),
+    post("a", 1),
+    post("b", 1),
+    post("expired", 91),
+    { ...post("removed", 0), status: "removido" },
+    { ...post("professional", 0), author: { role: "psicologo" } },
+  ] as PostResult[];
+  const metrics = new Map(
+    posts.map((item) => [
+      item.id,
+      {
+        ...emptyCommunityPostSortMetrics(),
+        psychologist_video_replies_count: 1,
+        psychologist_replies_count: 3,
+      },
+    ]),
+  );
+  assert.deepEqual(
+    sortCommunityPostResults(posts, "opportunities", "all", metrics).map((item) => item.id),
+    ["b", "a", "old"],
+  );
+  assert.deepEqual(
+    sortCommunityPostResults(posts.slice(0, 3), "new", "all", metrics).map((item) => item.id),
+    ["b", "a", "old"],
+  );
+});
+
+test("patient participation remains a demand signal for equally covered video posts", () => {
+  const posts = [post("quiet", 1), post("active", 1)];
+  const base = {
+    ...emptyCommunityPostSortMetrics(),
+    psychologist_video_replies_count: 1,
+    psychologist_replies_count: 1,
+  };
+  const metrics = new Map([
+    ["quiet", base],
+    [
+      "active",
+      {
+        ...base,
+        patient_comments_count: 8,
+        unique_patient_commenters_count: 3,
+        latest_patient_comment_at: new Date(now),
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    sortCommunityPostResults(posts, "opportunities", "all", metrics).map((item) => item.id),
+    ["active", "quiet"],
+  );
+});
+
 test("metrics counts only verified active professional videos with media, retaining total replies", async (t) => {
   const profile = {
     cfp_verified_at: new Date(),
