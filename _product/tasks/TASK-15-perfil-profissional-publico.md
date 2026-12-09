@@ -1,5 +1,22 @@
 # TASK-15: Perfil profissional público
 
+## Revisao CRP em 2026-12-08
+
+- [x] Preservar zeros iniciais informados no CRP no backend, Admin e frontend.
+- [x] Nao completar nem truncar o numero do registro por largura fixa.
+- [x] Preservar precedencia do CRP atual, regional e evidencia historica.
+- [x] Cobrir registros com/sem zero, varios comprimentos e round-trip.
+- [x] Validacoes locais executadas; alteracao preparada para commit local.
+
+Validacao: checks completos de frontend e Admin aprovados; 33 testes focados
+aprovados. Backend: lint/typecheck aprovados; suite com 1587 testes aprovados,
+63 ignorados e um timeout no teste de autenticacao opcional. Esse teste passou
+na reexecucao isolada (1/1), sem alterar codigo ou limite de tempo.
+
+ADR-0493 revisada. Sem migration, env nova ou atualizacao de dados produtivos.
+Registros que ja perderam zeros nao recebem padding automatico. Deploy funcional
+dos tres aplicativos depende de autorizacao posterior; nenhuma publicacao agora.
+
 ## Metadata
 
 | Campo | Valor |

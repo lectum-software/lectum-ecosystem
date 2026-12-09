@@ -9,9 +9,9 @@ import {
   resolveProfileCrp,
 } from "./professional-registry";
 
-test("normaliza numero publico do CRP sem zero artificial a esquerda", () => {
-  assert.equal(normalizeCrpRegistrationNumber("03324"), "3324");
-  assert.equal(normalizeCrpRegistrationNumber("029112"), "29112");
+test("preserva zeros informados no numero do CRP", () => {
+  assert.equal(normalizeCrpRegistrationNumber("03324"), "03324");
+  assert.equal(normalizeCrpRegistrationNumber("029112"), "029112");
   assert.equal(normalizeCrpRegistrationNumber("29112"), "29112");
 });
 
@@ -33,19 +33,19 @@ const confirmedChecks = [
 test("CRP atual corrigido prevalece sobre o resultado histórico confirmado", () => {
   const currentCrp = resolveProfileCrp("7ª Região - RS/029112", confirmedChecks);
 
-  assert.equal(currentCrp, "7ª Região - RS/29112");
+  assert.equal(currentCrp, "7ª Região - RS/029112");
   assert.deepEqual(parseStoredCrp(currentCrp), {
     crp_region: "7ª Região - RS",
-    crp_number: "29112",
+    crp_number: "029112",
   });
 });
 
 test("preserva CRP atual completo ou sem correspondência no histórico", () => {
   assert.equal(
     resolveProfileCrp("  7ª Região - RS / 029112  ", confirmedChecks),
-    "7ª Região - RS/29112",
+    "7ª Região - RS/029112",
   );
-  assert.equal(resolveProfileCrp(" 029112 ", confirmedChecks), "29112");
+  assert.equal(resolveProfileCrp(" 029112 ", confirmedChecks), "029112");
   assert.equal(resolveProfileCrp("7ª Região - RS/", confirmedChecks), "7ª Região - RS");
 });
 
@@ -53,16 +53,29 @@ for (const crp of ["3324", "03324", " 0003324 "]) {
   test(`CRP legado numérico ${JSON.stringify(crp)} recebe regional apenas do mesmo registro confirmado`, () => {
     const displayCrp = resolveProfileCrp(crp, confirmedChecks);
 
-    assert.equal(displayCrp, "21ª Região - PI/3324");
+    assert.equal(displayCrp, `21ª Região - PI/${crp.trim()}`);
     assert.deepEqual(parseStoredCrp(displayCrp), {
       crp_region: "21ª Região - PI",
-      crp_number: "3324",
+      crp_number: crp.trim(),
     });
   });
 }
 
+test("registro e round-trip preservam todos os digitos, sem tamanho fixo", () => {
+  for (const registration of ["0", "12", "10500", "010500", "00010500", "12345678901234567890"]) {
+    assert.equal(normalizeCrpRegistrationNumber(` ${registration} `), registration);
+    const crp = buildCrpFromRegistryResult({ nome_regional: "9", registro: registration });
+    assert.equal(crp, `9/${registration}`);
+    assert.equal(normalizeStoredCrp(crp), crp);
+    assert.equal(parseStoredCrp(crp).crp_number, registration);
+    assert.equal(resolveProfileCrp(crp, confirmedChecks), crp);
+  }
+  assert.equal(normalizeCrpRegistrationNumber(null), null);
+  assert.equal(normalizeCrpRegistrationNumber("  "), null);
+});
+
 test("regional atual explícita prevalece mesmo quando o número coincide com o histórico", () => {
-  assert.equal(resolveProfileCrp("7ª Região - RS/03324", confirmedChecks), "7ª Região - RS/3324");
+  assert.equal(resolveProfileCrp("7ª Região - RS/03324", confirmedChecks), "7ª Região - RS/03324");
 });
 
 test("CRP numérico sem evidência confirmada conserva apenas o número", () => {
@@ -72,8 +85,8 @@ test("CRP numérico sem evidência confirmada conserva apenas o número", () => 
     },
   };
 
-  assert.equal(resolveProfileCrp("03324"), "3324");
-  assert.equal(resolveProfileCrp("03324", [unconfirmed]), "3324");
+  assert.equal(resolveProfileCrp("03324"), "03324");
+  assert.equal(resolveProfileCrp("03324", [unconfirmed]), "03324");
 });
 
 test("não procura correspondência mais antiga para contornar número confirmado divergente", () => {
@@ -86,7 +99,7 @@ test("não procura correspondência mais antiga para contornar número confirmad
     },
   };
 
-  assert.equal(resolveProfileCrp("029112", [...confirmedChecks, olderMatching]), "29112");
+  assert.equal(resolveProfileCrp("029112", [...confirmedChecks, olderMatching]), "029112");
 });
 
 test("registro confirmado sem regional não acrescenta informação ao CRP numérico", () => {
@@ -97,24 +110,24 @@ test("registro confirmado sem regional não acrescenta informação ao CRP numé
     },
   };
 
-  assert.equal(resolveProfileCrp("03324", [withoutRegion, ...confirmedChecks]), "3324");
+  assert.equal(resolveProfileCrp("03324", [withoutRegion, ...confirmedChecks]), "03324");
 });
 
 for (const crp of [undefined, null, "", "   "]) {
   test(`perfil legado com CRP ${JSON.stringify(crp)} usa o histórico confirmado`, () => {
     const displayCrp = resolveProfileCrp(crp, confirmedChecks);
 
-    assert.equal(displayCrp, "21ª Região - PI/3324");
+    assert.equal(displayCrp, "21ª Região - PI/03324");
     assert.deepEqual(parseStoredCrp(displayCrp), {
       crp_region: "21ª Região - PI",
-      crp_number: "3324",
+      crp_number: "03324",
     });
   });
 }
 
 test("preserva CRP atual mesmo sem histórico", () => {
   for (const checks of [undefined, null, []]) {
-    assert.equal(resolveProfileCrp("7ª Região - RS/029112", checks), "7ª Região - RS/29112");
+    assert.equal(resolveProfileCrp("7ª Região - RS/029112", checks), "7ª Região - RS/029112");
   }
 });
 
@@ -150,27 +163,30 @@ test("fallback legado ignora resultado não confirmado e preserva a ordem recebi
   assert.equal(resolveProfileCrp(null, [unconfirmed]), null);
   assert.equal(
     resolveProfileCrp(null, [unconfirmed, ...confirmedChecks, laterConfirmed]),
-    "21ª Região - PI/3324",
+    "21ª Região - PI/03324",
   );
 });
 
 test("apresentação atual não altera a evidência histórica nem o resolvedor do histórico", () => {
   const before = structuredClone(confirmedChecks);
 
-  assert.equal(resolveProfileCrp("7ª Região - RS/029112", confirmedChecks), "7ª Região - RS/29112");
-  assert.equal(resolveProfileCrp("03324", confirmedChecks), "21ª Região - PI/3324");
+  assert.equal(
+    resolveProfileCrp("7ª Região - RS/029112", confirmedChecks),
+    "7ª Região - RS/029112",
+  );
+  assert.equal(resolveProfileCrp("03324", confirmedChecks), "21ª Região - PI/03324");
   assert.deepEqual(confirmedChecks, before);
-  assert.equal(resolveCrpFromRegistryChecks(confirmedChecks), "21ª Região - PI/3324");
+  assert.equal(resolveCrpFromRegistryChecks(confirmedChecks), "21ª Região - PI/03324");
 });
 
 test("divide e recompõe CRP preservando regional e sem padding no numero", () => {
   assert.deepEqual(parseStoredCrp("21ª Região - PI/03324"), {
     crp_region: "21ª Região - PI",
-    crp_number: "3324",
+    crp_number: "03324",
   });
-  assert.equal(normalizeStoredCrp("21ª Região - PI/03324"), "21ª Região - PI/3324");
+  assert.equal(normalizeStoredCrp("21ª Região - PI/03324"), "21ª Região - PI/03324");
   assert.equal(
     buildCrpFromRegistryResult({ nome_regional: "7ª Região - RS", registro: "029112" }),
-    "7ª Região - RS/29112",
+    "7ª Região - RS/029112",
   );
 });

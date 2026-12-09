@@ -42,16 +42,7 @@ export const buildCrpFromRegistryResult = (result: ProfessionalRegistryResult) =
   return registro || regional;
 };
 
-export const normalizeCrpRegistrationNumber = (value?: string | null) => {
-  const normalized = toText(value);
-  if (!normalized) return null;
-
-  if (/^\d+$/.test(normalized)) {
-    return normalized.replace(/^0+(?=\d)/, "");
-  }
-
-  return normalized;
-};
+export const normalizeCrpRegistrationNumber = (value?: string | null) => toText(value);
 
 const parseStoredCrpParts = (value?: string | null) => {
   const normalized = value?.trim();
@@ -135,5 +126,9 @@ export const resolveProfileCrp = (
 
   // Legacy numeric-only values may borrow a regional, but never a different registration number.
   const confirmed = parseStoredCrp(confirmedCrp);
-  return confirmed.crp_region && confirmed.crp_number === currentCrp ? confirmedCrp : currentCrp;
+  const sameRegistration =
+    confirmed.crp_number?.replace(/^0+(?=\d)/, "") === currentCrp.replace(/^0+(?=\d)/, "");
+  return confirmed.crp_region && sameRegistration
+    ? `${confirmed.crp_region}/${currentCrp}`
+    : currentCrp;
 };

@@ -16,7 +16,7 @@ const result: CfpResult = {
 test("resultado armazenado mantém chave e normaliza registro sem mutar entrada", () => {
   const raw = { provider: "infosimples", normalized_results: [result] };
   const before = structuredClone(raw);
-  assert.deepEqual(extractStoredResults({ raw }), [{ ...result, registro: "123" }]);
+  assert.deepEqual(extractStoredResults({ raw }), [result]);
   assert.deepEqual(raw, before);
 });
 
@@ -25,7 +25,7 @@ test("extração mantém compatibilidade com resposta legada sem lista normaliza
     raw: { provider: "infosimples", response: { data: [{ resultados: [result] }] } },
   });
   assert.equal(results.length, 1);
-  assert.equal(results[0].registro, "123");
+  assert.equal(results[0].registro, "000123");
   assert.equal(results[0].active, true);
   assert.equal(results[0].key, "123_local_01-01-2020_unidade-local_0");
 });
