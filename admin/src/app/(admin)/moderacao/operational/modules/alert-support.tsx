@@ -8,7 +8,7 @@ export const operationalTablePendingLabels: Partial<
 > = {
   patient_post_without_coverage: "Post sem cobertura",
   psychologist_no_conversion: "Sem conversão",
-  registration_error: "Erro no cadastro",
+  registration_error: "E-mail não confirmado",
   unpublished_required_settings: "Perfil não publicado",
 };
 
@@ -17,7 +17,7 @@ export const operationalTablePendingClass: Partial<
 > = {
   patient_post_without_coverage: "bg-warning-soft text-warning",
   psychologist_no_conversion: "bg-warning-soft text-warning",
-  registration_error: "bg-danger-soft text-danger",
+  registration_error: "bg-warning-soft text-warning",
   unpublished_required_settings: "bg-danger-soft text-danger",
 };
 

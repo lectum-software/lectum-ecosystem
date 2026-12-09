@@ -9,6 +9,7 @@ import { getCodeValidityMinutes } from "@/utils/runtime-config";
 //Utils
 import { getDevice } from "../../../../middlewares/_auth/utils/device";
 import { LoginRepository } from "../../../../public/auth/login/repositories/LoginRepository";
+import { recordRegistrationConfirmation } from "../../registration-diagnostics";
 
 //DTOs
 import type { IConfirmDTO } from "../DTOs/IConfirmDTO";
@@ -18,19 +19,22 @@ const _VALID = getCodeValidityMinutes();
 
 export default async (data: IConfirmDTO): Promise<Resolve> => {
   const device = getDevice(data);
-  if (device?.err)
+  if (device?.err) {
+    await recordRegistrationConfirmation(data.auth.id, "device_unavailable");
     return {
       status: 403,
       ...error(device.err, {
         //If you need a custom text
       }),
     };
+  }
 
   const _LOGIN = new LoginRepository(device.id);
   const _CONFIRM = new ConfirmRepository(device.id);
 
   const find = await _CONFIRM.findByConfirm(data);
-  if (!find)
+  if (!find) {
+    await recordRegistrationConfirmation(data.auth.id, "code_incorrect");
     return {
       status: 400,
       ...error("code_incorrect", {
@@ -38,6 +42,7 @@ export default async (data: IConfirmDTO): Promise<Resolve> => {
       }),
       entity: "c",
     };
+  }
 
   if (find.confirmed)
     return {
@@ -50,7 +55,11 @@ export default async (data: IConfirmDTO): Promise<Resolve> => {
 
   //Verify if time is valid
   const verifiedAt = new Date();
-  if (!find.confirm_date || !isCodeWithinValidity(find.confirm_date, _VALID, verifiedAt.getTime()))
+  if (
+    !find.confirm_date ||
+    !isCodeWithinValidity(find.confirm_date, _VALID, verifiedAt.getTime())
+  ) {
+    await recordRegistrationConfirmation(find.id, "code_expired");
     return {
       status: 403,
       ...error("code_expired", {
@@ -58,6 +67,7 @@ export default async (data: IConfirmDTO): Promise<Resolve> => {
       }),
       entity: "c",
     };
+  }
 
   const consumed = await _CONFIRM.consume({
     userId: find.id!,
@@ -66,7 +76,12 @@ export default async (data: IConfirmDTO): Promise<Resolve> => {
     verifiedAt,
     validityMinutes: _VALID,
   });
-  if (!consumed) return { status: 400, ...error("code_incorrect", {}), entity: "c" };
+  if (!consumed) {
+    await recordRegistrationConfirmation(find.id, "code_incorrect");
+    return { status: 400, ...error("code_incorrect", {}), entity: "c" };
+  }
+
+  await recordRegistrationConfirmation(find.id, "confirmed");
 
   const res = await _LOGIN.hidrate(find, device.id);
 

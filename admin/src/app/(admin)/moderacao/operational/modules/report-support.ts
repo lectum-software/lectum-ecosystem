@@ -190,7 +190,7 @@ export const operationalCategoryTypeOptions: Record<
   operacional: [
     { label: "Todos", value: "all" },
     { label: "Posts sem cobertura", value: "patient_post_without_coverage" },
-    { label: "Erro no cadastro", value: "registration_error" },
+    { label: "E-mail não confirmado", value: "registration_error" },
     { label: "Perfis não publicados", value: "unpublished_required_settings" },
     { label: "Sem conversão", value: "psychologist_no_conversion" },
   ],
@@ -328,7 +328,7 @@ export const operationalTypeLabels: Record<AdminModerationOperationalAlert["type
   post_report: "Denúncia de conteúdo",
   professional_crp_pending: "CRP pendente",
   psychologist_no_conversion: "Sem conversão",
-  registration_error: "Erro no cadastro",
+  registration_error: "E-mail não confirmado",
   unpublished_required_settings: "Perfil não publicado",
 };
 

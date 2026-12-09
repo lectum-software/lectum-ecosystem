@@ -80,6 +80,18 @@ export type AdminModerationOperationalAlertUser = {
 };
 
 export type AdminModerationOperationalAlert = {
+  registration_confirmation?: {
+    reason:
+      | "unknown"
+      | "send_accepted"
+      | "send_failed"
+      | "code_incorrect"
+      | "code_expired"
+      | "device_unavailable"
+      | "confirmed";
+    label: string;
+    observed_at: string | null;
+  };
   action_href: string | null;
   action_label: string;
   age_hours: number | null;

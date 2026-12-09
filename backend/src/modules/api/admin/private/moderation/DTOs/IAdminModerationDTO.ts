@@ -1,4 +1,5 @@
 import type { admin } from "@/interfaces/objects";
+import type { RegistrationConfirmationReason } from "@/utils/registration-confirmation";
 
 export type AdminModerationStatus = "all" | "pending" | "reviewing" | "resolved";
 export type AdminModerationDecision = "all" | "allow_sensitive" | "block" | "safety_hold";
@@ -388,6 +389,11 @@ export type AdminModerationOverviewChartsDTO = {
 };
 
 export type AdminModerationOperationalAlertDTO = {
+  registration_confirmation?: {
+    reason: RegistrationConfirmationReason;
+    label: string;
+    observed_at: Date | null;
+  };
   action_href: string | null;
   action_label: string;
   age_hours: number | null;
