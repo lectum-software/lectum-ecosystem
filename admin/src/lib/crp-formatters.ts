@@ -1,7 +1,5 @@
 const onlyDigits = (value?: string | null) => String(value ?? "").replace(/\D/g, "");
 
-const stripArtificialCrpRegistrationZeros = (value: string) => value.replace(/^0+(?=\d)/, "");
-
 export const normalizeCrpRegistrationDisplay = (value?: string | null) => {
   const normalized = String(value ?? "").trim();
   if (!normalized) return null;
@@ -12,7 +10,7 @@ export const normalizeCrpRegistrationDisplay = (value?: string | null) => {
   ).trim();
   const registrationDigits = onlyDigits(registrationSource);
 
-  if (registrationDigits) return stripArtificialCrpRegistrationZeros(registrationDigits);
+  if (registrationDigits) return registrationDigits;
 
   return registrationSource || null;
 };
@@ -95,9 +93,8 @@ export const formatRankingCrp = (crp: string | null) => {
     ?.padStart(2, "0")
     .slice(-2);
   const registrationDigits = registrationSource.replace(/\D/g, "");
-  const registration = registrationDigits.replace(/^0+(?=\d)/, "");
 
   if (!region || !registrationDigits) return null;
 
-  return `${region}/${registration}`;
+  return `${region}/${registrationDigits}`;
 };

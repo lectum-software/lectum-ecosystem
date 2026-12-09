@@ -124,8 +124,12 @@ const normalizeKeyPart = (value: string | null) => {
 };
 
 const createResultKey = (result: Omit<CfpResult, "key" | "active">, index: number) => {
+  // Keep historical selection keys stable without changing the registration itself.
+  const keyRegistration = /^\d+$/.test(result.registro ?? "")
+    ? result.registro?.replace(/^0+(?=\d)/, "")
+    : result.registro;
   const parts = [
-    normalizeKeyPart(result.registro),
+    normalizeKeyPart(keyRegistration ?? null),
     normalizeKeyPart(result.nome_regional),
     normalizeKeyPart(result.data_inscricao),
     normalizeKeyPart(result.nome),

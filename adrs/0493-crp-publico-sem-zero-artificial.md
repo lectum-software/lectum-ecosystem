@@ -4,6 +4,27 @@
 
 Accepted
 
+## Revisao em 2026-12-08: preservar zeros informados
+
+Esta revisao substitui a remocao automatica de zeros descrita abaixo. O numero
+do registro e um identificador textual: preservar todos os digitos informados
+ou recebidos do CFP, inclusive zeros iniciais, sem padding e sem truncamento
+em seis digitos. A regional continua com a formatacao propria de dois digitos.
+O limite defensivo existente de 40 caracteres nos contratos nao e largura fixa.
+
+Aplicar a regra no normalizador do backend (leitura, gravacao administrativa e
+resultado CFP), nos campos/headers/rankings do Admin e no formatador publico.
+O fallback legado pode comparar numeros ignorando zeros para recuperar apenas
+a regional confirmada, mas sempre conserva a grafia do numero atual. Buscas
+tolerantes a zeros continuam sendo comparacoes, nunca transformacoes do dado.
+
+Nao inferir zeros perdidos nem alterar cadastros em massa. Registros anteriormente
+salvos sem zero precisam de correcao explicita com evidencia. Nenhuma migration,
+env, dependencia ou mudanca de contrato. Deploy exige backend, Admin e frontend;
+publicar consumidores antes do backend reduz a janela de formatadores antigos.
+Rollback revisado dos tres apps restaura a regra antiga, mas volta a remover
+zeros; nao usar rollback como reparo de dados. Sem publicacao automatica.
+
 ## Task relacionada
 
 TASK-15, TASK-55
