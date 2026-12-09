@@ -106,10 +106,10 @@ export const operationalChartMetrics = [
     label: "Falta de cobertura há 48h",
   },
   {
-    color: "var(--admin-danger)",
+    color: "var(--admin-warning)",
     icon: AlertTriangle,
     key: "registration_errors",
-    label: "Erros no cadastro",
+    label: "E-mails não confirmados",
   },
   {
     color: "var(--admin-chart-accent)",

@@ -1,5 +1,6 @@
 import { normalizeProfessionalDisplayName } from "@/utils/professional-name";
 import { parseStoredCrp } from "@/utils/professional-registry";
+import { registrationConfirmationSummary } from "@/utils/registration-confirmation";
 import { hasProfessionalRegistryApproval } from "@/utils/subscription-entitlement";
 import type { AdminModerationOperationalAlertDTO } from "../../DTOs/IAdminModerationDTO";
 import type {
@@ -411,6 +412,7 @@ export const mapRegistrationFailureAlert = (
   const href = registrationAlertHref(user);
   const mode = registrationModeLabel(user.provider);
   const alertUser = registrationFailureAlertUser(user);
+  const confirmation = registrationConfirmationSummary(user.logs?.[0]);
 
   return {
     action_href: href,
@@ -430,11 +432,16 @@ export const mapRegistrationFailureAlert = (
       { label: "Email", value: user.email },
       { label: "Perfil", value: roleLabel(user.role) },
       { label: "Status de e-mail", value: "Pendente" },
+      { label: "Último resultado", value: confirmation.label },
+      ...(confirmation.observed_at
+        ? [{ label: "Resultado registrado em", value: confirmation.observed_at.toISOString() }]
+        : []),
     ],
     group: "operacional",
     id: `registration-error-${user.id}`,
     priority: "medium",
-    source: "user.confirmed+user.provider",
+    registration_confirmation: confirmation,
+    source: "user.confirmed+user.provider+log__user",
     title: "Cadastro sem confirmação de e-mail",
     type: "registration_error",
     user: alertUser,

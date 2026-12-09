@@ -67,6 +67,22 @@ export const operationalAlertDetailItems = (
   if (alert.type === "registration_error") {
     return [
       {
+        label: "Último resultado",
+        value: detailValue(
+          alert.registration_confirmation?.label,
+          alertFactValue(alert, "Último resultado"),
+          "Sem histórico de confirmação",
+        ),
+      },
+      ...(alert.registration_confirmation?.observed_at
+        ? [
+            {
+              label: "Registrado em",
+              value: formatDateTime(alert.registration_confirmation.observed_at),
+            },
+          ]
+        : []),
+      {
         label: "Modo de cadastro",
         value: detailValue(alertFactValue(alert, "Modo de cadastro")),
       },

@@ -284,6 +284,12 @@ export const adminOperationalPsychologistSelect = {
 } satisfies Prisma.psychologist_profileSelect;
 
 export const adminRegistrationFailureUserSelect = {
+  logs: {
+    where: { deleted: false, action: { startsWith: "registration_confirmation." } },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: 1,
+    select: { action: true, createdAt: true },
+  },
   account_status: true,
   active: true,
   confirmed: true,

@@ -830,3 +830,4 @@ Formato recomendado:
 - [ADR-0743 — Avisos de fim da cortesia](0743-courtesy-expiry-notices.md)
 - [ADR-0744 — Sobreposicao do editor de respostas](0744-reply-keyboard-visible-overlap.md)
 - [ADR-0745 — Aviso de valores no contato WhatsApp](0745-whatsapp-pricing-notice.md)
+- [ADR-0746 — Diagnostico da confirmacao de cadastro](0746-registration-confirmation-diagnostics.md)

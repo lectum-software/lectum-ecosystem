@@ -2962,3 +2962,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 381 | [TASK-381 - Editor de respostas no iPhone](TASK-381-ios-reply-editor-zoom.md) | Concluida localmente; confirmacao em iPhone pendente |
 | 382 | [TASK-382 - Avisos de fim da cortesia](TASK-382-courtesy-expiry-notices.md) | Em implementacao local |
 | 383 | [TASK-383 - Aviso de valores antes do WhatsApp](TASK-383-whatsapp-pricing-notice.md) | Implementada localmente; publicacao pendente |
+| 384 | [TASK-384 - Diagnostico da confirmacao de cadastro](TASK-384-registration-confirmation-diagnostics.md) | Implementada localmente; conferencia visual pendente |

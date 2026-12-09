@@ -10,6 +10,7 @@ import { confirmEmailSend } from "@/modules/api/config/nodemailer/messages/confi
 import { isTransactionalEmailConfigured } from "@/modules/api/config/nodemailer/send";
 import { code } from "@/utils/code";
 import { LoginRepository } from "../../../../public/auth/login/repositories/LoginRepository";
+import { recordRegistrationConfirmation } from "../../registration-diagnostics";
 import { ConfirmRepository } from "../repositories/ConfirmRepository";
 
 export default async (data: { auth: user }): Promise<Resolve> => {
@@ -33,6 +34,7 @@ export default async (data: { auth: user }): Promise<Resolve> => {
     };
 
   if (!isTransactionalEmailConfigured()) {
+    await recordRegistrationConfirmation(find.id, "send_failed");
     return {
       status: 503,
       ...error("email_provider_unavailable", {}),
@@ -57,12 +59,15 @@ export default async (data: { auth: user }): Promise<Resolve> => {
       code: confirm_code,
     });
     if (!sent) {
+      await recordRegistrationConfirmation(find.id, "send_failed");
       return {
         status: 503,
         ...error("email_provider_unavailable", {}),
       };
     }
   }
+
+  await recordRegistrationConfirmation(find.id, "send_accepted");
 
   return {
     status: 200,
