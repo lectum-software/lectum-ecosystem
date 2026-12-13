@@ -441,6 +441,20 @@ export const CommunityMediaBlock = ({
       : undefined;
 
   if (normalizedMediaType === "video") {
+    const openReels = canOpenReels
+      ? () => {
+          if (!reelsPostId || !analyticsTarget) return;
+          launchVideo?.({
+            initial: {
+              postId: reelsPostId,
+              mediaUrl,
+              replyId: analyticsTarget.targetType === "reply" ? analyticsTarget.targetId : null,
+            },
+            initialTime: inlineVideoRef.current?.currentTime ?? 0,
+          });
+          inlineVideoRef.current?.pause();
+        }
+      : undefined;
     return (
       <div className="w-full min-w-0" data-video-transcript-layout>
         <div className={frameClassName}>
@@ -464,25 +478,9 @@ export const CommunityMediaBlock = ({
                 communityAutoplayEnabled ? handleCommunitySoundEnabledChange : undefined
               }
               onVideoElementReady={handleVideoReady}
-              onContentClick={
-                canOpenReels
-                  ? () => {
-                      if (!reelsPostId || !analyticsTarget) return;
-                      launchVideo?.({
-                        initial: {
-                          postId: reelsPostId,
-                          mediaUrl,
-                          replyId:
-                            analyticsTarget.targetType === "reply"
-                              ? analyticsTarget.targetId
-                              : null,
-                        },
-                        initialTime: inlineVideoRef.current?.currentTime ?? 0,
-                      });
-                      inlineVideoRef.current?.pause();
-                    }
-                  : undefined
-              }
+              onContentClick={openReels}
+              onExpand={openReels}
+              expandButtonOffset={overlayAction ? 52 : 0}
               overlay={videoOverlay}
               persistentControlsLayout="media"
               poster={resolvedPosterUrl}
