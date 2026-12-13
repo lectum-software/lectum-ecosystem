@@ -150,7 +150,7 @@ export const InlineExpandableText = ({
     "pointer-events-auto inline cursor-pointer rounded-none border-0 bg-transparent p-0 align-baseline font-[inherit] text-muted/80 [font-size:inherit] [line-height:inherit] dark:text-muted/80";
   const textContent = (
     <p className={cn("whitespace-pre-line", className)} style={collapsedTextStyle}>
-      {visibleText}
+      <span className="text-foreground">{visibleText}</span>
       {!expanded && truncated ? <span hidden>{text.slice(preview.length)}</span> : null}
       {truncated ? (
         <>
