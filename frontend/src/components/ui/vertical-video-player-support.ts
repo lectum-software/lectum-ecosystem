@@ -39,6 +39,8 @@ export type VerticalVideoPlayerProps = {
   fullscreenVariant?: FullscreenVariant;
   mutedControlVisibility?: MutedControlVisibility;
   onContentClick?: () => void;
+  onExpand?: () => void;
+  expandButtonOffset?: number;
   onSoundEnabledChange?: (soundEnabled: boolean) => void;
   onVideoElementReady?: (video: HTMLVideoElement | null) => void;
   overlay?: ReactNode;

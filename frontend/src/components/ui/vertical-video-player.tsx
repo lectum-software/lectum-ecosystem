@@ -15,6 +15,7 @@ import { PlayerCaptions } from "@/components/video-captions/player-captions";
 import { cn } from "@/lib/utils";
 import { playVideoWithActiveDocument, useActiveVideoPlaybackGuard } from "@/lib/video-playback";
 import { VerticalVideoExitButton } from "./vertical-video-exit-button";
+import { VerticalVideoExpandButton } from "./vertical-video-expand-button";
 import { VerticalVideoPlayerBottomOverlay } from "./vertical-video-player-bottom-overlay";
 import {
   useInlineContentVideoExpansion,
@@ -26,6 +27,7 @@ import { VerticalVideoPlayerMutedOverlayControl } from "./vertical-video-player-
 import { VerticalVideoPlayerPersistentControls } from "./vertical-video-player-persistent-controls";
 import { useVideoPlaybackContinuity } from "./vertical-video-player-playback-continuity";
 import { VerticalVideoPlayerShell } from "./vertical-video-player-shell";
+import { useVideoPlayerState } from "./vertical-video-player-state";
 import { useVerticalVideoStream, VerticalVideoMediaStatus } from "./vertical-video-player-stream";
 import {
   type BlobBackedVideoRequest,
@@ -53,6 +55,8 @@ export const VerticalVideoPlayer = ({
   fullscreenVariant = "default",
   mutedControlVisibility = "default",
   onContentClick,
+  onExpand,
+  expandButtonOffset = 0,
   onSoundEnabledChange,
   onVideoElementReady,
   overlay,
@@ -126,6 +130,13 @@ export const VerticalVideoPlayer = ({
   const usesMinimalControls = controlsEnabled && controlsVariant === "minimal";
   const usesPersistentControls = controlsEnabled && controlsVariant === "persistent";
   const usesMutedOverlayControl = !expandOnClick && mutedControlVisibility === "when-hidden";
+  const usesInlineReelsControls = Boolean(onExpand) && !controlsEnabled && !isContentExpanded;
+  const showInlinePlay =
+    usesInlineReelsControls &&
+    isPaused &&
+    !playback.isLoading &&
+    !playback.error &&
+    !adaptivePlaybackFailed;
   const resolvedControlsLayout =
     expandOnClick && isContentExpanded ? "stacked" : persistentControlsLayout;
   const usesMediaPersistentControls = usesPersistentControls && resolvedControlsLayout === "media";
@@ -181,48 +192,21 @@ export const VerticalVideoPlayer = ({
     }
   }, [usesMinimalControls, usesPersistentControls, videoElementVersion]);
 
-  useEffect(() => {
-    if (!usesMinimalControls && !usesPersistentControls && !usesMutedOverlayControl) return;
-    // Reexecuta quando o ref recebe outro elemento ao alternar o portal expandido.
-    void videoElementVersion;
-
-    const video = videoRef.current;
-    if (!video) return;
-
-    const syncPlayerState = () => {
-      setIsPaused(video.paused || video.ended);
-      setIsMuted(video.muted || video.volume <= 0);
-      setDuration(getReadableVideoDuration(video));
-
-      if (!isSeekingRef.current) {
-        setCurrentTime(video.currentTime || 0);
-      }
-    };
-
-    if (usesMinimalControls) {
-      video.playbackRate = 1;
-    }
-
-    syncPlayerState();
-
-    video.addEventListener("durationchange", syncPlayerState);
-    video.addEventListener("ended", syncPlayerState);
-    video.addEventListener("loadedmetadata", syncPlayerState);
-    video.addEventListener("pause", syncPlayerState);
-    video.addEventListener("play", syncPlayerState);
-    video.addEventListener("timeupdate", syncPlayerState);
-    video.addEventListener("volumechange", syncPlayerState);
-
-    return () => {
-      video.removeEventListener("durationchange", syncPlayerState);
-      video.removeEventListener("ended", syncPlayerState);
-      video.removeEventListener("loadedmetadata", syncPlayerState);
-      video.removeEventListener("pause", syncPlayerState);
-      video.removeEventListener("play", syncPlayerState);
-      video.removeEventListener("timeupdate", syncPlayerState);
-      video.removeEventListener("volumechange", syncPlayerState);
-    };
-  }, [usesMinimalControls, usesPersistentControls, usesMutedOverlayControl, videoElementVersion]);
+  useVideoPlayerState({
+    enabled:
+      usesMinimalControls ||
+      usesPersistentControls ||
+      usesMutedOverlayControl ||
+      usesInlineReelsControls,
+    minimal: usesMinimalControls,
+    version: videoElementVersion,
+    videoRef,
+    isSeekingRef,
+    setIsPaused,
+    setIsMuted,
+    setDuration,
+    setCurrentTime,
+  });
 
   const {
     controlsFocusProps,
@@ -598,6 +582,13 @@ export const VerticalVideoPlayer = ({
         Seu navegador não suporta a reprodução de vídeo.
       </video>
       {overlay}
+      {usesInlineReelsControls && onExpand ? (
+        <VerticalVideoExpandButton
+          onClick={onExpand}
+          topOffset={expandButtonOffset}
+          title={title}
+        />
+      ) : null}
       {resolvedCaptions ? (
         <PlayerCaptions
           key={src}
@@ -679,7 +670,15 @@ export const VerticalVideoPlayer = ({
           title={title}
         />
       ) : null}
-      {usesMutedOverlayControl &&
+      {showInlinePlay ? (
+        <VerticalVideoPlayerMutedOverlayControl
+          action="play"
+          onClick={handlePersistentPlayPause}
+          title={title}
+        />
+      ) : null}
+      {!showInlinePlay &&
+      usesMutedOverlayControl &&
       (!controls || (usesPersistentControls && persistentControlsHidden)) &&
       isMuted ? (
         <VerticalVideoPlayerMutedOverlayControl

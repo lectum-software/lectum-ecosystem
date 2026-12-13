@@ -166,9 +166,13 @@ export function PlayerCaptions({
       const topOverlay = topElement?.getBoundingClientRect();
       const directoryTop = overlayScope.hasAttribute("data-lectum-caption-directory") ? 76 : 12;
       const next = {
-        iconSize: rect ? 32 : 26,
+        iconSize: root.querySelector("[data-lectum-video-expand]") ? 26 : rect ? 32 : 26,
         bottom: overlay && overlay.height > 0 ? Math.max(64, bounds.bottom - overlay.top + 12) : 64,
-        right: rect ? Math.max(0, bounds.right - rect.left - rect.width / 2 - 22) : 12,
+        right: root.querySelector("[data-lectum-video-expand]")
+          ? 12
+          : rect
+            ? Math.max(0, bounds.right - rect.left - rect.width / 2 - 22)
+            : 12,
         top: Math.max(
           directoryTop,
           rect ? rect.bottom - bounds.top + 8 : 12,
