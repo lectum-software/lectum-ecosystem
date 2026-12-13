@@ -1,0 +1,16 @@
+{
+  "timeZone": "America/Sao_Paulo",
+  "dependencies": {"enabledAdvancedServices": [
+    {"userSymbol": "Drive", "version": "v3", "serviceId": "drive"},
+    {"userSymbol": "Calendar", "version": "v3", "serviceId": "calendar"}
+  ]},
+  "runtimeVersion": "V8",
+  "oauthScopes": [
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/drive.readonly",
+    "https://www.googleapis.com/auth/spreadsheets",
+    "https://www.googleapis.com/auth/calendar.readonly",
+    "https://www.googleapis.com/auth/calendar.events.owned",
+    "https://www.googleapis.com/auth/script.scriptapp"
+  ]
+}

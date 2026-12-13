@@ -9,6 +9,8 @@ import {
 import { toPostResponse } from "./profile-response";
 
 const post: ProfilePostResult = {
+  editorial_name: null,
+  editorial_avatar: null,
   id: "post",
   title: "Original post title",
   content: "Original post content",

@@ -149,6 +149,8 @@ export const topMentorUserSelect = {
 } satisfies Prisma.userSelect;
 
 export const postSelect = {
+  editorial_name: true,
+  editorial_avatar: true,
   id: true,
   title: true,
   content: true,

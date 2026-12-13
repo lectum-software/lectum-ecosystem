@@ -78,6 +78,8 @@ const reply = (id: string, days = 7): ProfessionalReplyResult => ({
 });
 
 const post = (id: string, count = 0, days = 7): PostResult => ({
+  editorial_name: null,
+  editorial_avatar: null,
   id,
   title: "Pergunta",
   content: "Conteúdo",

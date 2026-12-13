@@ -4,6 +4,7 @@ import type {
   CommunityPostDTO,
   CommunityProfessionalReplyDTO,
 } from "@/modules/api/private/community/DTOs/ICommunityDTO";
+import { applyEditorialAuthor } from "@/modules/editorial-publishing/public-author";
 import {
   buildProfessionalFullDisplayName,
   getProfessionalWhatsappDisplayName,
@@ -238,13 +239,16 @@ export const toPostResponse = (
         badge: undefined,
         force: false,
       };
-  const author = toPostAuthorResponse(
-    item.author,
-    item.upvotes_count,
-    anonymous,
-    anonymous ? anonymousDisplayNameForAuthor(item.author.id) : undefined,
-    authorRankedBadge.badge,
-    authorRankedBadge.force,
+  const author = applyEditorialAuthor(
+    toPostAuthorResponse(
+      item.author,
+      item.upvotes_count,
+      anonymous,
+      anonymous ? anonymousDisplayNameForAuthor(item.author.id) : undefined,
+      authorRankedBadge.badge,
+      authorRankedBadge.force,
+    ),
+    item,
   );
 
   return {
