@@ -1,3 +1,4 @@
+import { applyEditorialAuthor } from "@/modules/editorial-publishing/public-author";
 import { anonymousDisplayNameForAuthor } from "@/utils/anonymous-author";
 //Client
 
@@ -240,6 +241,8 @@ export class IndexRepository implements IIndexRepository {
             select: {
               id: true,
               anonymous: true,
+              editorial_name: true,
+              editorial_avatar: true,
               community: {
                 select: {
                   id: true,
@@ -334,9 +337,9 @@ export class IndexRepository implements IIndexRepository {
       posts.map((post) => [
         post.id,
         {
-          actor: toNotificationActor(
-            post.author,
-            post.author.role !== "psicologo" && post.anonymous,
+          actor: applyEditorialAuthor(
+            toNotificationActor(post.author, post.author.role !== "psicologo" && post.anonymous),
+            post,
           ),
           community: post.community,
         },
@@ -376,6 +379,7 @@ export class IndexRepository implements IIndexRepository {
           ...item,
           actor: postContext?.actor ?? null,
           message_props: withDerivedMessageProps(item.message_props, {
+            name: postContext?.actor.name,
             community_id: postContext?.community.id,
             community_name: communityName,
             community_slug: postContext?.community.slug,

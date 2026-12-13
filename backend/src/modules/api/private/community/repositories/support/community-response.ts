@@ -1,4 +1,5 @@
 import type { Prisma } from "@/external/generated/prisma/client";
+import { applyEditorialAuthor } from "@/modules/editorial-publishing/public-author";
 import { publicProfessionalExperience } from "@/utils/professional-experience-tag";
 import { isProfessionalFavoriteAvailable } from "@/utils/professional-favorite-availability";
 import {
@@ -246,11 +247,14 @@ export const toPostResponse = (
     ...(followedCommunityIds ? { following: followedCommunityIds.has(item.community.id) } : {}),
   };
   const anonymous = item.author.role !== "psicologo" && item.anonymous;
-  const author = toAuthorResponse(
-    item.author,
-    item.upvotes_count,
-    anonymous,
-    anonymous ? anonymousDisplayNameForAuthor(item.author.id) : undefined,
+  const author = applyEditorialAuthor(
+    toAuthorResponse(
+      item.author,
+      item.upvotes_count,
+      anonymous,
+      anonymous ? anonymousDisplayNameForAuthor(item.author.id) : undefined,
+    ),
+    item,
   );
   const highlightedReply = toHighlightedProfessionalReply(
     highlightedProfessionalReply === undefined

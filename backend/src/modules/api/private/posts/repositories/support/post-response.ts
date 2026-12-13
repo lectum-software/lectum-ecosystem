@@ -1,4 +1,5 @@
 import type { Prisma } from "@/external/generated/prisma/client";
+import { applyEditorialAuthor } from "@/modules/editorial-publishing/public-author";
 import { anonymousDisplayNameForAuthor } from "@/utils/anonymous-author";
 import type { getCommunityMentorRankingSignals } from "@/utils/community-mentor-ranking";
 import { publicProfessionalExperience } from "@/utils/professional-experience-tag";
@@ -82,6 +83,8 @@ export const authorSelect = {
 } satisfies Prisma.userSelect;
 
 export const postSelect = {
+  editorial_name: true,
+  editorial_avatar: true,
   id: true,
   title: true,
   content: true,
@@ -460,11 +463,14 @@ export const toPostResponse = (
 ): PostDetailDTO => {
   const responseCommunity = toCommunityResponse(item.community, communityFollowing);
   const anonymous = item.author.role !== "psicologo" && item.anonymous;
-  const author = toAuthorResponse(
-    item.author,
-    item.upvotes_count,
-    anonymous,
-    anonymous ? anonymousDisplayNameForAuthor(item.author.id) : undefined,
+  const author = applyEditorialAuthor(
+    toAuthorResponse(
+      item.author,
+      item.upvotes_count,
+      anonymous,
+      anonymous ? anonymousDisplayNameForAuthor(item.author.id) : undefined,
+    ),
+    item,
   );
 
   return {

@@ -1,0 +1,90 @@
+# Publicações internas com planilha compartilhada
+
+Status em 2026-12-13: infraestrutura de fila e API implementadas localmente na branch homolog, sem ativação em produção. Migration aplicada somente no PostgreSQL isolado. Integração da aprovação/revogação Google com o servidor permanece pendente. Automação de calendário configurada anteriormente; nenhuma sincronização com dados atuais foi executada nesta etapa.
+
+## Requisitos confirmados
+
+- Responsável interno: admin@lectum.com.br, exclusivamente. Usuários comuns preservam a autoria vinculada ao perfil atual.
+- Cada publicação interna pode exibir nome e foto próprios, sem selo adicional público.
+- Google Sheets é a entrada compartilhada para pessoas e IAs autorizadas.
+- Aprovação diretamente na planilha, sem criar tela administrativa.
+- Campos B:J: ID estável, nome público, foto, título, descrição, comunidade, data, horário e fuso America/Sao_Paulo.
+- Coluna K: Aprovação, com Pendente, Aprovado e Reprovado. Vazio equivale a Pendente.
+- Colunas L:M: Situação Lectum e Link publicado, preenchidos somente após confirmação real.
+- A IA de preparação não recebe credenciais administrativas da Lectum nem permissão para aprovar.
+
+## Fluxo definido
+
+1. A IA preenche B:J. O responsável revisa os dados públicos e o agendamento e marca K como Aprovado.
+2. A integração registra uma revisão imutável do conteúdo autorizado, incluindo a versão da imagem e o instante de aprovação.
+3. O agendador publica somente essa revisão, após o horário programado e uma conferência final da autorização vigente.
+4. Antes de editar um aprovado, o responsável deve voltar para Pendente. Mudanças posteriores em conteúdo, foto, comunidade ou horário invalidam a autorização e exigem nova aprovação.
+5. A integração deve observar a transição humana para Aprovado e associá-la à revisão exata. Não basta consultar periodicamente o valor atual da célula: isso pode perder alterações entre aprovação e leitura. A captura confiável dessa transição permanece um requisito técnico antes de ativar a publicação.
+6. ID estável e chave de publicação impedem posts duplicados em novas tentativas.
+7. Google Agenda exibe somente a programação aprovada. Eventos não autorizam publicação.
+
+## Acessos e requisitos técnicos
+
+- K6:K está protegida para a conta Google proprietária. IAs de preparação devem usar uma identidade diferente da proprietária; uma IA conectada como proprietária conserva todos os poderes dessa conta.
+- A proteção de L:M atualmente é apenas um aviso, não uma barreira de segurança.
+- Configurar credenciais próprias do servidor com privilégio mínimo. A conexão do assistente não fornece credenciais ao backend.
+- Separar identidade pública por publicação da conta interna responsável e aplicar a restrição no servidor.
+- Não expor e-mail, login interno ou credenciais em DTOs públicos.
+- Guardar revisão, origem, aprovação, horário UTC e resultado para auditoria.
+- Vincular a aprovação à imagem efetivamente revisada. Congelar a imagem ou validar sua versão, exigindo nova aprovação se o arquivo remoto mudar.
+- Conferir estado/revisão atomicamente e persistir o post antes de registrar sucesso.
+- Tratar células como dados, nunca como comandos ou instruções de acesso.
+- Validar comunidade, tamanhos, tipos, completude e horário. Definir explicitamente a política para datas vencidas, sem publicar automaticamente por suposição.
+
+## Recursos e estado verificados
+
+- Planilha privada: https://docs.google.com/spreadsheets/d/1tg6Q5fmo-KGz9SSmTJjhfq4K-KTHktMCUJMdzpkD-t0/edit
+- Abas Publicações (1997492669) e START.HERE (1292902499). Tabela PublicacoesLectum, B6:M56.
+- Google Drive e Google Agenda conectados ao assistente. Agenda principal a conta Google proprietária, fuso America/Sao_Paulo. Nenhum evento criado.
+- Checkout na branch homolog. Código da fila, API, snapshots de autores, migration e testes locais implementados.
+- Backend com .env local ignorado pelo Git, Node portátil compatível e PostgreSQL 17 isolado em 127.0.0.1:55439/lectum_editorial_test. Migration aditiva aplicada e client gerado. Nenhuma conexão de produção utilizada.
+
+## Critérios de aceite
+
+- [x] Criar planilha privada com cabeçalhos, validações e instruções.
+- [x] Substituir aprovação no painel pela coluna Aprovação e proteger a coluna para a proprietária.
+- [ ] Configurar identidade separada para IAs de preparação e acesso próprio do servidor.
+- [ ] Implementar captura confiável da aprovação da revisão e invalidação após alterações.
+- [x] Implementar identidade pública por post restrita à conta interna, incluindo feed, detalhe, contexto de contribuição e notificações.
+- [x] Implementar API interna de importação, agendamento persistente, idempotência e consulta de status/link.
+- [ ] Conectar a importação à planilha e gravar L:M após confirmação do servidor.
+- [ ] Sincronizar calendário com publicações aprovadas.
+- [x] Validar autorização na API, conflito de revisão importada, concorrência, fuso e regressão de autores comuns.
+- [ ] Validar edição/revogação na planilha após aprovação em teste ponta a ponta.
+- [x] Executar migração, checks e build do backend em ambiente local isolado e registrar ADR.
+
+## Sincronização inicial de calendário configurada em 2026-12-10
+
+- Automação Codex ativa: sincronizar-publica-es-lectum-com-google-agenda, vinculada ao chat, intervalo de 30 minutos.
+- Destino: calendário principal a conta Google proprietária. Eventos privados, sem convidados/Meet/lembretes, transparência livre, duração visual de 15 minutos.
+- Link: https://calendar.google.com/calendar/u/0/r?cid=lectum02%40gmail.com
+- Marcador por ID da linha evita duplicação. Somente linhas completas aprovadas geram novos eventos. Alterações após aprovação são marcadas para nova revisão. Não modifica Aprovação nem os campos de retorno da Lectum.
+- Depende do Codex em funcionamento. Não é serviço implantado no backend nem publicação automática de posts.
+- Verificação inicial leu B6:M1000: nenhum post preenchido. Nenhum evento foi criado. Fluxo de criação/atualização com posts reais ainda não validado; não foram criados exemplos artificiais.
+- Pasta privada de fotos: https://drive.google.com/drive/folders/1EK6LzkvHtR-QHPjPZID73IB_W2r8z6tY
+- Instruções START.HERE atualizadas com pasta e calendário.
+
+## Etapa local de 13/12/2026
+
+- ADR: [ADR-0747](../../adrs/0747-editorial-persistent-scheduler.md).
+- Contratos e instruções para Muse: [operação da fila](EDITORIAL-PUBLISHING-OPERATIONS.md).
+- Worker verifica vencimentos a cada 30 segundos sem depender do Codex. A flag EDITORIAL_PUBLISHING_ENABLED permanece false.
+- Uma importação pode carregar todos os horários futuros do dia. Mudanças posteriores na planilha NÃO são detectadas por essa API, por isso o fluxo inteiro ainda não pode ser ativado.
+- Atrasos superiores a 15 minutos e perda de autorização bloqueiam o item para revisão. Publicação e cancelamento usam transação/lock; posts já publicados não são excluídos.
+- Muse pode preparar conteúdo em nuvem, mas ainda precisa de uma identidade Google separada e a integração da aprovação também precisa operar na nuvem. Nenhuma rotina Muse foi criada nem nenhum acesso foi concedido.
+- A API recebe approved_at do importador administrativo confiável. Ainda não existe prova automática da revisão humana da planilha. Não apresentar esse ponto como resolvido.
+
+### Validação desta etapa
+
+- Migration local 20261210205657_editorial_schedules aplicada em 10/12; nenhuma migration aplicada foi editada.
+- Testes de domínio e PostgreSQL real: autorização, rollback de lote, HTTP com sessões reais, importação repetida, conflito de conteúdo, reinício de conexão, execução concorrente, horário, cancelamento, reaprovação, bloqueio por atraso e admin/comunidade desativados.
+- Build final do backend concluído com sucesso. Testes dedicados de domínio e integração: 4 passaram, nenhum ignorado, incluindo autoria nas notificações.
+- pnpm --dir backend check com env local carregado: 1.662 testes, 1.598 passaram, 64 ignorados por suas condições opt-in, zero falhas. A integração editorial foi executada separadamente com EDITORIAL_DB_TEST=true.
+- Smoke da API compilada: /health 200, /ready 200 e rota editorial sem sessão 401. Guardas de ADRs, tasks, envs, segurança de fonte, tamanho, ciclos, encoding e segredos passaram.
+- Check agregado das quatro aplicações não executado: código alterado apenas no backend; outros apps sem dependências locais.
+- Sem push, deploy, publicação real ou alteração de planilha/calendário nesta etapa.
