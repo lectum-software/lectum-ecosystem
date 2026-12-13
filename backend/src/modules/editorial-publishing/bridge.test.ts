@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
+import { test } from "node:test";
+import sharp from "sharp";
+import { bridgeMac, validateBridgeUrl, verifyBridgeResponse } from "./bridge-client";
+import { validateBridgePhoto } from "./bridge-photo";
+
+test("bridge only accepts exact Google execution URLs and signed nonce-bound responses", () => {
+  const key = randomBytes(32).toString("hex");
+  const payload = JSON.stringify({ ids: [] });
+  const envelope = { payload, mac: bridgeMac(key, `response\nonce-a\n${payload}`) };
+  assert.deepEqual(verifyBridgeResponse(key, "once-a", envelope), { ids: [] });
+  assert.throws(() => verifyBridgeResponse(key, "once-b", envelope));
+  assert.throws(() =>
+    verifyBridgeResponse(key, "once-a", { ...envelope, payload: '{"ids":["forged"]}' }),
+  );
+  assert.throws(() => verifyBridgeResponse(randomBytes(32).toString("hex"), "once-a", envelope));
+  assert.equal(
+    validateBridgeUrl("https://script.google.com/macros/s/deployment/exec"),
+    "https://script.google.com/macros/s/deployment/exec",
+  );
+  for (const url of [
+    "http://script.google.com/macros/s/id/exec",
+    "https://script.google.com.evil.invalid/macros/s/id/exec",
+    "https://user:pass@script.google.com/macros/s/id/exec",
+    "https://script.google.com/macros/s/id/dev",
+    "https://script.google.com/macros/s/id/exec?secret=x",
+    "https://127.0.0.1/macros/s/id/exec",
+  ])
+    assert.throws(() => validateBridgeUrl(url));
+});
+test("bridge avatar validates actual image bytes and the approved digest", async () => {
+  const bytes = await sharp({ create: { width: 2, height: 2, channels: 3, background: "white" } })
+    .png()
+    .toBuffer();
+  const photo = {
+    mime: "image/png" as const,
+    sha256: createHash("sha256").update(bytes).digest("hex"),
+    base64: bytes.toString("base64"),
+  };
+  assert.deepEqual(await validateBridgePhoto(photo), bytes);
+  await assert.rejects(validateBridgePhoto({ ...photo, sha256: "0".repeat(64) }));
+  await assert.rejects(validateBridgePhoto({ ...photo, mime: "image/jpeg" }));
+  await assert.rejects(validateBridgePhoto({ ...photo, base64: `${photo.base64}\n` }));
+  const wrong = Buffer.from("not an image");
+  await assert.rejects(
+    validateBridgePhoto({
+      ...photo,
+      base64: wrong.toString("base64"),
+      sha256: createHash("sha256").update(wrong).digest("hex"),
+    }),
+  );
+});

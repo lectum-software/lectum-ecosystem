@@ -37,7 +37,12 @@ export class EditorialRepository {
     if (!admin) throw new EditorialError("editorial_forbidden");
     return admin;
   }
-  async import(adminId: string, posts: EditorialSnapshot[], now = new Date()) {
+  async import(
+    adminId: string,
+    posts: EditorialSnapshot[],
+    now = new Date(),
+    sourceRevision?: string,
+  ) {
     return this.transaction(async (tx) => {
       await this.authorize(adminId, tx);
       const author = await tx.user.upsert({
@@ -62,8 +67,14 @@ export class EditorialRepository {
           where: { source_id: input.source_id },
         });
         if (existing) {
+          if (existing.source_revision && !sourceRevision)
+            throw new EditorialError("editorial_conflict");
           if (existing.status !== "cancelled") {
-            if (existing.revision !== revision) throw new EditorialError("editorial_conflict");
+            if (
+              existing.revision !== revision ||
+              (existing.source_revision || undefined) !== sourceRevision
+            )
+              throw new EditorialError("editorial_conflict");
             results.push(existing);
             continue;
           }
@@ -81,6 +92,7 @@ export class EditorialRepository {
         if (!community) throw new EditorialError("editorial_invalid");
         const data = {
           source_id: input.source_id,
+          source_revision: sourceRevision || null,
           spreadsheet_id: EDITORIAL_SHEET,
           revision,
           admin_id: adminId,
@@ -150,7 +162,15 @@ export class EditorialRepository {
       return updated;
     });
   }
-  async publishDue(now = new Date(), limit = 25) {
+  async publishDue(
+    now = new Date(),
+    limit = 25,
+    confirm?: (item: {
+      source_id: string;
+      source_revision: string | null;
+      approved_at: Date;
+    }) => Promise<boolean>,
+  ) {
     const candidates = await this.db.editorial_schedule.findMany({
       where: { status: "scheduled", scheduled_at: { lte: now } },
       orderBy: [{ scheduled_at: "asc" }, { id: "asc" }],
@@ -212,6 +232,30 @@ export class EditorialRepository {
           });
           return null;
         }
+        if (item.source_revision) {
+          if (!confirm) throw new EditorialError("editorial_unavailable");
+          if (!(await confirm(item))) {
+            await tx.editorial_schedule.update({
+              where: { id: item.id },
+              data: { status: "cancelled" },
+            });
+            await tx.admin_activity_log.create({
+              data: {
+                admin_id: item.admin_id,
+                target_type: "editorial_schedule",
+                target_id: item.id,
+                domain: "communities",
+                action: "cancel_schedule",
+                source: "approved_spreadsheet",
+                metadata: { revision: item.revision, reason: "approval_revoked" },
+              },
+            });
+            return null;
+          }
+        }
+        // A slow external confirmation must not permit a publication beyond the recovery window.
+        if (Date.now() - item.scheduled_at.getTime() > MAX_PUBLICATION_DELAY_MS)
+          throw new EditorialError("editorial_unavailable");
         const post = await tx.community_post.create({
           data: {
             author_id: item.author_id,

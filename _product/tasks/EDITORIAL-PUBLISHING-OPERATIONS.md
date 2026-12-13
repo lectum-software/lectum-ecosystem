@@ -1,12 +1,12 @@
 # Operação da fila interna e preparação por IA
 
-Status: API e worker validados localmente. Integração da planilha pendente. Não está ativo em produção.
+Status: API e worker validados localmente. Ponte Apps Script implementada localmente, mas instalação e validação Google real pendentes. Não está ativo em produção. Instalação: [instruções da ponte](../../integrations/editorial-apps-script/README.md).
 
 ## Responsabilidades
 
 Muse ou outra IA prepara B:J e arquivos da pasta. A pessoa responsável aprova em K. A integração confiável encaminha a revisão aprovada à API. O backend publica e devolve o resultado. A agenda é apenas visualização.
 
-A função de preparação do Muse pode ocorrer na nuvem, conforme documentação oficial: https://muse.ai/blog/security-and-safety-for-ai-agents-our-approach-with-muse . Não há garantia de entrega apenas por usar uma IA na nuvem. O envio das aprovações também deve operar sem o Codex local.
+A ferramenta de preparação pode ser escolhida pelo responsável. Esta integração não depende de recursos específicos do Muse. O envio das aprovações precisa operar sem o Codex local; a ponte Apps Script e o servidor cumprem esse papel depois de instalados e validados.
 
 ## Instruções para fornecer ao Muse
 
@@ -33,7 +33,7 @@ Prefixo: /api/admin/private/editorial. Exige a autenticação administrativa exi
 - GET /schedules com parâmetro source_id=ID: consulta exata para confirmação e recuperação de resultado incerto.
 - GET /schedules com parâmetro after_id=CURSOR: páginas de até 100, campo next_cursor; parar quando null. items contém status, revisão, datas e published_url.
 
-O horário precisa estar no futuro na importação. Uma repetição exata de importação já concluída pode consultar o resultado mesmo depois do vencimento, sem criar outro post. A API atual não lê Google Sheets, não preenche L:M e não valida autonomamente a origem de approved_at. Essas responsabilidades pertencem à integração ainda pendente.
+O horário precisa estar no futuro na importação. Uma repetição exata de importação já concluída pode consultar o resultado mesmo depois do vencimento, sem criar outro post. A API atual não lê Google Sheets, não preenche L:M e não valida autonomamente a origem de approved_at. Essas responsabilidades pertencem à ponte Apps Script preparada localmente, ainda não instalada. A API manual mantém o contrato anterior; a ponte usa serviço interno com source_revision e exige confirmação remota antes da publicação.
 
 ## Verificação e recuperação
 

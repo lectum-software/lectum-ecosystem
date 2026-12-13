@@ -153,6 +153,33 @@ test("persistent queue: authorization, batch rollback, restart, due time, concur
         .status,
       "blocked",
     );
+    await db.community.update({ where: { id: community.id }, data: { active: true } });
+    const proof = "a".repeat(64);
+    const [guarded] = await repo.import(admin.id, [make("bridge")], now, proof);
+    assert.equal(guarded.source_revision, proof);
+    await assert.rejects(repo.import(admin.id, [make("bridge")], now));
+    await assert.rejects(repo.publishDue(due));
+    await assert.rejects(
+      repo.publishDue(due, 25, async () => {
+        throw new Error("offline");
+      }),
+    );
+    assert.equal(
+      (await db.editorial_schedule.findUniqueOrThrow({ where: { id: guarded.id } })).status,
+      "scheduled",
+    );
+    assert.equal((await repo.publishDue(due, 25, async () => false)).length, 0);
+    assert.equal(
+      (await db.editorial_schedule.findUniqueOrThrow({ where: { id: guarded.id } })).status,
+      "cancelled",
+    );
+    await repo.import(admin.id, [make("bridge-confirmed")], now, proof);
+    const confirmed = await repo.publishDue(due, 25, async (item) => {
+      assert.equal(item.source_revision, proof);
+      return true;
+    });
+    assert.equal(confirmed.length, 1);
+    assert.equal((await repo.publishDue(due, 25, async () => true)).length, 0);
   } finally {
     await db.editorial_schedule.deleteMany({ where: { admin_id: admin.id } });
     await db.community_post.deleteMany({ where: { community_id: community.id } });

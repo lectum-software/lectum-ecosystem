@@ -1,6 +1,6 @@
 # Publicações internas com planilha compartilhada
 
-Status em 2026-12-13: infraestrutura de fila e API implementadas localmente na branch homolog, sem ativação em produção. Migration aplicada somente no PostgreSQL isolado. Integração da aprovação/revogação Google com o servidor permanece pendente. Automação de calendário configurada anteriormente; nenhuma sincronização com dados atuais foi executada nesta etapa.
+Status em 2026-12-13: infraestrutura de fila e API implementadas localmente na branch homolog, sem ativação em produção. Migration aplicada somente no PostgreSQL isolado. Ponte Apps Script implementada localmente; instalação e teste real de aprovação/revogação Google com o servidor permanecem pendentes. Automação de calendário configurada anteriormente; nenhuma sincronização com dados atuais foi executada nesta etapa.
 
 ## Requisitos confirmados
 
@@ -60,7 +60,7 @@ Status em 2026-12-13: infraestrutura de fila e API implementadas localmente na b
 
 ## Sincronização inicial de calendário configurada em 2026-12-10
 
-- Automação Codex ativa: sincronizar-publica-es-lectum-com-google-agenda, vinculada ao chat, intervalo de 30 minutos.
+- Automação Codex pausada em 13/12/2026 a pedido do usuário: sincronizar-publica-es-lectum-com-google-agenda, vinculada ao chat, intervalo preservado de 30 minutos.
 - Destino: calendário principal a conta Google proprietária. Eventos privados, sem convidados/Meet/lembretes, transparência livre, duração visual de 15 minutos.
 - Link: https://calendar.google.com/calendar/u/0/r?cid=lectum02%40gmail.com
 - Marcador por ID da linha evita duplicação. Somente linhas completas aprovadas geram novos eventos. Alterações após aprovação são marcadas para nova revisão. Não modifica Aprovação nem os campos de retorno da Lectum.
@@ -88,3 +88,25 @@ Status em 2026-12-13: infraestrutura de fila e API implementadas localmente na b
 - Smoke da API compilada: /health 200, /ready 200 e rota editorial sem sessão 401. Guardas de ADRs, tasks, envs, segurança de fonte, tamanho, ciclos, encoding e segredos passaram.
 - Check agregado das quatro aplicações não executado: código alterado apenas no backend; outros apps sem dependências locais.
 - Sem push, deploy, publicação real ou alteração de planilha/calendário nesta etapa.
+
+## Continuação de 13/12/2026: conexão Google pendente
+
+- Usuário autorizou pausar as consultas do Codex e avançar na conexão planilha-servidor e validação. A automação foi atualizada pela ferramenta do aplicativo e a configuração persistida foi relida: status PAUSED, mesma periodicidade e política de notificações. Nenhuma nova rotina foi criada.
+- Inspeção local: branch homolog limpa antes desta atualização, um commit local à frente do remoto. Nenhum push/deploy nesta continuação.
+- O OAuth Google atual solicita somente profile/email para login. O ambiente local isolado não contém credenciais de acesso a Sheets, Drive ou Calendar. Os conectores do assistente não fornecem essas credenciais ao backend.
+- A abordagem foi substituída por projeto Apps Script privado criado pelo usuário. Não é necessário criar manualmente um projeto Google Cloud. Não solicitar senhas ou chaves no chat.
+- Próxima etapa: configurar acesso real de privilégio mínimo e o mecanismo de captura de aprovação da revisão exata, então implementar e validar importação, invalidação, retorno de status e calendário. Publicação permanece desabilitada. Não considerar polling de K=Aprovado prova de aprovação da versão exata.
+- Dependência externa ainda ausente. Conforme AGENTS.md, não substituir por mocks nem afirmar conclusão de integração ou teste ponta a ponta. A fila existente foi preservada; nenhum código de runtime, dado da planilha ou evento foi alterado.
+## Ponte Apps Script de 13/12/2026
+
+- [x] Confirmar leitura Google pelo verificador executado pelo usuário: planilha, pasta (metadados), calendário, zero linhas e zero IDs duplicados. Publicação desativada.
+- [x] Preparar código local de captura humana da aprovação, proteção da revisão, HMAC, ingestão e confirmação antes de publicar. Ver ADR-0748 e integrations/editorial-apps-script/README.md.
+- [x] Acrescentar source_revision por migration 20261213190000_editorial_source_revision, aplicada exclusivamente no PostgreSQL isolado.
+- [ ] Instalar a ponte no projeto Google e configurar chave privada e URL no servidor.
+- [ ] Comprovar identidade do evento humano, preparação, importação, revogação, imagem e retorno em teste Google real. Os testes locais não substituem essa etapa.
+- [ ] Validar calendário com evento real autorizado e implantar após revisão/autorização.
+
+O diagnóstico instalado continua somente leitura. O novo pacote ainda não está no Google. O servidor lê a ponte a cada cinco minutos e revalida aprovação antes do commit. As flags de integração e publicação permanecem desligadas. K:M será protegida de verdade na instalação; B:J é protegida quando a revisão fica pronta para aprovar. A IA precisa usar outra identidade Google.
+
+Validação local da ponte: check do backend com 1.664 testes, 1.600 aprovados, 64 opt-in ignorados e nenhuma falha. Teste dedicado editorial com PostgreSQL real executado separadamente. Verificação de sintaxe Apps Script, assinatura entre runtimes e restrição de URLs aprovada. Sem push/deploy, gatilho Google, evento ou post real criado. O fluxo completo permanece pendente das dependências reais, conforme AGENTS.md.
+Build da ponte concluído. Seis testes dedicados passaram sem skips, incluindo PostgreSQL real. Smoke compilado: /health 200, /ready 200, API editorial sem sessão 401. Guardas de ADRs, tasks, encoding, segurança/tamanho de fontes, envs e ciclos passaram. E-mail proprietário é configuração privada LECTUM_OWNER_EMAIL, sem dado pessoal embutido no código.

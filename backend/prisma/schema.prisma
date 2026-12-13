@@ -2286,6 +2286,7 @@ model marketing_checkout_entry {
 }
 
 model editorial_schedule {
+  source_revision String?
   id             String          @id @default(cuid())
   source_id      String          @unique
   spreadsheet_id String
