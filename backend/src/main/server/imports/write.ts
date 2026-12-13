@@ -7,6 +7,7 @@ import apiAdminPrivateCommunitiesDashboard from "@/modules/api/admin/private/com
 import apiAdminPrivateCommunitiesManage from "@/modules/api/admin/private/communities/manage";
 import apiAdminPrivateDashboardExport from "@/modules/api/admin/private/dashboard/export";
 import apiAdminPrivateDashboardSummary from "@/modules/api/admin/private/dashboard/summary";
+import apiAdminEditorial from "@/modules/api/admin/private/editorial";
 import apiAdminFeedback from "@/modules/api/admin/private/feedback";
 import apiAdminPrivateFinanceDashboard from "@/modules/api/admin/private/finance/dashboard";
 import apiAdminPrivateFinanceExpenses from "@/modules/api/admin/private/finance/expenses";
@@ -220,6 +221,7 @@ mountRoute("/api/public/marketing/attribution", apiPublicMarketingAttribution);
 mountRoute("/api/public/video-assets", optionalAuth, apiPublicVideoAssets);
 mountRoute("/api/public/video-stream/webhook", apiPublicVideoStreamWebhook);
 mountRoute("/api/admin/public/auth/login", apiAdminPublicAuthLogin);
+mountRoute("/api/admin/private/editorial", apiAdminEditorial);
 mountRoute("/api/admin/private/auth/hidrate", apiAdminPrivateAuthHidrate);
 mountRoute("/api/admin/private/auth/logout", apiAdminPrivateAuthLogout);
 mountRoute("/api/admin/private/communities/dashboard", apiAdminPrivateCommunitiesDashboard);

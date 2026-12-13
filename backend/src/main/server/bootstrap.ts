@@ -21,6 +21,10 @@ import {
   stopStripeBillingScheduler,
 } from "@/modules/billing/stripe/scheduler";
 import {
+  startEditorialScheduler,
+  stopEditorialScheduler,
+} from "@/modules/editorial-publishing/scheduler";
+import {
   startAttributionRetention,
   stopAttributionRetention,
 } from "@/modules/marketing/attribution-retention";
@@ -38,6 +42,7 @@ import { env } from "./environment";
 
 const server = app.listen(env.PORT, () => {
   console.log("Backend iniciado.");
+  startEditorialScheduler();
   startNotificationDigestScheduler();
   startNotificationCampaignScheduler();
   startBillingDunningScheduler();
@@ -56,6 +61,7 @@ const shutdown = async () => {
   if (shuttingDown) return;
   shuttingDown = true;
 
+  await stopEditorialScheduler();
   stopNotificationCampaignScheduler();
   stopNotificationDigestScheduler();
   stopBillingDunningScheduler();

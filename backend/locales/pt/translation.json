@@ -309,7 +309,11 @@
     "legal_incomplete": "Preencha os campos pendentes e revise o documento antes de publicar.",
     "legal_documents_changed": "Os documentos foram atualizados. Leia as versões atuais antes de confirmar.",
     "legal_acceptance_required": "Confirme os termos e a ciência da política de privacidade.",
-    "adult_declaration_required": "O cadastro na Lectum é destinado a pessoas com 18 anos ou mais."
+    "adult_declaration_required": "O cadastro na Lectum é destinado a pessoas com 18 anos ou mais.",
+    "editorial_forbidden": "Esta operação está disponível somente para a conta interna autorizada.",
+    "editorial_invalid": "Revise o conteúdo aprovado, a foto armazenada, a comunidade e o horário futuro.",
+    "editorial_conflict": "O agendamento já mudou ou foi concluído. Confira a revisão antes de tentar novamente.",
+    "editorial_unavailable": "A conta interna não está disponível para publicação."
   },
   "message": {
     "store": "dado criado",

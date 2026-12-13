@@ -45,6 +45,8 @@ const author: AuthorResult = {
 };
 const now = new Date("2026-10-28T10:00:00Z");
 const post: PostResult = {
+  editorial_name: null,
+  editorial_avatar: null,
   id: "post",
   title: "Original title",
   content: "Full original content ".repeat(400),

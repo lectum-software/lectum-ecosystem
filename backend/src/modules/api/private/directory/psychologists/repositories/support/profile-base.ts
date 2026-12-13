@@ -68,6 +68,8 @@ export const postAuthorSelect = {
 } satisfies Prisma.userSelect;
 
 export const profilePostSelect = {
+  editorial_name: true,
+  editorial_avatar: true,
   id: true,
   title: true,
   content: true,

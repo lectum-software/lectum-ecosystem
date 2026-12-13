@@ -11,6 +11,7 @@ datasource db {
 }
 
 model user {
+  editorial_schedules editorial_schedule[]
   marketing_delivery_jobs marketing_delivery_job[]
   marketing_consent marketing_consent?
   testimonial_batches testimonial_invitation_batch[]
@@ -140,6 +141,7 @@ model feedback_attachment {
 }
 
 model admin {
+  editorial_schedules editorial_schedule[]
   id                     String                        @id @default(cuid())
   deleted                Boolean                       @default(false)
   deletedAt              DateTime?                     @map("deleted_at")
@@ -1031,6 +1033,7 @@ model professional_review {
 }
 
 model community {
+  editorial_schedules editorial_schedule[]
   id                           String                        @id @default(cuid())
   deleted                      Boolean                       @default(false)
   deletedAt                    DateTime?                     @map("deleted_at")
@@ -1140,6 +1143,9 @@ model community_suggestion_block {
 }
 
 model community_post {
+  editorial_name String?
+  editorial_avatar String?
+  editorial_schedule editorial_schedule?
   id                   String                        @id @default(cuid())
   deleted              Boolean                       @default(false)
   deletedAt            DateTime?                     @map("deleted_at")
@@ -2277,4 +2283,33 @@ model marketing_checkout_entry {
   @@index([user_id, consent_revision, created_at])
   @@index([expires_at])
   @@map("marketing_checkout_entries")
+}
+
+model editorial_schedule {
+  source_revision String?
+  id             String          @id @default(cuid())
+  source_id      String          @unique
+  spreadsheet_id String
+  revision       String
+  admin_id       String
+  author_id      String
+  community_id   String
+  public_name    String
+  avatar_url     String
+  title          String
+  content        String
+  scheduled_at   DateTime
+  approved_at    DateTime
+  published_at   DateTime?
+  status         String          @default("scheduled")
+  post_id        String?         @unique
+  created_at     DateTime        @default(now())
+  updated_at     DateTime        @updatedAt
+  admin          admin           @relation(fields: [admin_id], references: [id], onDelete: Restrict)
+  author         user            @relation(fields: [author_id], references: [id], onDelete: Restrict)
+  community      community       @relation(fields: [community_id], references: [id], onDelete: Restrict)
+  post           community_post? @relation(fields: [post_id], references: [id], onDelete: Restrict)
+
+  @@index([status, scheduled_at])
+  @@map("editorial_schedules")
 }

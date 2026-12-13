@@ -127,6 +127,7 @@ test("todas as envs canonicas estao cobertas ou excluidas com justificativa expl
   const excluded = new Set([
     // Integracao opt-in com PostgreSQL local dev/test; nao consumida pelo runtime.
     "ANALYTICS_SESSION_INTEGRATION",
+    "EDITORIAL_DB_TEST",
     "PROFILE_WATCH_LOCAL_INTEGRATION",
     "LECTUM_STRIPE_DB_TESTS",
     "LECTUM_GOOGLE_DB_TESTS",
