@@ -2963,3 +2963,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 382 | [TASK-382 - Avisos de fim da cortesia](TASK-382-courtesy-expiry-notices.md) | Em implementacao local |
 | 383 | [TASK-383 - Aviso de valores antes do WhatsApp](TASK-383-whatsapp-pricing-notice.md) | Implementada localmente; publicacao pendente |
 | 384 | [TASK-384 - Diagnostico da confirmacao de cadastro](TASK-384-registration-confirmation-diagnostics.md) | Implementada localmente; conferencia visual pendente |
+| 385 | [TASK-385 - Contraste de descricoes e comentarios](TASK-385-community-text-contrast.md) | Implementada localmente |

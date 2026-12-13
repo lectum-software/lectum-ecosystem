@@ -249,7 +249,7 @@ export const ProfessionalReplyPreview = ({
           text={reply.content}
         />
       ) : (
-        <p className="text-sm leading-6 text-muted">{reply.content}</p>
+        <p className="text-sm leading-6 text-foreground">{reply.content}</p>
       )}
       {reply.media_url ? (
         <CommunityMediaBlock

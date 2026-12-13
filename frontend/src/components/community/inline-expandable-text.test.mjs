@@ -13,6 +13,25 @@ registerHooks({
 });
 const { InlineExpandableText } = await import("./inline-expandable-text.tsx");
 
+test("content uses foreground without changing typography or toggle color", () => {
+  for (const expanded of [false, true]) {
+    const html = renderToStaticMarkup(
+      createElement(InlineExpandableText, {
+        text: "Texto legivel",
+        expanded,
+        className: "text-sm leading-6 text-muted",
+      }),
+    );
+    assert.match(html, /<span class="text-foreground">Texto legivel<\/span>/);
+    assert.match(html, /text-sm leading-6 text-muted/);
+  }
+  const preview = readFileSync(
+    new URL("./community-post-card-reply-preview.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(preview, /<p className="text-sm leading-6 text-foreground">\{reply.content\}<\/p>/);
+});
+
 test("collapsed text is clamped in server HTML, without waiting for measurement", () => {
   for (const maxLines of [2, 4]) {
     const html = renderToStaticMarkup(
