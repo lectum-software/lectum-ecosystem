@@ -164,6 +164,7 @@ export function PlayerCaptions({
         observedTop = topElement;
       }
       const topOverlay = topElement?.getBoundingClientRect();
+      const topGap = topElement?.hasAttribute("data-lectum-video-expand") ? 0 : 8;
       const directoryTop = overlayScope.hasAttribute("data-lectum-caption-directory") ? 76 : 12;
       const next = {
         iconSize: root.querySelector("[data-lectum-video-expand]") ? 26 : rect ? 32 : 26,
@@ -176,7 +177,7 @@ export function PlayerCaptions({
         top: Math.max(
           directoryTop,
           rect ? rect.bottom - bounds.top + 8 : 12,
-          topOverlay?.height ? topOverlay.bottom - bounds.top + 8 : 12,
+          topOverlay?.height ? topOverlay.bottom - bounds.top + topGap : 12,
         ),
       };
       setPosition((old) =>

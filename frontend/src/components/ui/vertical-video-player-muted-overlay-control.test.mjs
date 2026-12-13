@@ -2,6 +2,8 @@ import "../../../scripts/register-source-modules.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 
 const { VerticalVideoPlayerMutedOverlayControl } = await import(
   "./vertical-video-player-muted-overlay-control.tsx"
@@ -84,6 +86,30 @@ test("inline play is independent from caption availability and reels navigation"
   );
   assert.match(frame, /onExpand=\{openReels\}/);
   assert.match(frame, /initialTime: inlineVideoRef.current\?\.currentTime \?\? 0/);
+});
+
+test("expand uses a transparent cutout with unique masks and compact caption spacing", async () => {
+  const { VerticalVideoExpandButton } = await import("./vertical-video-expand-button.tsx");
+  const markup = renderToStaticMarkup(
+    createElement(
+      "div",
+      null,
+      createElement(VerticalVideoExpandButton, { title: "One", onClick() {} }),
+      createElement(VerticalVideoExpandButton, { title: "Two", onClick() {} }),
+    ),
+  );
+  const masks = [...markup.matchAll(/<mask id="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(masks.length, 2);
+  assert.notEqual(masks[0], masks[1]);
+  assert.match(markup, /mask-type:luminance/);
+  assert.match(markup, /stroke="black"/);
+  assert.doesNotMatch(markup, /bg-media-foreground|text-media-background/);
+  const captions = readFileSync(
+    new URL("../video-captions/player-captions.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(captions, /hasAttribute\("data-lectum-video-expand"\) \? 0 : 8/);
+  assert.match(captions, /topOverlay.bottom - bounds.top \+ topGap/);
 });
 
 test("video state observer tracks blocked playback, play, pause, end, sound and cleanup", async () => {

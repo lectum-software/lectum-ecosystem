@@ -29,6 +29,11 @@ overlay superior e preserva espaco para a acao de compartilhamento quando presen
 
 ## Consequencias
 
+Refinamento visual de 13/12/2026: o Expand Lucide recorta a superficie branca
+por mascara SVG de luminancia com useId, deixando o video visivel no desenho,
+como no CC. O intervalo extra entre as areas de toque cai de 8px para 0px
+somente quando o overlay superior e expandir; ambas preservam 44px sem sobrepor.
+
 Sem novo pacote, contrato HTTP ou migration. Players nativos, diretorio e Reels
 mantem seus controles anteriores. Testes locais nao comprovam o comportamento do
 navegador interno da Meta em um iPhone fisico; essa conferencia permanece necessaria.

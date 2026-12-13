@@ -2965,3 +2965,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 384 | [TASK-384 - Diagnostico da confirmacao de cadastro](TASK-384-registration-confirmation-diagnostics.md) | Implementada localmente; conferencia visual pendente |
 | 385 | [TASK-385 - Contraste de descricoes e comentarios](TASK-385-community-text-contrast.md) | Implementada localmente |
 | 386 | [TASK-386 - Controles explicitos dos videos inline](TASK-386-inline-video-controls.md) | Implementada localmente |
+| 387 | [TASK-387 - Icone vazado e espacamento dos controles](TASK-387-video-controls-cutout.md) | Implementada localmente |
