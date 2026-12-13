@@ -37,68 +37,145 @@ function instalarIntegracao() {
   });
   console.log('Gatilhos configurados. Publicação depende da ativação separada do servidor.');
 }
+function approvalCellsHash_(entry) {
+  return digest_(JSON.stringify([entry.cells.slice(0,9), entry.formulas.slice(0,10)]));
+}
+function approvalRequest_(entry, actor, approvedAt) {
+  if (actor !== LECTUM.owner || !actor || entry.cells[9] !== 'Aprovado' ||
+      !/^[a-zA-Z0-9_-]{1,120}$/.test(entry.cells[0])) throw new Error('Evento de aprovação inválido.');
+  return { status:'processing', cells_hash:approvalCellsHash_(entry), approved_at:approvedAt,
+    source_revision:null, photoHash:null, last_attempt_at:null };
+}
+// These checks are shared by immediate processing and timer retries.
+function approvalProblem_(state, entry, snapshot) {
+  if (!state || state.status !== 'processing' || !state.approved_at || !state.cells_hash) return 'unauthorized';
+  if (entry.cells[9] !== 'Aprovado') return 'withdrawn';
+  if (approvalCellsHash_(entry) !== state.cells_hash) return 'changed';
+  if (!snapshot) return null;
+  if (state.source_revision && snapshot.source_revision !== state.source_revision) return 'changed';
+  const photoTime = Date.parse(snapshot.photo_modified_at);
+  if (!Number.isFinite(photoTime)) return 'photo_unverified';
+  if (photoTime > Date.parse(state.approved_at)) return 'changed';
+  if (Date.parse(snapshot.scheduled_at) <= Date.parse(state.approved_at)) return 'invalid_schedule';
+  return null;
+}
+function rereadEntry_(sheet, entry) {
+  const range = sheet.getRange(entry.row,2,1,12);
+  return { row:entry.row, cells:range.getDisplayValues()[0], formulas:range.getFormulas()[0] };
+}
+function status_(sheet, entry, message) {
+  const range = sheet.getRange(entry.row,12);
+  if (range.getDisplayValue() !== message) range.setValue(message);
+}
+function stopApproval_(table, entry, state, problem) {
+  if (problem === 'photo_unverified') {
+    status_(table.sheet,entry,'Aprovado: conferência da foto pendente. Nova tentativa automática.'); return;
+  }
+  const messages = {
+    unauthorized:'Aprovação não registrada. Confira o acesso da conta responsável.',
+    withdrawn:'Pendente: aguardando sua aprovação',
+    changed:'Dados alterados após a aprovação. Revise e aprove a nova versão.',
+    photo_unverified:'Aprovado: não foi possível conferir a versão da foto.',
+    invalid_schedule:'Horário inválido: a data deve ser posterior à sua aprovação.',
+    duplicate:'ID duplicado: corrija o ID e aprove a linha novamente.',
+    expired:'Horário vencido durante o processamento. Defina um novo horário e aprove.'
+  };
+  saveState_(entry.cells[0], Object.assign({},state,{status:problem === 'withdrawn' ? 'pending' : 'revoked'}));
+  status_(table.sheet,entry,messages[problem]);
+}
+function processApproval_(table, entry) {
+  const id = entry.cells[0]; let state = state_(id);
+  if (!state || state.status !== 'processing') return;
+  state = Object.assign({},state,{last_attempt_at:new Date().toISOString()});
+  saveState_(id,state);
+  try {
+    if (table.rows.filter(row => row.cells[0] === id).length !== 1) {
+      stopApproval_(table,entry,state,'duplicate'); return;
+    }
+    let current = rereadEntry_(table.sheet,entry);
+    let problem = approvalProblem_(state,current);
+    if (problem) { stopApproval_(table,entry,state,problem); return; }
+    protect_(table.sheet,'B' + entry.row + ':J' + entry.row,'LECTUM-ROW:' + id);
+    current = rereadEntry_(table.sheet,entry);
+    problem = approvalProblem_(state,current);
+    if (problem) { stopApproval_(table,entry,state,problem); return; }
+    const metadata = snapshot_(current,false);
+    problem = approvalProblem_(state,current,metadata);
+    if (problem) { stopApproval_(table,entry,state,problem); return; }
+    // Persist the file revision before downloading. A failed download retries this same revision.
+    state = Object.assign({},state,{source_revision:metadata.source_revision});
+    saveState_(id,state);
+    const snap = snapshot_(current,true);
+    problem = approvalProblem_(state,current,snap);
+    if (problem) { stopApproval_(table,entry,state,problem); return; }
+    current = rereadEntry_(table.sheet,entry);
+    const verified = snapshot_(current,false);
+    problem = approvalProblem_(state,current,verified);
+    if (problem) { stopApproval_(table,entry,state,problem); return; }
+    if (!protected_(table.sheet,current)) throw new Error('Proteção indisponível.');
+    if (Date.parse(snap.scheduled_at) <= Date.now()) { stopApproval_(table,entry,state,'expired'); return; }
+    saveState_(id,Object.assign({},state,{status:'approved',photoHash:snap.photo.sha256}));
+    status_(table.sheet,entry,'Aprovado: aguardando confirmação do servidor');
+  } catch (error) {
+    // Provider errors keep the human receipt. Never require another click for a transient failure.
+    if (error.lectumValidation) {
+      saveState_(id,Object.assign({},state,{status:'invalid'}));
+      status_(table.sheet,entry,'Aprovado com pendência: ' + error.message + ' Corrija os dados e aprove a nova versão.');
+    } else {
+      status_(table.sheet,entry,'Aprovado: processamento pendente. Nova tentativa automática.');
+    }
+  }
+}
 function registrarEdicaoLectum(e) {
+  const approvedAt = new Date().toISOString();
   if (!enabled_() || !e || String(e.triggerUid) !== properties_().getProperty('LECTUM_EDIT_TRIGGER') ||
       e.source.getId() !== LECTUM.sheet || e.range.getSheet().getName() !== LECTUM.tab) return;
   locked_(() => {
     const table = table_();
     const start = e.range.getRow(); const end = start + e.range.getNumRows() - 1;
+    const singleApproval = e.range.getColumn() === 11 && e.range.getNumRows() === 1 && e.range.getNumColumns() === 1;
     table.rows.filter(row => row.row >= start && row.row <= end).forEach(entry => {
       const id = entry.cells[0]; if (!/^[a-zA-Z0-9_-]{1,120}$/.test(id)) return;
       const state = state_(id);
-      const singleApproval = e.range.getColumn() === 11 && e.range.getNumRows() === 1 && e.range.getNumColumns() === 1;
-      if (singleApproval && e.value === 'Pendente') {
-        if (state) saveState_(id, Object.assign({}, state, { status: 'pending', approved_at: null }));
-        managedProtection_(table.sheet, 'LECTUM-ROW:' + id).forEach(p => p.remove());
-        table.sheet.getRange(entry.row,12).setValue('Pendente: aguardando preparação');
+      if (singleApproval && e.value === 'Pendente' && entry.cells[9] === 'Pendente') {
+        if (state) saveState_(id,Object.assign({},state,{status:'pending',approved_at:null}));
+        managedProtection_(table.sheet,'LECTUM-ROW:' + id).forEach(p => p.remove());
+        status_(table.sheet,entry,'Pendente: aguardando sua aprovação'); return;
+      }
+      if (!singleApproval || e.value !== 'Aprovado') {
+        if (state && e.range.getColumn() <= 11) {
+          saveState_(id,Object.assign({},state,{status:'revoked'}));
+          status_(table.sheet,entry,entry.cells[9] === 'Reprovado' ? 'Reprovado' :
+            'Dados alterados após a aprovação. Revise e aprove a nova versão.');
+        }
         return;
       }
-      if (!singleApproval || e.value !== 'Aprovado' || e.oldValue !== 'Pendente') {
-        if (state && e.range.getColumn() <= 11) saveState_(id, Object.assign({}, state, { status: 'revoked' }));
-        return;
-      }
-      // A cell value alone is not authorization; only the registered human edit event qualifies.
+      // API writes and timer polling cannot create a human receipt.
       const actor = e.user && e.user.getEmail().toLowerCase();
-      if (actor !== LECTUM.owner || !state || state.status !== 'ready' ||
-          table.rows.filter(r => r.cells[0] === id).length !== 1 || !protected_(table.sheet, entry)) {
-        table.sheet.getRange(entry.row,12).setValue('Aprovação não confirmada: volte a Pendente'); return;
+      if (entry.cells[9] !== 'Aprovado') return;
+      if (actor !== LECTUM.owner) {
+        status_(table.sheet,entry,'Não foi possível identificar quem aprovou. Confira a conta responsável.'); return;
       }
-      const current = snapshot_(entry, false);
-      if (current.source_revision !== state.source_revision || new Date(current.scheduled_at) <= new Date()) {
-        saveState_(id, Object.assign({}, state, { status: 'revoked' }));
-        table.sheet.getRange(entry.row,12).setValue('Dados alterados: volte a Pendente'); return;
+      if (table.rows.filter(row => row.cells[0] === id).length !== 1) {
+        status_(table.sheet,entry,'ID duplicado: corrija o ID e aprove a linha novamente.'); return;
       }
-      saveState_(id, Object.assign({}, state, { status: 'approved', approved_at: new Date().toISOString() }));
-      table.sheet.getRange(entry.row,12).setValue('Aprovado: aguardando confirmação do servidor');
+      if (state && (state.status === 'approved' || state.status === 'processing') &&
+          state.cells_hash === approvalCellsHash_(entry)) return;
+      // No "ready" state or prior preparation is required. Save before slow Google work.
+      saveState_(id,approvalRequest_(entry,actor,approvedAt));
+      status_(table.sheet,entry,'Aprovado: processando agendamento');
+      processApproval_(table,entry);
     });
   });
 }
-function prepare_(table) {
-  protect_(table.sheet, 'K7:M' + table.sheet.getMaxRows(), 'LECTUM-CONTROL');
-  let prepared = 0;
-  table.rows.forEach(entry => {
-    if (prepared >= 10) return;
-    const id = entry.cells[0];
-    if (entry.cells[9] !== 'Pendente' || !/^[a-zA-Z0-9_-]{1,120}$/.test(id) ||
-        table.rows.filter(r => r.cells[0] === id).length !== 1) return;
-    try {
-      const old = state_(id); const metadata = snapshot_(entry, false);
-      if (old && old.status === 'ready' && old.source_revision === metadata.source_revision && protected_(table.sheet, entry)) return;
-      const snap = snapshot_(entry, true);
-      if (new Date(snap.scheduled_at) <= new Date()) return;
-      protect_(table.sheet, 'B' + entry.row + ':J' + entry.row, 'LECTUM-ROW:' + id);
-      // Re-read after protecting the row. Preparers must not share the owner's Google identity.
-      const reread = Object.assign({}, entry, {
-        cells: table.sheet.getRange(entry.row,2,1,12).getDisplayValues()[0],
-        formulas: table.sheet.getRange(entry.row,2,1,12).getFormulas()[0] });
-      const verified = snapshot_(reread, false);
-      if (reread.cells[9] !== 'Pendente' || verified.source_revision !== snap.source_revision) throw new Error('Dados alterados.');
-      if (old && old.status === 'ready' && old.source_revision === snap.source_revision) return;
-      saveState_(id, { status: 'ready', source_revision: snap.source_revision,
-        photoHash: snap.photo.sha256, prepared_at: new Date().toISOString() });
-      table.sheet.getRange(entry.row,12).setValue('Pronto para sua aprovação'); prepared++;
-    } catch (_) { table.sheet.getRange(entry.row,12).setValue('Revisar campos, foto e horário'); }
+function processApprovals_(table) {
+  protect_(table.sheet,'K7:M' + table.sheet.getMaxRows(),'LECTUM-CONTROL');
+  const waiting = table.rows.filter(entry => {
+    const state = state_(entry.cells[0]); return state && state.status === 'processing';
   });
+  // Failed rows cannot starve later approvals in a batch.
+  waiting.sort((a,b) => String(state_(a.cells[0]).last_attempt_at || '').localeCompare(String(state_(b.cells[0]).last_attempt_at || '')));
+  waiting.slice(0,10).forEach(entry => processApproval_(table,entry));
 }
 function inspect_(table, id, photo) {
   const found = table.rows.filter(r => r.cells[0] === id);
@@ -116,5 +193,5 @@ function inspect_(table, id, photo) {
 }
 function sincronizarLectum() {
   owner_(); if (!enabled_()) return;
-  locked_(() => { const table = table_(); prepare_(table); calendarSync_(table); });
+  locked_(() => { const table = table_(); processApprovals_(table); calendarSync_(table); });
 }

@@ -43,3 +43,7 @@ O horário precisa estar no futuro na importação. Uma repetição exata de imp
 - Cancelled não exclui nada. Conteúdo publicado é imutável para esta fila.
 - Reiniciar com a flag desabilitada preserva a fila. Ao ativar, itens vencidos há mais de 15 minutos são bloqueados, não publicados.
 - Antes de habilitar, comprovar o caminho aprovação → ingestão → execução no horário → retorno, inclusive cancelamento e edição entre aprovação e execução.
+
+## Aprovação sem espera prévia
+
+Na versão corrigida (ADR-0749), o responsável revisa a linha e marca Aprovado uma única vez. A preparação ocorre depois; processamento pendente é responsabilidade da integração. Não pedir ao usuário para voltar a Pendente por atraso de preparação ou falha temporária. Mudança de conteúdo/foto ou de horário exige revisar a nova versão. A correção precisa ser instalada no Google antes de utilizar esse fluxo.

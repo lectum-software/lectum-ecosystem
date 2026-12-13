@@ -1,6 +1,6 @@
 # Apps Script privado: conexão da planilha Lectum
 
-Estado: código local preparado. O projeto Google contém apenas o verificador de leitura executado pelo usuário; esta ponte não foi instalada nele. Não habilitar publicação antes do teste real completo.
+Estado: versão inicial instalada pelo usuário. A correção de aprovação sem espera está preparada localmente e ainda precisa substituir a versão instalada. Publicação no servidor continua pendente de validação e ativação.
 
 ## Arquivos e instalação
 
@@ -16,9 +16,11 @@ Depois de revisão do código:
 
 ## Uso da planilha
 
-A IA preenche B:J e deixa K=Pendente. A rotina prepara a revisão e exibe Pronto para sua aprovação em L. Nesse ponto B:J está protegido contra outros editores, vinculando a revisão exibida ao próximo ato de aprovação. O responsável confere a foto e os dados e muda apenas a célula K para Aprovado. Colar intervalos múltiplos ou preencher por API não substitui esse ato.
+A IA preenche B:J. Depois de revisar conteúdo, foto e agendamento, o responsável marca a célula K como Aprovado uma única vez. Pode aprovar diretamente uma célula vazia ou Pendente, sem esperar preparação. O sistema registra a aprovação, protege a revisão e processa a foto e o agendamento. Colar intervalos múltiplos ou preencher por API não substitui o evento humano individual.
 
-Para editar uma linha preparada/aprovada, o responsável seleciona Pendente novamente em K, liberando B:J para revisão. A rotina preparará uma nova versão. Dados ou arquivo de foto alterados após aprovação invalidam a revisão. Se a aprovação nova ocorrer antes de o servidor confirmar o cancelamento anterior, é necessária nova transição Pendente → Aprovado posterior ao cancelamento.
+L mostra Aprovado: processando agendamento e depois Aprovado: aguardando confirmação do servidor. Falhas temporárias após o registro ficam como processamento pendente e são retomadas automaticamente, preservando a aprovação. Datas vencidas ou campos inválidos recebem um motivo específico; não há publicação automática em horário diferente.
+
+Para editar uma linha aprovada, o responsável seleciona Pendente, liberando B:J para revisão. Depois da alteração, aprova a nova versão sem espera prévia. Dados ou arquivo de foto alterados após aprovação invalidam a revisão anterior. Se a aprovação nova ocorrer antes de o servidor confirmar o cancelamento anterior, é necessária nova transição Pendente → Aprovado posterior ao cancelamento.
 
 Recomendado manter imagens aprovadas sem edição. Link aceito: arquivo direto do Google Drive dentro da pasta de fotos, não pasta, atalho ou caminho local. Comunidade deve corresponder exatamente ao nome ou slug de uma comunidade ativa; ambiguidade bloqueia. Data dd/MM/yyyy ou yyyy-MM-dd; horário HH:mm ou HH:mm:00; fuso America/Sao_Paulo. Fórmulas em B:K não são aceitas.
 
@@ -26,12 +28,12 @@ Recomendado manter imagens aprovadas sem edição. Link aceito: arquivo direto d
 
 - Autorizar o script completo e conferir o escopo efetivamente concedido; o teste anterior verificou somente leitura.
 - Conferir gatilho humano e identidade e.user na conta usada. Se Google omitir a identidade, não habilitar e não remover a conferência para contornar.
-- Preparar uma linha de teste autorizada, aprovar individualmente e confirmar a mesma revisão no banco sem publicar.
+- Preencher uma linha de teste autorizada, aprovar individualmente sem preparação prévia e confirmar a mesma revisão no banco sem publicar.
 - Editar conteúdo/foto, retirar aprovação, remover linha e duplicar ID: provar que nenhuma revisão inválida publica.
 - Simular indisponibilidade do Google: fila permanece sem publicar. Recuperação fora da janela exige revisão.
 - Confirmar imagem no armazenamento isolado, agendamento, publicação única, L:M e calendário. Não usar dependências produtivas no teste local.
 - Habilitar produção somente após validação e autorização de publicação. Rollback: desligar ambas as flags do backend antes de voltar a uma versão anterior. Para pausar Google, LECTUM_ENABLED=false; preservar estados privados.
 
-O arquivo check.mjs verifica sintaxe e contrato criptográfico local, sem simular acesso real a serviços Google. Os testes de banco e imagem do backend são separados. Quotas Google, qualidade da rede e o limite inicial de volume precisam ser observados no teste.
+O arquivo check.mjs verifica as regras de aprovação, sintaxe e contrato criptográfico local, sem simular acesso real a serviços Google. Os testes de banco e imagem do backend são separados. Quotas Google, qualidade da rede e o limite inicial de volume precisam ser observados no teste.
 
-Limites iniciais: 300 linhas com conteúdo, grade de até 5.000 linhas, 10 preparações/importações por passagem e 20 alterações de calendário. Datas que exigem mais de dez janelas anuais de busca abortam a sincronização de calendário para revisão, sem varredura ilimitada. Uma linha inválida ou falha Google pode interromper a passagem do servidor, que permanece sem publicar até a correção.
+Limites iniciais: 300 linhas com conteúdo, grade de até 5.000 linhas, 10 retomadas/importações por passagem e 20 alterações de calendário. Datas que exigem mais de dez janelas anuais de busca abortam a sincronização de calendário para revisão, sem varredura ilimitada. Uma linha inválida ou falha Google pode interromper a passagem do servidor, que permanece sem publicar até a correção.

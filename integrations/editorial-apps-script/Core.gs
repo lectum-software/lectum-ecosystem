@@ -24,6 +24,7 @@ function locked_(fn) {
 }
 function state_(id) { const value = properties_().getProperty('row:' + id); return value ? JSON.parse(value) : null; }
 function saveState_(id, state) { properties_().setProperty('row:' + id, JSON.stringify(state)); }
+function validationError_(message) { const error = new Error(message); error.lectumValidation = true; return error; }
 function table_() {
   owner_();
   const source = Drive.Files.get(LECTUM.sheet, { fields: 'trashed,owners(emailAddress)' });
@@ -51,16 +52,18 @@ function table_() {
 }
 function fileId_(link) {
   const match = /^https:\/\/drive\.google\.com\/(?:file\/d\/([\w-]+)(?:\/view)?(?:\?[^#]*)?|open\?id=([\w-]+))$/.exec(link);
-  if (!match) throw new Error('Use o link de um arquivo da pasta de fotos.');
+  if (!match) throw validationError_('Use o link de um arquivo da pasta de fotos.');
   return match[1] || match[2];
 }
 function schedule_(date, time) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(date);
   const iso = match ? match[3] + '-' + match[2] + '-' + match[1] : date;
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !/^\d{2}:\d{2}(?::00)?$/.test(time)) throw new Error('Data ou horário inválido.');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || !/^\d{2}:\d{2}(?::00)?$/.test(time)) throw validationError_('Data ou horário inválido.');
   const text = iso + ' ' + time.slice(0,5);
-  const result = Utilities.parseDate(text, LECTUM.zone, 'yyyy-MM-dd HH:mm');
-  if (Utilities.formatDate(result, LECTUM.zone, 'yyyy-MM-dd HH:mm') !== text) throw new Error('Data inválida.');
+  let result;
+  try { result = Utilities.parseDate(text, LECTUM.zone, 'yyyy-MM-dd HH:mm'); }
+  catch (_) { throw validationError_('Data inválida.'); }
+  if (Utilities.formatDate(result, LECTUM.zone, 'yyyy-MM-dd HH:mm') !== text) throw validationError_('Data inválida.');
   return result.toISOString();
 }
 function snapshot_(entry, bytes) {
@@ -68,15 +71,15 @@ function snapshot_(entry, bytes) {
   if (entry.formulas.slice(0,10).some(Boolean) || cells.some(v => !v.trim()) ||
     !/^[a-zA-Z0-9_-]{1,120}$/.test(cells[0]) || cells[1].length < 2 || cells[1].length > 120 ||
     cells[3].length < 5 || cells[3].length > 200 || cells[4].length < 10 || cells[4].length > 10000 ||
-    cells[8] !== LECTUM.zone) throw new Error('Linha incompleta ou inválida.');
+    cells[8] !== LECTUM.zone) throw validationError_('Linha incompleta ou inválida.');
   const fileId = fileId_(cells[2]);
-  const file = Drive.Files.get(fileId, { fields: 'id,mimeType,trashed,size,version,md5Checksum,parents' });
+  const file = Drive.Files.get(fileId, { fields: 'id,mimeType,trashed,size,version,md5Checksum,parents,modifiedTime' });
   if (file.trashed || !(file.parents || []).includes(LECTUM.folder) ||
     !['image/jpeg','image/png','image/webp'].includes(file.mimeType) || !file.md5Checksum ||
-    !file.version || Number(file.size) <= 0 || Number(file.size) > 5242880) throw new Error('Foto inválida.');
+    !file.version || Number(file.size) <= 0 || Number(file.size) > 5242880) throw validationError_('Foto inválida.');
   const revision = digest_(JSON.stringify([cells, fileId, file.version, file.md5Checksum]));
   const value = { cells, source_id: cells[0], source_revision: revision,
-    scheduled_at: schedule_(cells[6], cells[7]), fileId, mime: file.mimeType };
+    scheduled_at: schedule_(cells[6], cells[7]), fileId, mime: file.mimeType, photo_modified_at: file.modifiedTime };
   if (bytes) {
     const data = DriveApp.getFileById(fileId).getBlob().getBytes();
     if (data.length > 5242880 || hex_(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, data)) !== file.md5Checksum)

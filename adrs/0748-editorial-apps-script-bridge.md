@@ -36,3 +36,7 @@ Rotina Google a cada cinco minutos prepara pendentes e, se habilitada separadame
 Migration aplicada somente no PostgreSQL isolado. Testes dedicados reais da fila verificam ausência de guard, consulta indisponível, revogação, confirmação e idempotência, junto à suíte anterior. Assinaturas adulteradas, resposta de outro nonce, origens maliciosas e foto divergente são rejeitadas. Script tem validação de sintaxe e contrato criptográfico entre runtimes; isso não substitui teste Google real de identidade/proteção/gatilho. Checks/builds serão registrados na task após conclusão.
 
 Referências: https://developers.google.com/apps-script/guides/triggers/events ; https://developers.google.com/apps-script/guides/triggers/installable ; https://developers.google.com/apps-script/guides/content ; https://developers.google.com/apps-script/guides/services/advanced .
+
+## Atualização
+
+A exigência de preparação prévia à aprovação foi substituída pelo [ADR-0749](0749-editorial-approve-before-processing.md). A nova versão registra a decisão humana antes do processamento e retoma falhas temporárias automaticamente.

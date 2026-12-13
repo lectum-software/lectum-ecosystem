@@ -110,3 +110,16 @@ O diagnóstico instalado continua somente leitura. O novo pacote ainda não est�
 
 Validação local da ponte: check do backend com 1.664 testes, 1.600 aprovados, 64 opt-in ignorados e nenhuma falha. Teste dedicado editorial com PostgreSQL real executado separadamente. Verificação de sintaxe Apps Script, assinatura entre runtimes e restrição de URLs aprovada. Sem push/deploy, gatilho Google, evento ou post real criado. O fluxo completo permanece pendente das dependências reais, conforme AGENTS.md.
 Build da ponte concluído. Seis testes dedicados passaram sem skips, incluindo PostgreSQL real. Smoke compilado: /health 200, /ready 200, API editorial sem sessão 401. Guardas de ADRs, tasks, encoding, segurança/tamanho de fontes, envs e ciclos passaram. E-mail proprietário é configuração privada LECTUM_OWNER_EMAIL, sem dado pessoal embutido no código.
+
+## Correção local de 13/12/2026: aprovar uma única vez
+
+Requisito: a revisão humana termina ao marcar Aprovado; preparação e novas tentativas são responsabilidade do sistema. ADR-0749 substitui a exigência de preparação prévia do ADR-0748.
+
+- [x] Remover a dependência do estado ready e aceitar aprovação humana individual sem espera prévia.
+- [x] Persistir o recibo antes de processar a foto, retomando falhas temporárias sem renovar a data de aprovação.
+- [x] Preservar bloqueios por mudança de dados/foto, revogação, ausência de evento humano e ID duplicado.
+- [x] Verificar sintaxe, criptografia e regras reais de aprovação com check.mjs, sem simular Google.
+- [ ] Instalar a nova versão de Code.gs no projeto Google e atualizar a implantação da web app.
+- [ ] Validar um clique direto em Aprovado e sua retomada em ambiente Google real.
+
+A versão anterior da ponte já foi instalada pelo usuário, que mostrou gatilhos configurados e uma linha aprovada aguardando confirmação do servidor. Esta correção está apenas local: acesso de navegador indisponível nesta sessão. Não alterou a linha aprovada, o calendário, as flags de publicação nem o servidor. O teste ponta a ponta de publicação permanece pendente. Sem push/deploy.
