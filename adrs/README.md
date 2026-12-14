@@ -836,3 +836,4 @@ Formato recomendado:
 - [ADR-0749 — Aprovação editorial antes do processamento](0749-editorial-approve-before-processing.md)
 - [ADR-0750 — Controles explicitos para videos inline](0750-inline-video-controls.md)
 - [ADR-0751 — Email unico de avaliacao por publicacao](0751-review-request-email.md)
+- [ADR-0752 — Contagem profissional no desempate de oportunidades](0752-opportunity-professional-replies.md)
