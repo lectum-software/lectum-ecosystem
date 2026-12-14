@@ -1,4 +1,5 @@
 export type MessageProps = {
+  review_invitation_html?: string;
   reply_notification?: boolean;
   notification_footer?: string;
   not_share_code?: string;

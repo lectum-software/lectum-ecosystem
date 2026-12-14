@@ -10,11 +10,13 @@ import { type TestimonialInitial, TestimonialSheetDialog } from "./testimonial-s
 
 export const TestimonialComposer = ({
   psychologistId,
+  name,
   open,
   onClose,
   initial,
 }: {
   psychologistId: string;
+  name?: string;
   open: boolean;
   onClose: () => void;
   initial?: TestimonialInitial;
@@ -23,6 +25,7 @@ export const TestimonialComposer = ({
     <TestimonialSheetDialog
       key={`${psychologistId}:${initial?.id ?? "new"}`}
       psychologistId={psychologistId}
+      name={name}
       initialView="compose"
       onClose={onClose}
       initial={initial}

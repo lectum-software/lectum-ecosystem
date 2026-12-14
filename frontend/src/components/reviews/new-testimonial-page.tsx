@@ -16,6 +16,7 @@ import { PrivateTemplate } from "@/templates/private";
 import { formatCrpLabel } from "@/utils/crp";
 import { isPublicMediaUrl, resolvePublicMediaUrl } from "@/utils/media";
 import { TestimonialForm } from "./testimonial-form";
+import { TestimonialComposer } from "./testimonials-sheet";
 
 const unavailableReason = (reason?: string) => {
   if (reason === "already_reviewed")
@@ -31,6 +32,7 @@ export const NewTestimonialPage = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const psychologistId = searchParams.get("psychologist_id") || searchParams.get("id") || "";
+  const modal = searchParams.get("view") === "modal";
   const hasToken = useAuthTokenPresence();
   const user = useAppSelector((state) => state.user);
   const isPatient = user?.role === "paciente";
@@ -70,7 +72,7 @@ export const NewTestimonialPage = () => {
             action={
               <Button asChild>
                 <Link
-                  href={`/auth/login?redirectTo=${encodeURIComponent(`/app/avaliacoes/nova?psychologist_id=${encodeURIComponent(psychologistId)}`)}`}
+                  href={`/auth/login?redirectTo=${encodeURIComponent(`/app/avaliacoes/nova?psychologist_id=${encodeURIComponent(psychologistId)}${modal ? "&view=modal" : ""}`)}`}
                 >
                   Entrar
                 </Link>
@@ -93,47 +95,59 @@ export const NewTestimonialPage = () => {
             </Button>
           </InlineAlert>
         ) : professional?.eligible ? (
-          <>
-            <div className="flex items-center gap-3 border-b border-border pb-5">
-              <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-primary">
-                {avatar ? (
-                  <Image
-                    alt={`Foto de ${professional.psychologist_name}`}
-                    src={avatar}
-                    fill
-                    sizes="48px"
-                    className="object-cover"
-                    unoptimized={isPublicMediaUrl(professional.psychologist_avatar)}
-                  />
-                ) : (
-                  <UserRound className="size-6" aria-hidden />
-                )}
-              </span>
-              <div className="min-w-0">
-                <h2 className="flex items-center gap-1.5 font-semibold">
-                  <span className="min-w-0 break-words">{professional.psychologist_name}</span>
-                  {professional.psychologist_verified ? (
-                    <VerifiedBadgeIcon className="size-4 shrink-0" aria-label="Perfil verificado" />
-                  ) : null}
-                </h2>
-                <p className="text-sm text-muted">
-                  {professional.psychologist_gender?.toLowerCase() === "feminino"
-                    ? "Psicóloga"
-                    : "Psicólogo"}{" "}
-                  · {formatCrpLabel(professional.psychologist_crp)}
-                </p>
-              </div>
-            </div>
-            <TestimonialForm
-              key={psychologistId}
+          modal ? (
+            <TestimonialComposer
               psychologistId={psychologistId}
-              onSuccess={() =>
-                router.replace(
-                  `/app/avaliacoes/sucesso?psychologist_id=${encodeURIComponent(psychologistId)}`,
-                )
-              }
+              name={professional.psychologist_name}
+              open
+              onClose={() => router.replace("/app/avaliacoes")}
             />
-          </>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 border-b border-border pb-5">
+                <span className="relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-full bg-primary-soft text-primary">
+                  {avatar ? (
+                    <Image
+                      alt={`Foto de ${professional.psychologist_name}`}
+                      src={avatar}
+                      fill
+                      sizes="48px"
+                      className="object-cover"
+                      unoptimized={isPublicMediaUrl(professional.psychologist_avatar)}
+                    />
+                  ) : (
+                    <UserRound className="size-6" aria-hidden />
+                  )}
+                </span>
+                <div className="min-w-0">
+                  <h2 className="flex items-center gap-1.5 font-semibold">
+                    <span className="min-w-0 break-words">{professional.psychologist_name}</span>
+                    {professional.psychologist_verified ? (
+                      <VerifiedBadgeIcon
+                        className="size-4 shrink-0"
+                        aria-label="Perfil verificado"
+                      />
+                    ) : null}
+                  </h2>
+                  <p className="text-sm text-muted">
+                    {professional.psychologist_gender?.toLowerCase() === "feminino"
+                      ? "Psicóloga"
+                      : "Psicólogo"}{" "}
+                    · {formatCrpLabel(professional.psychologist_crp)}
+                  </p>
+                </div>
+              </div>
+              <TestimonialForm
+                key={psychologistId}
+                psychologistId={psychologistId}
+                onSuccess={() =>
+                  router.replace(
+                    `/app/avaliacoes/sucesso?psychologist_id=${encodeURIComponent(psychologistId)}`,
+                  )
+                }
+              />
+            </>
+          )
         ) : professional ? (
           <EmptyState
             icon={MessageCircle}

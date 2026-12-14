@@ -9,7 +9,7 @@ export const isTestimonialInvitationsEnabled = () =>
 
 export const eligibleVideoProfessionalWhere = (
   patientId: string,
-  replyId: string,
+  replyId?: string,
 ): Prisma.userWhereInput => {
   const where = pendingReviewProfessionalsWhere(patientId, replyId);
   return {

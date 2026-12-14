@@ -39,7 +39,7 @@ for (const path of ["./testimonial-invitation-action.tsx", "./new-testimonial-pa
       "0fac59ed-4327-4e29-829b-b6d90da12dad",
       "profile with spaces & extra=value",
     ]) {
-      const href = runInNewContext(links[0], { psychologistId, encodeURIComponent });
+      const href = runInNewContext(links[0], { psychologistId, encodeURIComponent, modal: false });
       const login = new URL(href, "https://lectum.local");
       assert.equal(login.pathname, "/auth/login");
       assert.deepEqual([...login.searchParams.keys()], ["redirectTo"]);
@@ -63,6 +63,25 @@ for (const path of ["./testimonial-invitation-action.tsx", "./new-testimonial-pa
         login.origin,
       );
       assert.equal(signup.searchParams.get("redirectTo"), target);
+      if (path.includes("new-testimonial-page")) {
+        const modalLink = new URL(
+          runInNewContext(links[0], { psychologistId, encodeURIComponent, modal: true }),
+          login.origin,
+        );
+        const modalTarget = modalLink.searchParams.get("redirectTo");
+        assert.equal(modalTarget, `${target}&view=modal`);
+        assert.equal(
+          resolveAuthRedirect({ role: "paciente", confirmed: true }, modalTarget, "/psicologos"),
+          modalTarget,
+        );
+        assert.equal(
+          new URL(
+            buildAuthRouteWithRedirect("/auth/profile-selection", modalTarget),
+            login.origin,
+          ).searchParams.get("redirectTo"),
+          modalTarget,
+        );
+      }
     }
   });
 }
@@ -84,6 +103,8 @@ test("creation requires patient eligibility and preserves existing-testimonial m
   assert.match(page, /useReviewEligibility\(psychologistId, hasToken && isPatient\)/);
   assert.match(page, /professional\?\.eligible \?/);
   assert.match(page, /TestimonialForm/);
+  assert.match(page, /searchParams.get\("view"\) === "modal"/);
+  assert.match(page, /<TestimonialComposer[\s\S]*?psychologistId=\{psychologistId\}[\s\S]*?open/);
   assert.match(page, /professional_plan_required/);
   assert.match(page, /already_reviewed" \? "\/app\/avaliacoes"/);
   assert.match(page, /eligibility\.refetch\(\)/);
