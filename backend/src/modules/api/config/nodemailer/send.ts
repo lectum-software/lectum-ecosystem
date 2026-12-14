@@ -14,6 +14,7 @@ type Send = {
   type?: "transactional" | "marketing";
   messageProps: MessageProps;
   transportTimeoutMs?: number;
+  attachments?: { filename: string; path: string; cid: string }[];
 };
 
 type TemplateContext = Record<string, unknown>;
@@ -109,6 +110,7 @@ const send = async ({
   type = "transactional",
   messageProps,
   transportTimeoutMs,
+  attachments,
 }: Send): Promise<boolean> => {
   try {
     const user = process.env.EMAIL_API_EMAIL;
@@ -180,6 +182,7 @@ const send = async ({
         text: subject.toUpperCase(),
         template,
         headers,
+        attachments,
         context: {
           ...messageProps,
           system: process.env.SYSTEM_NAME!,

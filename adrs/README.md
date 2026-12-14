@@ -835,3 +835,4 @@ Formato recomendado:
 - [ADR-0748 — Ponte privada Apps Script para a fila editorial](0748-editorial-apps-script-bridge.md)
 - [ADR-0749 — Aprovação editorial antes do processamento](0749-editorial-approve-before-processing.md)
 - [ADR-0750 — Controles explicitos para videos inline](0750-inline-video-controls.md)
+- [ADR-0751 — Email unico de avaliacao por publicacao](0751-review-request-email.md)

@@ -11,6 +11,7 @@ import {
 } from "./pending-testimonial-invitation";
 import { shouldReceiveNewPostNotification } from "./preferences";
 import { sendReplyEmail } from "./reply-email";
+import { enqueueReviewEmail, isReviewEmailEnabled } from "./review-email";
 
 type MessageKey =
   | "nova_avaliacao"
@@ -243,10 +244,13 @@ export const notifyNewCommunityPost = async (params: {
 };
 
 export const notifyPendingTestimonials = async (params: PendingTestimonialInvitation) => {
-  if (!isTestimonialInvitationsEnabled()) return;
+  if (!isTestimonialInvitationsEnabled() && !isReviewEmailEnabled()) return;
   try {
     // Enqueue only. The scheduler emits once the fixed 24-hour window closes.
-    await withSerializableTransaction((tx) => createPendingTestimonialInvitation(tx, params));
+    await withSerializableTransaction(async (tx) => {
+      await createPendingTestimonialInvitation(tx, params);
+      await enqueueReviewEmail(tx, params);
+    });
   } catch (error) {
     console.error("[TESTIMONIAL INVITATION]", toSafeErrorLog(error, "TestimonialInvitationError"));
   }
