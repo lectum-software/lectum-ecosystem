@@ -79,7 +79,7 @@ test("opportunities preserves temporal decay and eligibility within coverage pri
       "all",
       metrics,
     ).map((item) => item.id),
-    ["b", "a"],
+    ["a", "b"],
   );
 });
 
@@ -117,6 +117,80 @@ test("equal reply counts retain recency and stable date tie breaks", () => {
   assert.deepEqual(
     sortCommunityPostResults(posts, "opportunities", "all", new Map()).map((item) => item.id),
     ["b", "a", "old"],
+  );
+});
+
+test("patient comments do not count as professional coverage in opportunities", () => {
+  const posts = [post("author-comments", 20), post("text-reply", 1), post("video-reply", 0)];
+  const metrics = new Map([
+    [
+      "author-comments",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        comments: { week: 2, month: 2, year: 2, all: 2 },
+        patient_comments_count: 2,
+        unique_patient_commenters_count: 1,
+        latest_patient_comment_at: new Date(now),
+      },
+    ],
+    [
+      "text-reply",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        comments: { week: 1, month: 1, year: 1, all: 1 },
+        psychologist_replies_count: 1,
+      },
+    ],
+    [
+      "video-reply",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        comments: { week: 1, month: 1, year: 1, all: 1 },
+        psychologist_replies_count: 1,
+        psychologist_video_replies_count: 1,
+      },
+    ],
+  ]);
+  for (const period of ["week", "month", "year", "all"] as const) {
+    for (const input of [posts, [...posts].reverse()]) {
+      const ranked = sortCommunityPostResults(input, "opportunities", period, metrics);
+      assert.deepEqual(
+        ranked.map((item) => item.id),
+        ["author-comments", "text-reply", "video-reply"],
+      );
+      assert.equal(ranked.slice(0, 1)[0].id, "author-comments");
+    }
+    assert.equal(
+      sortCommunityPostResults(posts, "commented", period, metrics)[0].id,
+      "author-comments",
+    );
+  }
+});
+
+test("fewer professional texts win even with many patient comments", () => {
+  const posts = [post("one-text", 30), post("two-texts", 0)];
+  const metrics = new Map([
+    [
+      "one-text",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        psychologist_replies_count: 1,
+        comments: { week: 101, month: 101, year: 101, all: 101 },
+        patient_comments_count: 100,
+      },
+    ],
+    [
+      "two-texts",
+      {
+        ...emptyCommunityPostSortMetrics(),
+        psychologist_replies_count: 2,
+        comments: { week: 2, month: 2, year: 2, all: 2 },
+      },
+    ],
+  ]);
+  assert.deepEqual(
+    sortCommunityPostResults(posts, "opportunities", "all", metrics).map((item) => item.id),
+    ["one-text", "two-texts"],
   );
 });
 

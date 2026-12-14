@@ -2967,3 +2967,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 386 | [TASK-386 - Controles explicitos dos videos inline](TASK-386-inline-video-controls.md) | Implementada localmente |
 | 387 | [TASK-387 - Icone vazado e espacamento dos controles](TASK-387-video-controls-cutout.md) | Implementada localmente |
 | 388 | [TASK-388 - Email de solicitacao de avaliacao](TASK-388-review-request-email.md) | Implementada localmente |
+| 389 | [TASK-389 - Respostas profissionais em Oportunidades](TASK-389-opportunity-professional-replies.md) | Implementada localmente |
