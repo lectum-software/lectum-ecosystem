@@ -3,6 +3,12 @@ import { z } from "zod";
 export const MAX_PUBLICATION_DELAY_MS = 15 * 60 * 1000;
 export const EDITORIAL_EMAIL = "admin@lectum.com.br";
 export const EDITORIAL_SHEET = "1tg6Q5fmo-KGz9SSmTJjhfq4K-KTHktMCUJMdzpkD-t0";
+export const isAnonymousName = (name: string) =>
+  name
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase() === "anonimo";
 export const snapshotSchema = z
   .object({
     source_id: z
@@ -18,7 +24,7 @@ export const snapshotSchema = z
       .optional(),
     approved_at: z.iso.datetime({ offset: true }),
     public_name: z.string().trim().min(2).max(120),
-    avatar_url: z.url().max(2048),
+    avatar_url: z.union([z.url().max(2048), z.literal("")]),
     title: z.string().trim().min(5).max(200),
     content: z.string().trim().min(10).max(10000),
     community_slug: z
@@ -30,7 +36,8 @@ export const snapshotSchema = z
     scheduled_at: z.iso.datetime({ offset: true }),
     timezone: z.literal("America/Sao_Paulo"),
   })
-  .strict();
+  .strict()
+  .refine((post) => isAnonymousName(post.public_name) || post.avatar_url !== "");
 export const importSchema = z
   .object({
     spreadsheet_id: z.literal(EDITORIAL_SHEET),

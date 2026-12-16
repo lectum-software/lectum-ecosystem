@@ -3,7 +3,7 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { resolvePublicWebUrl } from "@/utils/public-origin";
 import { EditorialBridgeClient } from "./bridge-client";
 import { saveBridgePhoto } from "./bridge-photo";
-import { EDITORIAL_EMAIL, EditorialError, snapshotSchema } from "./policy";
+import { EDITORIAL_EMAIL, EditorialError, isAnonymousName, snapshotSchema } from "./policy";
 import { EditorialRepository } from "./repository";
 export class EditorialSheetSync {
   constructor(
@@ -36,6 +36,15 @@ export class EditorialSheetSync {
     });
     if (managed.length > 300) throw new EditorialError("editorial_unavailable");
     for (const item of managed) {
+      if (item.status === "blocked") {
+        const current = await this.bridge.inspect(item.source_id);
+        if (
+          current.state === "approved" &&
+          current.source_revision !== item.source_revision &&
+          new Date(current.scheduled_at) > new Date()
+        )
+          await repo.cancel(adminId, item.source_id, item.revision);
+      }
       if (item.status === "scheduled" && !(await this.confirm(item)))
         await repo.cancel(adminId, item.source_id, item.revision);
     }
@@ -49,7 +58,6 @@ export class EditorialSheetSync {
         throw new EditorialError("editorial_conflict");
       if (existing && existing.status !== "cancelled") continue;
       if (new Date(row.scheduled_at) <= new Date()) continue;
-      if (existing && new Date(row.approved_at) <= existing.updated_at) continue;
       const communities = await this.db.community.findMany({
         where: {
           active: true,
@@ -67,7 +75,9 @@ export class EditorialSheetSync {
         withPhoto.approved_at !== row.approved_at
       )
         throw new EditorialError("editorial_conflict");
-      const avatar = await saveBridgePhoto(withPhoto.photo);
+      const anonymous = isAnonymousName(row.cells[1]);
+      if (!anonymous && !withPhoto.photo) throw new EditorialError("editorial_invalid");
+      const avatar = anonymous ? "" : await saveBridgePhoto(withPhoto.photo!);
       const input = snapshotSchema.parse({
         source_id: id,
         approval: "Aprovado",

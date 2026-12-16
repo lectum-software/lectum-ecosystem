@@ -51,3 +51,34 @@ test("bridge avatar validates actual image bytes and the approved digest", async
     }),
   );
 });
+
+test("bridge accepts no photo only for an anonymous row", async () => {
+  const { bridgeRowSchema } = await import("./bridge-client");
+  const row = {
+    state: "approved",
+    source_id: "anon",
+    source_revision: "a".repeat(64),
+    approved_at: "2026-12-16T19:00:00Z",
+    scheduled_at: "2026-12-20T19:00:00Z",
+    cells: [
+      "anon",
+      "Anônimo",
+      "",
+      "Título de teste",
+      "Descrição de teste",
+      "TDAH",
+      "20/12/2026",
+      "16:00",
+      "America/Sao_Paulo",
+    ],
+    photo: null,
+  };
+  assert.ok(bridgeRowSchema.safeParse(row).success);
+  assert.equal(
+    bridgeRowSchema.safeParse({
+      ...row,
+      cells: row.cells.map((v, i) => (i === 1 ? "João Pedro" : v)),
+    }).success,
+    false,
+  );
+});
