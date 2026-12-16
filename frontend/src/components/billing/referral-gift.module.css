@@ -1,0 +1,29 @@
+.gift {
+  transform-origin: center;
+  overflow: visible;
+}
+
+.gift[data-visible="true"] {
+  animation: heartbeat 1.2s ease-in-out 0.3s 1 both;
+}
+
+@keyframes heartbeat {
+  0%,
+  35%,
+  75%,
+  100% {
+    transform: scale(1);
+  }
+  18% {
+    transform: scale(1.2);
+  }
+  53% {
+    transform: scale(1.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gift[data-visible="true"] {
+    animation: none;
+  }
+}

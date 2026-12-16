@@ -79,6 +79,7 @@ import apiPrivatePsychologistBillingCheckout from "@/modules/api/private/psychol
 import apiPrivatePsychologistBillingCurrent from "@/modules/api/private/psychologist/billing/current";
 import apiPrivatePsychologistBillingPaymentMethodSession from "@/modules/api/private/psychologist/billing/payment-method/session";
 import apiPrivatePsychologistBillingPlans from "@/modules/api/private/psychologist/billing/plans";
+import apiPrivatePsychologistBillingReferrals from "@/modules/api/private/psychologist/billing/referrals";
 import apiPrivatePsychologistBillingSelectFree from "@/modules/api/private/psychologist/billing/select-free";
 import apiPrivatePsychologistBillingStripe from "@/modules/api/private/psychologist/billing/stripe";
 import apiPrivatePsychologistBillingSubscription from "@/modules/api/private/psychologist/billing/subscription";
@@ -301,6 +302,11 @@ mountRoleGuardedRoute(
   "/api/private/psychologist/billing/current",
   "psicologo",
   apiPrivatePsychologistBillingCurrent,
+);
+mountRoleGuardedRoute(
+  "/api/private/psychologist/billing/referrals",
+  "psicologo",
+  apiPrivatePsychologistBillingReferrals,
 );
 mountRoleGuardedRoute(
   "/api/private/psychologist/billing/subscription",

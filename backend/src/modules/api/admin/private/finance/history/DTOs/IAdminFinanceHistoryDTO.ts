@@ -9,6 +9,7 @@ export const financialStatuses = [
   "partially_refunded",
   "disputed",
   "processed",
+  "referral_covered",
 ] as const;
 export type FinancialStatus = (typeof financialStatuses)[number];
 export type AdminFinanceHistoryQuery = {
@@ -35,7 +36,13 @@ export type AdminFinanceHistoryItem = {
   financial_status: FinancialStatus;
   status_label: string;
   description: string;
-  source: "stripe_receipt" | "mercadopago_event" | "fiscal_payment_record";
+  source: "stripe_receipt" | "mercadopago_event" | "fiscal_payment_record" | "referral_credit";
+  referral?: {
+    credit_id: string;
+    registration_id: string;
+    period_start: string;
+    period_end: string;
+  };
   invoice: {
     id: string;
     status: string;

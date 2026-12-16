@@ -1,5 +1,9 @@
+import prisma from "@/infra/database/prisma";
 import { getNewSubscriptionGatewayName, getStripeGateway } from "../payment-gateway";
 import { stripeFailureObservation } from "../payment-gateway/stripe-error";
+import type { ReferralCheckoutSelection } from "../referrals/checkout-selection";
+import { registerStripeReferralCheckout } from "../referrals/registration-service";
+import { activateReferralTrial } from "../referrals/trial-activation";
 import { unresolvedTerminalCheckoutUpdate } from "./checkout-completion";
 import { recoverCreditEnrollment, recoverCreditSubscription } from "./checkout-enrollment";
 import { collectStripeInvoice } from "./collection-service";
@@ -21,6 +25,7 @@ export const beginStripeCheckout = async (input: {
   requestKey: string;
   quoteRevision: string;
   intent: CheckoutIntent;
+  referral?: ReferralCheckoutSelection | null;
 }) => {
   if (
     getNewSubscriptionGatewayName() !== "stripe" ||
@@ -108,6 +113,25 @@ export const confirmStripeCheckout = async (
           : null,
       );
     }
+    const referral = await prisma.professional_referral_checkout.findUnique({
+      where: { operation_id: claim.id },
+    });
+    // A selected referral never falls through to ordinary enrollment/collection,
+    // including when admission is disabled or validation cannot be completed.
+    if (referral) {
+      await registerStripeReferralCheckout({
+        userId,
+        operationId: claim.id,
+        leaseToken: claim.lease_token,
+      });
+      const trial = await activateReferralTrial(claim, enrollment);
+      if (trial?.state === "trial") return currentOperationResponse(operation, repository);
+      await repository.finishOperation(claim.id, claim.lease_token, {
+        state: "processing",
+        last_error_code: "referral_pending_validation",
+      });
+      return currentOperationResponse(operation, repository);
+    }
     const { remote } = await recoverCreditSubscription(claim, repository, enrollment);
     if (canonicalTerminal(remote)) {
       const unresolved = unresolvedTerminalCheckoutUpdate(operation);
@@ -161,9 +185,10 @@ export const confirmStripeCheckout = async (
     await syncStripeSubscription(remote.subscriptionId, operation.subscription_id!);
     await repository.finishOperation(claim.id, claim.lease_token, {
       state: collected.state,
-      last_error_code:
-        (await repository.operation(collected.operationId, userId, gateway.identity))
-          ?.last_error_code ?? null,
+      last_error_code: collected.operationId
+        ? ((await repository.operation(collected.operationId, userId, gateway.identity))
+            ?.last_error_code ?? null)
+        : null,
       ...(collected.state === "complete" ? { completed_at: new Date() } : {}),
     });
     return currentOperationResponse(

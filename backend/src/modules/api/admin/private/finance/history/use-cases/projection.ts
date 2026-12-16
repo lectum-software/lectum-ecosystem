@@ -18,7 +18,12 @@ import type {
   AdminFinanceHistoryQuery,
   FinancialStatus,
 } from "../DTOs/IAdminFinanceHistoryDTO";
-import type { HistoryContext, HistoryContract, HistoryRecords } from "../repositories/records";
+import type {
+  HistoryContext,
+  HistoryContract,
+  HistoryRecords,
+  ReferralHistoryRecord,
+} from "../repositories/records";
 
 const labels: Record<FinancialStatus, string> = {
   paid: "Pago",
@@ -29,6 +34,7 @@ const labels: Record<FinancialStatus, string> = {
   partially_refunded: "Estorno parcial",
   disputed: "Em disputa",
   processed: "Processado",
+  referral_covered: "Coberto por indicação",
 };
 type Entry = {
   item: AdminFinanceHistoryItem;
@@ -110,6 +116,59 @@ export function projectStripeReceipt(
         status === "paid"
           ? "Pagamento confirmado no registro local."
           : "Valor original do pagamento; situação posterior observada no registro local, sem novo recebimento.",
+    },
+  };
+}
+
+export function projectReferralCoverage(
+  row: ReferralHistoryRecord,
+  contract: HistoryContract,
+  context: HistoryContext,
+): Entry | null {
+  if (
+    row.state !== "applied" ||
+    row.charged_cents !== 0 ||
+    !row.applied_at ||
+    !Number.isFinite(row.applied_at.getTime()) ||
+    row.applied_at > context.now ||
+    !Number.isFinite(row.period_start.getTime()) ||
+    !Number.isFinite(row.period_end.getTime()) ||
+    row.period_end <= row.period_start ||
+    row.subscription_id !== contract.id ||
+    row.owner_id !== contract.psychologist_id ||
+    row.credit.owner_id !== row.owner_id ||
+    row.gateway !== "stripe" ||
+    contract.gateway !== "stripe" ||
+    contract.source !== "stripe" ||
+    row.account_id !== contract.gateway_account_id ||
+    row.mode !== contract.gateway_mode ||
+    !invoiceScopeMatches(context.scopes, row)
+  )
+    return null;
+  return {
+    accountId: row.account_id,
+    paymentId: null,
+    invoiceId: null,
+    observedAt: row.applied_at,
+    item: {
+      ...base(contract),
+      id: `referral:${row.id}`,
+      gateway: "stripe",
+      mode: row.mode as "test" | "live",
+      occurred_at: row.applied_at.toISOString(),
+      amount_cents: 0,
+      currency: "BRL",
+      financial_status: "referral_covered",
+      status_label: labels.referral_covered,
+      description: "Mensalidade coberta por crédito de indicação.",
+      source: "referral_credit",
+      invoice: null,
+      referral: {
+        credit_id: row.credit_id,
+        registration_id: row.credit.registration_id,
+        period_start: row.period_start.toISOString(),
+        period_end: row.period_end.toISOString(),
+      },
     },
   };
 }
@@ -318,6 +377,11 @@ export function projectAdminHistory(
   for (const row of records.receipts) {
     const contract = contracts.get(row.subscription_id);
     const entry = contract && projectStripeReceipt(row, contract, context);
+    if (entry) put(entry);
+  }
+  for (const row of records.referrals ?? []) {
+    const contract = contracts.get(row.subscription_id);
+    const entry = contract && projectReferralCoverage(row, contract, context);
     if (entry) put(entry);
   }
   const references = new Map<string, Set<HistoryContract>>();

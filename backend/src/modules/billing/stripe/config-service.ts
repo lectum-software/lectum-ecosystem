@@ -1,5 +1,8 @@
+import prisma from "@/infra/database/prisma";
 import { getNewSubscriptionGatewayName, getStripeGateway } from "../payment-gateway";
 import type { StripeIdentity } from "../payment-gateway/stripe-types";
+import { referralIdentityHashes } from "../referrals/identity";
+import { REFERRAL_TERMS_VERSION } from "../referrals/trial-policy";
 import {
   hasScopedStripeCardMaintenance,
   isStripeCheckoutPriceAvailable,
@@ -45,7 +48,50 @@ export const stripeBillingConfig = async (userId: string, intent: CheckoutIntent
     (await repository.pending(userId, identity)) ??
     (await repository.pendingCollection(userId, identity));
   const customer = await repository.customerForUser(userId, identity);
-  const preserved = { ...base, pending_operation: stripeConfigPendingOperation(pending) };
+  const referralSelection =
+    pending?.kind === "checkout"
+      ? await prisma.professional_referral_checkout.findUnique({
+          where: { operation_id: pending.id },
+        })
+      : null;
+  let referralIdentityReady = false;
+  try {
+    const recipient = await prisma.psychologist_profile.findUnique({ where: { id: profile.id } });
+    if (recipient) {
+      referralIdentityHashes(recipient);
+      referralIdentityReady = true;
+    }
+  } catch {
+    /* Missing identity or deployment key cannot enable referral admission. */
+  }
+  const priorReferral = await prisma.professional_referral_registration.findUnique({
+    where: { recipient_id: profile.id },
+    select: { subscription_id: true },
+  });
+  const referralEnabled =
+    (!priorReferral || priorReferral.subscription_id === pending?.subscription_id) &&
+    process.env.BILLING_REFERRALS_ENABLED === "true" &&
+    process.env.BILLING_REFERRAL_CHECKOUT_ENABLED === "true" &&
+    intent === "subscription";
+  const preserved = {
+    ...base,
+    pending_operation: stripeConfigPendingOperation(pending),
+    ...(referralEnabled || referralSelection
+      ? {
+          referral: {
+            enabled: referralEnabled,
+            terms_version: REFERRAL_TERMS_VERSION,
+            identity_ready: referralIdentityReady,
+            selected_code: referralSelection?.code ?? null,
+            locked: Boolean(
+              pending?.provider_payment_method_id ||
+                pending?.provider_subscription_id ||
+                pending?.provider_intent_id,
+            ),
+          },
+        }
+      : {}),
+  };
   try {
     await gateway.verifyIdentity();
   } catch {
@@ -115,7 +161,8 @@ export const stripeBillingConfig = async (userId: string, intent: CheckoutIntent
         pending?.quote_revision ??
         (configured ? `${configured.offer.id}:${configured.offer.revision}` : "unavailable"),
       amount_cents: price.amount_cents,
-      amount_due_now_cents: start || pending?.kind === "payment_method" ? 0 : price.amount_cents,
+      amount_due_now_cents:
+        start || referralSelection || pending?.kind === "payment_method" ? 0 : price.amount_cents,
       currency: "brl",
       interval: "month",
       intent: effectiveIntent,

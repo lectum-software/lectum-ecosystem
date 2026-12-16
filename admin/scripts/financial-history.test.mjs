@@ -216,6 +216,40 @@ test("status financeiros distinguem estorno/disputa de pagamento e evento proces
   assert.equal(presentation.financialStatusLabel("constructor"), "Status não informado");
 });
 
+export const renderReferralHistoryPreview = () =>
+  renderToStaticMarkup(
+    createElement(FinancialHistoryTable, {
+      items: [
+        item({
+          amount_cents: 0,
+          financial_status: "referral_covered",
+          source: "referral_credit",
+          description: "Mensalidade coberta por crédito de indicação.",
+          referral: {
+            credit_id: "credit-local",
+            registration_id: "registration-local",
+            period_start: "2026-11-10T12:00:00Z",
+            period_end: "2026-12-10T12:00:00Z",
+          },
+        }),
+      ],
+    }),
+  );
+test("referral coverage renders zero and period in mobile/desktop without paid or PDF actions", () => {
+  const html = renderReferralHistoryPreview();
+  assert.equal(presentation.financialStatusLabel("referral_covered"), "Coberto por indicação");
+  assert.equal((html.match(/Coberto por indicação/g) ?? []).length, 2);
+  assert.match(html, /0,00/);
+  assert.match(html, /10\/11\/2026/);
+  assert.match(html, /10\/12\/2026/);
+  assert.match(html, /credit-local/);
+  assert.doesNotMatch(html, />Pago<|Baixar PDF/);
+  assert.equal(
+    parseQuery(new URLSearchParams("status=referral_covered")).status,
+    "referral_covered",
+  );
+});
+
 test("NF autorizada elegível oferece apenas download sem link externo ou mutação fiscal", () => {
   const html = renderInvoice(invoice());
   assert.match(html, /Autorizada/);

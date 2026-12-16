@@ -1,0 +1,309 @@
+# ADR-0753 - Separar cobertura por indicacao de pagamentos reais
+
+Status: decisoes de seguranca aceitas; integracao validada localmente, rollout pendente.
+Task: TASK-390.
+
+## Contexto
+
+O programa concede teste inicial ao indicado e meses de acesso ao indicador.
+O fluxo Stripe existente verifica pagamentos canonicos positivos e possui coleta
+manual duravel, com idempotencia e fencing de cancelamento. Reutilizar uma fatura
+zerada como pagamento confirmado criaria receita ficticia e recompensas em cadeia.
+
+## Decisoes
+
+- Lancamento somente Stripe, incluindo contratos Stripe preexistentes elegiveis
+  como indicadores. Decisao confirmada pelo usuario em 2026-12-15: Mercado Pago
+  nao e mais utilizado e fica fora do escopo. Nao exigir nova assinatura para
+  indicar, nem conceder novo teste inicial a quem ja teve assinatura paga.
+- Emissao de codigo usa contrato e preco originais, sem depender da oferta atual.
+  Consulta canonica ocorre antes da transacao; lock de perfil/assinatura, revisao
+  esperada e validade de 30 segundos recusam evidencias desatualizadas. Codigo
+  permanente nao e apagado quando a elegibilidade termina. Este controle nao
+  substitui nova verificacao no resgate nem a reconciliacao do consumo de creditos.
+- A elegibilidade e a qualificacao sao funcoes puras, sem acesso ao gateway,
+  avaliadas a partir de dados persistidos e evidencias canonicas no servidor.
+- A consulta a identidade deve fixar conta/modo; segredo de teste nunca entra no
+  codigo, frontend, logs, task ou Git. O ambiente local usa banco proprio loopback.
+- Grant e consumo de creditos exigem registros dedicados e unicidade no banco.
+  A verificacao booleana creditAlreadyGranted nao substitui transacao/constraint.
+- Eventos atrasados usam instante efetivo do primeiro pagamento, nao o horario
+  do worker. Janela de qualificacao: apos 30 dias e ate 90 dias do inicio do teste.
+- Mes coberto nao e pagamento em dinheiro, nao gera recompensa por si mesmo,
+  nao compoe receita financeira e nao pode chegar a coleta como saldo devido.
+- Nao modificar hasPaidCurrentPeriod para aceitar zeros. Acesso promocional
+  requer evidencia propria separada, compartilhada por backend, frontend e Admin.
+- Cancelar renovacao nao significa estornar nem apagar creditos. O consumo futuro
+  continua sem reabilitar a renovacao paga. Codigo deixa de aceitar novas adesoes.
+- Chave/flag ausente nao altera checkout atual. A ativacao futura precisa preservar
+  beneficios ja concedidos mesmo se novas adesoes forem pausadas.
+
+## Pendencias antes de ativacao
+
+### Cobertura de fatura sem pagamento
+
+O consumo interno reserva o credito sob lock antes de alterar a Stripe. Apenas
+contratos com coleta manual suspensa e fatura integral sem pagamento podem ser
+cobertos. A fatura recebe referencia da aplicacao, e finalizacao/anulacao usam
+chaves idempotentes. Confirmacao canonica de status void, escopo, periodo, marca
+e amount_paid zero precede a aplicacao local. Nao criar recibo nem marcar paid.
+
+A Stripe cria um InvoicePayment padrao ao finalizar, mesmo sem auto_advance.
+Aceitar somente esse registro aberto, sem valor pago, com PaymentIntent ainda
+nao tentado: sem charge, erro, proxima acao, captura ou recebimento. Qualquer
+pagamento extra, processamento, autenticacao ou divergencia bloqueia o consumo.
+Status void pode conservar amount_remaining original; saldo numerico isolado
+nao comprova nem invalida anulacao. Teste real confirmou esses comportamentos.
+
+Recuperacao apos anulacao permite registrar a aplicacao mesmo se o contrato foi
+cancelado depois. Aplicacao historica nao amplia acesso; aplicacao vigente
+preserva cancelamento. Sync considera cobertura aplicada separadamente da prova
+de pagamento. Integracao do consumidor automatico ainda pendente.
+
+Migration aditiva 20261215025834_professional_referrals aplicada apenas em banco
+local exclusivo. Credito unico por indicacao/recibo; aplicacao unica por credito,
+periodo da assinatura e fatura com escopo de conta/modo. CHECK exige valor zero.
+Grant serializa registro; reserva serializa titular e assinatura. Coletor consulta
+cobertura sob o mesmo lock da assinatura ao reservar/adquirir/renovar lease.
+Cobertura recusa qualquer operacao de coleta preexistente, mesmo falha; nao apaga
+historico para tentar novamente. Reserva nao concede acesso nem altera gateway.
+
+Pendentes: corrida E2E com coletor, reconciliacao canonica e eventos fora de ordem;
+representacao de ciclos gratuitos no gateway; registro profissional manual/API;
+consumo em contratos Stripe preexistentes; outbox; E2E sandbox e rollback.
+Nao ha endpoint ou job financeiro de indicacoes ativo nesta etapa. Hashes de
+identidade deverao ser produzidos no servidor com HMAC e chave separada, nunca
+com hash simples de CPF/CRP nem valores enviados pelo cliente.
+
+Atualizacao 2026-12-15: consumidor conectado ao coletor antes da reserva financeira,
+com bloqueio de nova cobranca quando existe credito elegivel e recuperacao de
+reservas antes de listar faturas abertas. Recuperacao continua com flag de novas
+indicacoes desligada, mas depende do coletor Stripe habilitado. Filtragem de
+credito exige gateway/conta/modo. Smoke Stripe + PostgreSQL confirmou consumo,
+replay e historico Admin zero; credito inicial e fixture, nao concessao E2E.
+Isso substitui a pendencia de consumidor conectado, nao as demais pendencias
+acima nem a exigencia de validar contratos preexistentes e concorrencia.
+
+Concessao automatica conectada ao commit da ultima pagina do ledger, na mesma
+transacao e somente com flag habilitada. Exige completude/revisao/cobertura e
+recibo observado no scan; falha reverte ambos. Historico de outro contrato do
+indicado impede grant automatico ate auditoria multi-contrato. Scans concluidos
+com flag desligada nao ganham backfill implicito. Ainda exige E2E de pagamento,
+revisao dos bloqueios e integracao de checkout/notificacoes antes da ativacao.
+
+Avisos earned/used usam notification_delivery existente como fila transacional,
+sem nova tabela. ID deterministico impede duplicacao e notification interna e
+gravada na mesma transacao do beneficio. Worker tem flag independente, escopo
+conta/modo e claim atomico queued -> sending. Envio SMTP ambiguo fica para revisao,
+sem retry cego; isso privilegia nao duplicar e nao promete entrega exactly-once.
+Ausencia de SMTP nao bloqueia credito. Pendentes gatilhos registered/reminder e
+teste de entrega autorizado, alem da recuperacao administrativa de falhas.
+
+Ordem futura de deploy: migration antes do backend que consulta as novas tabelas.
+
+Rollback nao pode apagar credito, reiniciar testes gratis ou cobrar ciclos cobertos.
+Enquanto essas propriedades nao tiverem evidencia, nao publicar/ativar o programa.
+## Admissao e identidade (2026-12-15)
+
+O registro interno posterior ao SetupIntent confirmado nao cria assinatura remota,
+trial nem tentativa financeira. Ele vincula atomicamente codigo, aceite, identidade
+e notificacao em pending_validation. A operacao precisa manter lease, titular,
+cliente, metodo, conta e modo correspondentes; comprovacoes vem exclusivamente do
+adaptador Stripe. O consumidor publico ainda nao esta conectado.
+
+Identidades usam HMAC-SHA256 com BILLING_REFERRAL_IDENTITY_KEY independente, estavel,
+de 32 bytes hex. CPF normalizado e CRP numericamente canonico recebem dominios
+distintos. Nenhum identificador original entra em notificacoes. A representacao
+original do CRP nao muda. Rotacao requer migracao coordenada; chave ausente falha
+fechada somente na admissao. Perfis excluidos nao restauram elegibilidade.
+
+## Integracao publica e lembrete (2026-12-15)
+
+Consentimento duravel em professional_referral_checkout antecede confirmacao do
+cartao. Contrato HTTP novo e aditivo; backend antigo nao deve aceitar indicacao
+como checkout comum. Ativacao usa estado activating com datas persistidas e
+evidencia de aprovacao por identidade, recuperando a mesma assinatura remota.
+Pendencia concede capacidade limitada de completar cadastro, nao entitlement.
+
+Lembrete usa sourceId na metadata existente, sem migracao. Eventos antigos sem
+origem verificavel nao autorizam lembrete. Gerador consulta Stripe e envio repete
+consulta imediatamente antes do claim; falha remota deixa queued, cancelamento
+ou escopo divergente descarta. Nao existe transacao distribuida SMTP/Stripe:
+cancelamento simultaneo posterior a consulta ainda pode cruzar com envio, mas
+nunca autoriza cobranca. Valor e data vem do contrato, nao de texto fixo.
+
+Dashboard e exclusivo do titular autenticado. Nenhum CPF/CRP/hash/email/cartao
+do indicado e projetado. Periodos expostos pertencem ao beneficio do indicador.
+Geracao de convite e POST, serializada e revalidada por prova canonica. GET nao
+cria codigo nem modifica contrato. Links so aparecem com rollout habilitado ou
+historico proprio, preservando consulta apos desligamento da captacao.
+
+Usuario aprovou pagina de regras e confirmou quatro emails autorizados. Nao
+ativar producao antes dos gates financeiros e revisao das novas telas.
+
+## Complemento: painel e historico do assinante
+
+O painel privado calcula contadores globais no banco, em snapshot RepeatableRead,
+independentemente da pagina de 20 itens. Filtros sao aplicados antes da paginacao;
+beneficio concedido prevalece sobre prazo vencido. Reprovacao e expiracao aparecem
+somente como encerramento, sem revelar motivo ou dados profissionais ao indicador.
+Datas expostas sao registro, conquista e uso do proprio beneficio. Sem prova de
+aplicacao, a interface nao promete uma data futura exata.
+
+O historico de assinatura combina recibos reais e aplicacoes de indicacao
+confirmadas, restritas ao titular, contrato, conta e modo Stripe. Cobertura usa
+valor zero e status processado, sem payment_id e sem documento fiscal: nao e
+receita, pagamento confirmado nem fundamento para emitir nota. A leitura nao
+depende da flag de novas adesoes, preservando direitos ja registrados.
+
+# Adendo: leitura independente do historico (2026-12-15)
+
+O filtro do painel nao exige revalidar uma assinatura na Stripe. O parametro
+opcional history_only=true preserva a autenticacao, o papel profissional, a
+resolucao do titular e o escopo conta/modo, mas retorna apenas o historico local.
+O contrato anterior segue inalterado sem esse parametro. Overview e acoes de
+emissao/qualificacao mantem suas validacoes financeiras existentes.
+
+O frontend separa as chaves de consulta de overview e historico, ambas por user
+id. Erros/carregamento da lista nao desmontam o painel; nao exibir linhas de um
+filtro anterior como se pertencessem ao novo. Cache curto de 15s e primeira
+pagina sem fetch duplicado. Validado no browser com resposta retida e API real
+(93 ms para historico local). Nenhum cache de elegibilidade adicionado ao backend.
+
+# Adendo: formato personalizado e compatibilidade (2026-12-15)
+
+Novas emissoes usam primeiro nome profissional normalizado (ate seis letras)
+e quatro caracteres criptograficamente aleatorios, sem 0/1/I/O no sufixo.
+Nomes vazios ou sem letras latinas usam LECTUM. Nao usar sobrenome, CPF ou
+email no codigo. A emissao mantem validacao de elegibilidade e locks existentes;
+um advisory lock por prefixo serializa candidatos, com ate 20 tentativas e
+constraint unique como ultima protecao. Codigos emitidos permanecem imutaveis.
+
+Migration 20261215173000 amplia constraints de codigo/checkout, preservando
+todos os dados. Publicacao exige aplicar migration e leitores compativeis
+antes de habilitar emissoes do novo formato; nao reverter leitores para versoes
+exclusivamente hexadecimais apos emitir codigos personalizados. Nenhuma mudanca
+de contrato Stripe ou concessao financeira acompanha esta alteracao.
+
+Excecao operacional autorizada: codigo de QA substituido apenas no banco local
+isolado, com ausencia de registros e checkouts conferida sob locks. Nao adicionar
+rotacao automatica nem estender esta excecao aos codigos em producao.
+
+# Adendo: evidencia de primeira mensalidade (2026-12-15)
+
+Smoke com Test Clock confirmou coleta, recibo canonico e recompensa unica apos
+reprocessamento. O cadastro inicial usa fixture e nao valida a admissao HTTP.
+O relogio simulado fica restrito ao processo do teste e e restaurado antes da
+coleta. Recursos temporarios sao removidos mesmo em falha.
+
+A aplicacao de creditos nao consumidos apos cancelamento continua pendente.
+O mecanismo existente cobre invoices e preserva periodos ja aplicados; isso
+nao satisfaz concessao tardia e extensao consecutiva sem renovacao. Manter o
+programa sem publicacao ate implementar e validar esse caminho separadamente.
+
+# Adendo: consumo sem renovacao apos cancelamento (2026-12-15)
+
+Este consumo nao resolve retorno do indicado em outro contrato. O vinculo e a
+qualificacao atuais exigem o contrato original e rejeitam outros contratos do
+titular. Preservar essa protecao ate existir auditoria canonica multi-contrato;
+nao trocar subscription_id do registro nem reiniciar trial_started_at para
+contornar a restricao. O retorno dentro de 90 dias continua gate de publicacao.
+
+Implementado caminho separado para Stripe terminal canceled. Nao usar uma fatura
+artificial nem reativar o contrato: gravar aplicacao de valor zero sem invoice.
+O scheduler existente processa ate 25 contratos por passagem com cursor e consome
+um ciclo devido por contrato. Novas adesoes desligadas nao abandonam creditos.
+
+Evidencia canonica recente deve coincidir com cliente, titular, preco e escopo
+persistidos. A transacao serializable com retry compartilha lock de titular com
+consumo por invoice e bloqueia o contrato. Operacoes pendentes ou outro contrato
+ativo bloqueiam consumo para conciliacao, sem descartar o credito.
+
+Inicio e o maior entre fim vigente, ultimo beneficio aplicado, periodo pago
+comprovado e granted_at (data canonica do pagamento). Fim e inicio mais 30 dias.
+Nao antecipar consumo de periodo futuro; execucao atrasada registra historico
+sem conceder 30 dias extras desde a execucao. O historico duravel evita reiniciar
+um ciclo quando sync limpa uma vigencia expirada. Status/politica ficam cancelados.
+
+Integracao PostgreSQL confirmou concorrencia, sequencia e credito tardio. Smoke
+com cancelamento real Stripe confirmou ausencia de nova fatura/cobranca e replay
+seguro. Credito inicial desse smoke e fixture explicitamente identificada; os
+gates E2E restantes e a publicacao continuam separados desta evidencia.
+
+# Adendo: entrega SMTP incerta (2026-12-15)
+
+Envio das notificacoes de indicacao limita os timeouts de conexao, greeting e
+socket a 30 segundos. SMTP nao fornece idempotencia: perda da confirmacao depois
+de DATA pode significar mensagem entregue. Manter failed com motivo
+email_delivery_unknown_review_required; nunca recolocar automaticamente na fila.
+Envio abandonado por mais de cinco minutos recebe a mesma classificacao.
+
+Teste de integracao usa PostgreSQL isolado e Nodemailer com receptor TCP local
+de injecao de falhas, sem encaminhar mensagens. Comprova claim concorrente unico,
+perda de ACK apos DATA, envio abandonado, repeticao sem reenvio e isolamento de
+conta. Nao comprova entrega externa nem substitui reconciliacao operacional com
+o provedor antes de decidir qualquer reenvio manual.
+
+# Adendo: retorno em outro contrato (2026-12-15)
+
+Substitui a restricao provisoria de retorno acima. Nao alterar subscription_id,
+codigo ou datas do registro original. O novo contrato usa checkout pago normal;
+nao permite nova selecao de indicacao nem segundo trial.
+
+A recompensa depende do primeiro recibo canonico positivo dentro da janela
+original e de auditorias completas de todos os contratos do indicado. Contrato
+original deve estar cancelado. Escopo/provider/titular divergentes, contratos de
+outra origem, auditoria incompleta e revisao operacional impedem concessao.
+Auditorias completas antigas recebem nova revisao; pendentes/ativas nao reiniciam.
+
+Lock de perfil precede reconciliacao e registro para serializar callbacks de
+contratos distintos com checkout. Concessao continua unica por registro e aviso
+idempotente. Repeticao apos recompensa nao revoga credito por estorno posterior.
+
+Testes PostgreSQL e Stripe sandbox passaram, incluindo retorno pago sem trial e
+replay. A admissao inicial do smoke financeiro permanece fixture declarada; nao
+substitui validacao HTTP de consentimento/aprovacao nem autoriza publicacao.
+
+# Adendo: admissao por HTTP autenticado (2026-12-15)
+
+Smoke separado agora usa o servidor Express e rotas reais de checkout, emissao,
+aceite e aprovacao administrativa. Apenas contas/sessoes sao fixtures; registro
+de indicacao e criado pelo checkout depois do SetupIntent canonico. Indicador
+possui pagamento real no sandbox, sem prova financeira fabricada.
+
+Confirmados isolamento de sessao, recusa de aceite falso, pendencia sem contrato
+remoto, aprovacao manual e ativacao unica de 30 dias sem cobrar o indicado. Replay
+preserva datas. Checkout comum pode responder processing; teste acompanha sua
+conclusao com tentativas limitadas e nunca trata processing como pagamento.
+
+Oferta temporaria somente e criada quando ausente no banco isolado; nao substitui
+oferta existente. Recursos locais e clientes Stripe sao removidos ao terminar.
+Nao constitui teste de signup, provedor CFP externo ou autorizacao de deploy.
+
+## Revisao do gate integral (2026-12-15)
+
+A persistencia transacional de avisos foi separada em notice-outbox.ts. Repositorios
+financeiros dependem somente dessa escrita, nunca do worker SMTP ou da leitura
+de lembretes. Isso elimina o ciclo conciliação -> recompensa -> envio -> conciliação
+sem alterar os IDs idempotentes, a transacao de concessao ou o conteudo das mensagens.
+
+Pausa de novas adesoes usa BILLING_REFERRAL_CHECKOUT_ENABLED=false, mantendo
+BILLING_REFERRALS_ENABLED para processamento dos beneficios existentes. Pausa
+tambem retém ativacoes pendentes; o operador deve acompanhar esse backlog. Depois
+de ativar o programa, rollback para binario anterior sem protecoes de cobertura
+nao e seguro. Preservar dados/chave e preferir correcao progressiva.
+
+Chave produtiva configurada pelo usuario; segredo e runtime nao inspecionados.
+Roteiro de migrations, flags, smoke e rollback registrado na TASK-390.
+
+## Credito tardio com plano gratuito restaurado (2026-12-15)
+
+A assinatura gratuita restaurada apos cancelamento nao representa cobertura
+profissional conflitante. A alocacao de credito no contrato cancelado exclui o
+slug gratuito nessa verificacao, mas conserva o bloqueio por outros contratos
+profissionais ou operacoes financeiras pendentes. Nao reativa o contrato remoto,
+nao cria cobranca e nao remove o plano gratuito. A leitura existente prioriza
+a cobertura profissional enquanto o beneficio estiver vigente.
+
+Regressao em PostgreSQL isolado falhou antes e passou depois da correcao,
+incluindo restauracao pelo fluxo existente, concorrencia e leitura da assinatura.

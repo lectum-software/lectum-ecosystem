@@ -9,10 +9,16 @@ import type {
 import { invoiceReference } from "@/modules/billing/invoices/contracts";
 import { storedFinancialReceiptHash } from "@/modules/billing/stripe/financial-ledger/policy";
 import { sanitizePublicResponseData } from "@/utils/public-response";
-import type { HistoryContext, HistoryContract, HistoryRecords } from "../repositories/records";
+import type {
+  HistoryContext,
+  HistoryContract,
+  HistoryRecords,
+  ReferralHistoryRecord,
+} from "../repositories/records";
 import {
   projectAdminHistory,
   projectMercadoPagoEvent,
+  projectReferralCoverage,
   projectStripeReceipt,
   validHistoryInvoice,
 } from "./projection";
@@ -46,6 +52,75 @@ const mp: HistoryContract = {
   gateway_account_id: null,
   gateway_subscription_id: "mp-local",
 };
+
+const referral = (overrides: Partial<ReferralHistoryRecord> = {}): ReferralHistoryRecord => ({
+  id: "application-local",
+  credit_id: "credit-local",
+  owner_id: stripe.psychologist_id,
+  subscription_id: stripe.id,
+  period_start: now,
+  period_end: new Date(now.getTime() + 30 * 86_400_000),
+  gateway: "stripe",
+  mode: "test",
+  account_id: "acct_localpolicy",
+  invoice_id: "in_covered",
+  state: "applied",
+  charged_cents: 0,
+  reserved_at: now,
+  applied_at: now,
+  updated_at: now,
+  credit: { owner_id: stripe.psychologist_id, registration_id: "registration-local" },
+  ...overrides,
+});
+
+test("referral coverage is zero, auditable and distinct from paid/fiscal entries", () => {
+  const row = referral();
+  const entry = projectReferralCoverage(row, stripe, context);
+  assert.ok(entry);
+  assert.equal(entry.item.financial_status, "referral_covered");
+  assert.equal(entry.item.status_label, "Coberto por indicação");
+  assert.equal(entry.item.amount_cents, 0);
+  assert.equal(entry.item.invoice, null);
+  assert.equal(entry.item.referral?.credit_id, row.credit_id);
+  assert.equal(entry.item.referral?.period_end, row.period_end.toISOString());
+  const records: HistoryRecords = {
+    ambiguousReferences: [],
+    contracts: [stripe],
+    receipts: [],
+    events: [],
+    invoices: [],
+    referrals: [row],
+  };
+  assert.equal(projectAdminHistory(records, { status: "paid" }, context).items.length, 0);
+  assert.equal(
+    projectAdminHistory(records, { status: "referral_covered" }, context).items.length,
+    1,
+  );
+  assert.equal(
+    projectAdminHistory({ ...records, receipts: [receipt()] }, {}, context).items.length,
+    2,
+  );
+});
+
+test("unapplied, nonzero, cross-owner/account/mode and invalid referral records remain hidden", () => {
+  for (const change of [
+    { state: "reserved" },
+    { state: "review_required" },
+    { charged_cents: 1 },
+    { applied_at: null },
+    { applied_at: new Date(now.getTime() + 1) },
+    { owner_id: "another-owner" },
+    { subscription_id: "another-subscription" },
+    { mode: "live" },
+    { account_id: "another-account" },
+    { gateway: "mercadopago" },
+    { period_end: now },
+    { period_start: new Date(NaN) },
+    { credit: { owner_id: "another-owner", registration_id: "registration-local" } },
+  ])
+    assert.equal(projectReferralCoverage(referral(change), stripe, context), null);
+  assert.equal(projectReferralCoverage(referral(), stripe, { ...context, scopes: [] }), null);
+});
 function receipt(overrides: Partial<billing_financial_receipt> = {}): billing_financial_receipt {
   const row: billing_financial_receipt = {
     id: "receipt-local",

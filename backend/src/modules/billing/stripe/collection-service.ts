@@ -3,6 +3,10 @@ import { getStripeGateway } from "../payment-gateway";
 import type { CreditIntentInput } from "../payment-gateway/stripe-credit-types";
 import { StripeGatewayError, stripeFailureObservation } from "../payment-gateway/stripe-error";
 import {
+  coverStripeReferralInvoice,
+  recoverReservedReferralCoverage,
+} from "../referrals/coverage-service";
+import {
   collectionConfirmationDecision,
   collectionConfirmationFingerprint,
   collectionFailureDisposition,
@@ -11,18 +15,27 @@ import { StripeCollectionRepository } from "./collection-repository";
 import { StripeBillingError, stripeOperationReference } from "./policy";
 import { mayReplayStripeCreate, requestFingerprint } from "./recovery-policy";
 
-export type StripeCollectionResult = {
+type StripePaymentCollectionResult = {
   operationId: string;
   intentId?: string;
   state: "processing" | "requires_confirmation" | "complete" | "review_required" | "failed";
   /** Only a manually confirmed PI requiring customer action; never persist or log. */
   actionSecret?: string;
 };
+export type StripeCollectionResult =
+  | StripePaymentCollectionResult
+  | {
+      operationId: null;
+      referralApplicationId: string;
+      state: "complete";
+      intentId?: never;
+      actionSecret?: never;
+    };
 
 export const stripeCollectionsEnabled = () =>
   process.env.BILLING_STRIPE_COLLECTION_ENABLED === "true";
 
-const resultFor = (operation: billing_operation): StripeCollectionResult => ({
+const resultFor = (operation: billing_operation): StripePaymentCollectionResult => ({
   operationId: operation.id,
   ...(operation.provider_intent_id ? { intentId: operation.provider_intent_id } : {}),
   state: ["requires_confirmation", "complete", "review_required", "failed"].includes(
@@ -55,6 +68,8 @@ export const collectStripeInvoice = async (input: {
   const gateway = getStripeGateway();
   const repository = new StripeCollectionRepository();
   const target = await repository.target(input.localSubscriptionId, gateway.identity, input.userId);
+  const covered = await coverStripeReferralInvoice(input.localSubscriptionId, input.invoiceId);
+  if (covered) return { operationId: null, referralApplicationId: covered.id, state: "complete" };
   const scope = { ...target.provider, invoiceId: input.invoiceId };
   let invoice = await gateway.getCreditCollectionInvoice(scope);
   if (!invoice.defaultPaymentMethodId)
@@ -364,6 +379,7 @@ export const processStripeCollections = async (options: { subscriptionIds?: stri
     throw new StripeBillingError("billing_operation_conflict");
   const gateway = getStripeGateway();
   const repository = new StripeCollectionRepository();
+  await recoverReservedReferralCoverage(gateway.identity, ids);
   for (const operation of await repository.due(gateway.identity, ids)) {
     if (!operation.subscription_id || !operation.provider_invoice_id) continue;
     try {

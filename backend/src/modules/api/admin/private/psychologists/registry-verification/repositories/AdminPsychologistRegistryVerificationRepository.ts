@@ -1,5 +1,6 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { pendingReferralRegistration } from "@/modules/billing/referrals/pending-registration";
 import { withSerializableTransaction } from "@/utils/prisma-transaction";
 import {
   activeProfessionalCourtesyEntitlementWhere,
@@ -90,7 +91,7 @@ const previousProfileSelect = {
 
 export type AdminPsychologistRegistryVerificationRecord = Prisma.psychologist_profileGetPayload<{
   select: ReturnType<typeof profileSelect>;
-}>;
+}> & { referral_registration_pending?: boolean };
 
 export type AdminPsychologistRegistryVerificationCheck =
   AdminPsychologistRegistryVerificationRecord["registry_checks"][number];
@@ -134,6 +135,7 @@ export type UpdateRegistryIdentityArgs = {
 const unchangedProfileWhere = (
   id: string,
   previous: AdminPsychologistRegistryVerificationPreviousRecord,
+  referralPending = false,
 ): Prisma.psychologist_profileWhereInput => ({
   id,
   deleted: false,
@@ -144,13 +146,13 @@ const unchangedProfileWhere = (
   crp_status: previous.crp_status,
   cfp_verified_at: previous.cfp_verified_at,
   user: { active: true, deleted: false, role: "psicologo" },
-  subscriptions: { some: activeProfessionalEntitlementWhere() },
+  ...(referralPending ? {} : { subscriptions: { some: activeProfessionalEntitlementWhere() } }),
   NOT: { subscriptions: { some: activeProfessionalCourtesyEntitlementWhere() } },
 });
 
 export class AdminPsychologistRegistryVerificationRepository {
   async findPsychologist(id: string): Promise<AdminPsychologistRegistryVerificationRecord | null> {
-    return prisma.psychologist_profile.findFirst({
+    const profile = await prisma.psychologist_profile.findFirst({
       where: {
         deleted: false,
         OR: [{ id }, { user_id: id }],
@@ -162,6 +164,15 @@ export class AdminPsychologistRegistryVerificationRepository {
       },
       select: profileSelect(),
     });
+    return profile
+      ? {
+          ...profile,
+          referral_registration_pending: await pendingReferralRegistration(
+            profile.user_id,
+            profile.id,
+          ),
+        }
+      : null;
   }
 
   async getPreviousProfile(
@@ -178,8 +189,13 @@ export class AdminPsychologistRegistryVerificationRepository {
 
   async approveManual(profileId: string, args: ApproveManualRegistryVerificationArgs) {
     return withSerializableTransaction(async (tx) => {
+      const referralPending = await pendingReferralRegistration(
+        args.expectedProfile.user_id,
+        profileId,
+        tx,
+      );
       const updated = await tx.psychologist_profile.updateMany({
-        where: unchangedProfileWhere(profileId, args.expectedProfile),
+        where: unchangedProfileWhere(profileId, args.expectedProfile, referralPending),
         data: {
           cpf: args.cpf,
           crp: args.crp,
@@ -218,8 +234,13 @@ export class AdminPsychologistRegistryVerificationRepository {
 
   async rejectManual(profileId: string, args: RejectManualRegistryVerificationArgs) {
     return withSerializableTransaction(async (tx) => {
+      const referralPending = await pendingReferralRegistration(
+        args.expectedProfile.user_id,
+        profileId,
+        tx,
+      );
       const updated = await tx.psychologist_profile.updateMany({
-        where: unchangedProfileWhere(profileId, args.expectedProfile),
+        where: unchangedProfileWhere(profileId, args.expectedProfile, referralPending),
         data: {
           crp_status: "rejeitado",
         },

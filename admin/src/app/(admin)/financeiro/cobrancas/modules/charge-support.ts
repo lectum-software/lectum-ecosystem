@@ -36,6 +36,7 @@ export const validPeriods = new Set<FinancePeriodValue>([
 export const statusFilterOptions = [
   { label: "Todos os status", value: "all" },
   { label: "Pagos", value: "paid" },
+  { label: "Cobertos por indicação", value: "referral_covered" },
   { label: "Pendentes", value: "pending" },
   { label: "Não concluídos", value: "failed" },
   { label: "Cancelados", value: "canceled" },

@@ -15,6 +15,7 @@ import {
   buildPaymentHistoryItemsForSubscription,
   mergeGatewaySummaryPaymentHistory,
 } from "@/modules/billing/payment-history";
+import { ownedReferralCoverageHistory } from "@/modules/billing/referrals/payment-history";
 import { ownedStripePaymentHistory } from "@/modules/billing/stripe/payment-history";
 import {
   getStoredSubscriptionGateway,
@@ -286,6 +287,7 @@ export class SubscriptionRepository implements ISubscriptionRepository {
       orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
     const stripe = await ownedStripePaymentHistory(psychologistId, subscriptions);
+    const covered = await ownedReferralCoverageHistory(psychologistId, subscriptions);
     const legacy: BillingPaymentHistoryItem[] = [];
     const mpContracts = subscriptions.filter(
       (item) => subscriptionGatewayName(item) === "mercadopago",
@@ -304,7 +306,7 @@ export class SubscriptionRepository implements ISubscriptionRepository {
       );
     }
     const unique = new Map<string, BillingPaymentHistoryItem>();
-    for (const item of [...stripe, ...legacy]) {
+    for (const item of [...stripe, ...covered, ...legacy]) {
       const key = item.payment_id
         ? JSON.stringify([item.gateway, item.mode ?? "live", item.payment_id])
         : item.id;

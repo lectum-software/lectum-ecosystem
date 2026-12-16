@@ -77,6 +77,8 @@ export type BillingCurrentResponse = {
   current: ProfessionalSubscription | null;
   billing_address_complete?: boolean;
   billing_address_editable?: boolean;
+  referral_registration_pending?: boolean;
+  referral_dashboard_available?: boolean;
   billing_address_maintenance_only?: boolean;
   capabilities?: {
     device_session_id?: boolean;

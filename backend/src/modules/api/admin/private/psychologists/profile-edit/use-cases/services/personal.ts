@@ -1,6 +1,7 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import type { Resolve } from "@/helpers/return";
 import { error, msg } from "@/helpers/translate";
+import { normalizeCpf } from "@/utils/cpf";
 import { maskCpf } from "@/utils/cpf-mask";
 import type { IAdminPsychologistDetailDTO } from "../../../detail/DTOs/IAdminPsychologistDetailDTO";
 import { showAdminPsychologist } from "../../../detail/use-cases/services";
@@ -10,6 +11,7 @@ import type {
   AdminPsychologistProfileEditRecord,
 } from "../../repositories/AdminPsychologistProfileEditRepository";
 
+export { calcCpfDigit, isValidCpf, normalizeCpf } from "@/utils/cpf";
 export { maskCpf } from "@/utils/cpf-mask";
 
 export const APPROVED_REGISTRY_STATUS = "aprovado";
@@ -48,11 +50,6 @@ export const trimToNull = (value?: string | null) => {
 };
 
 export const onlyDigits = (value?: string | null) => String(value ?? "").replace(/\D/g, "");
-
-export const normalizeCpf = (value?: string | null) => {
-  const digits = onlyDigits(value);
-  return digits || null;
-};
 
 export const normalizeWhatsapp = (value?: string | null) => {
   const digits = onlyDigits(value);
@@ -111,26 +108,6 @@ export const normalizeBirthdate = (value?: string | null) => {
   if (time > todayTime || time < minimumBirthdateTime) return null;
 
   return parsed;
-};
-
-export const calcCpfDigit = (base: string, factor: number) => {
-  const sum = base
-    .split("")
-    .reduce((total, digit, index) => total + Number(digit) * (factor - index), 0);
-  const rest = (sum * 10) % 11;
-  return rest === 10 ? 0 : rest;
-};
-
-export const isValidCpf = (value?: string | null) => {
-  const cpf = normalizeCpf(value);
-  if (!cpf) return true;
-  if (cpf.length !== 11) return false;
-  if (/^(\d)\1+$/.test(cpf)) return false;
-
-  return (
-    calcCpfDigit(cpf.slice(0, 9), 10) === Number(cpf[9]) &&
-    calcCpfDigit(cpf.slice(0, 10), 11) === Number(cpf[10])
-  );
 };
 
 export const maskPhone = (value?: string | null) => {

@@ -113,6 +113,10 @@ export const messages = {
       body: resolve(`notification.billing_subscription_status.${stage}.body`, data),
     };
   },
+  professional_referral: (data: Record<string, unknown>) => ({
+    title: String(data.title || "Programa de indicações"),
+    body: String(data.body || "Há uma atualização nas suas indicações."),
+  }),
   admin_campaign: (data: Record<string, unknown>) => {
     return {
       title: String(data.title || "Lectum"),

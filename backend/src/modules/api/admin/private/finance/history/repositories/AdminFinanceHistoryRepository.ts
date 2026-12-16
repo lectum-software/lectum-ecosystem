@@ -120,6 +120,25 @@ export async function readHistoryRecords(
       })
     : [];
   assertHistoryScanSize(receipts.length);
+  const referrals = stripeScopes.length
+    ? await tx.professional_referral_application.findMany({
+        where: {
+          subscription_id: { in: ids },
+          state: "applied",
+          charged_cents: 0,
+          applied_at: { not: null, ...range },
+          OR: stripeScopes.map((scope) => ({
+            gateway: "stripe",
+            mode: scope.mode,
+            account_id: scope.accountId,
+          })),
+        },
+        include: { credit: { select: { owner_id: true, registration_id: true } } },
+        take: HISTORY_SCAN_LIMIT + 1,
+        orderBy: [{ applied_at: "desc" }, { id: "desc" }],
+      })
+    : [];
+  assertHistoryScanSize(referrals.length);
   const references = contracts
     .filter((row) => row.source === "mercadopago")
     .flatMap((row) =>
@@ -192,5 +211,5 @@ export async function readHistoryRecords(
       })
     : [];
   assertHistoryScanSize(invoices.length);
-  return { ambiguousReferences, contracts, receipts, events, invoices };
+  return { ambiguousReferences, contracts, receipts, events, invoices, referrals };
 }

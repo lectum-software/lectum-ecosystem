@@ -11,6 +11,8 @@ const BILLING_FAILURE_MESSAGES: Record<BillingMutation, string> = {
 
 // Somente códigos públicos de domínio, nunca diagnósticos, hints ou texto do provedor.
 const BILLING_PUBLIC_ERROR_MESSAGES: Record<string, string> = {
+  billing_referral_unavailable:
+    "Não foi possível aplicar esta indicação. Confira o código e as regras do programa antes de continuar.",
   billing_checkout_refresh_required:
     "Atualize esta página para carregar a versão atual do formulário seguro.",
   billing_checkout_email_required: "E-mail da conta não encontrado para iniciar a assinatura.",

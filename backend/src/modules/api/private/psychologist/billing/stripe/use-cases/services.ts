@@ -18,7 +18,10 @@ const userId = (data: IStripeBillingDTO) => {
 };
 const compatibleUser = (data: IStripeBillingDTO) => {
   const id = userId(data);
-  if (data.b?.flow_version !== "credit_only_v1")
+  if (
+    !["credit_only_v1", "credit_referral_v1"].includes(data.b?.flow_version ?? "") ||
+    (data.b?.referral !== undefined && data.b.flow_version !== "credit_referral_v1")
+  )
     throw new StripeBillingError("billing_checkout_refresh_required", 409);
   return id;
 };
@@ -32,6 +35,7 @@ export const checkout = (data: IStripeBillingDTO) =>
     requestKey: data.b.request_key!,
     quoteRevision: data.b.quote_revision!,
     intent: data.b.intent ?? "subscription",
+    referral: data.b.referral,
   });
 export const checkoutConfirm = (data: IStripeBillingDTO) =>
   confirmStripeCheckout(compatibleUser(data), data.p.id!, {

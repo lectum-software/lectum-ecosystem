@@ -45,6 +45,21 @@ const PsychologistLink = ({ item }: { item: FinancialHistoryItem }) => (
   </Link>
 );
 
+const ReferralDetails = ({ item }: { item: FinancialHistoryItem }) =>
+  item.source === "referral_credit" && item.referral ? (
+    <div className="min-w-0 space-y-1 text-xs leading-5 text-muted">
+      <p>
+        De {formatHistoryDate(item.referral.period_start)} até{" "}
+        {formatHistoryDate(item.referral.period_end)} · BRT
+      </p>
+      <details>
+        <summary className="cursor-pointer text-primary">Referência do benefício</summary>
+        <p className="break-all">Crédito: {item.referral.credit_id}</p>
+        <p className="break-all">Indicação: {item.referral.registration_id}</p>
+      </details>
+    </div>
+  ) : null;
+
 export const FinancialHistoryTable = ({
   items,
   showPsychologist = false,
@@ -66,6 +81,7 @@ export const FinancialHistoryTable = ({
           {showPsychologist ? <PsychologistLink item={item} /> : null}
           <p className="break-words text-sm font-semibold text-foreground">{item.description}</p>
           <PaymentSource item={item} />
+          <ReferralDetails item={item} />
           <p className="text-lg font-bold text-foreground">
             {formatHistoryMoney(item.amount_cents, item.currency)}
           </p>
@@ -119,6 +135,7 @@ export const FinancialHistoryTable = ({
               <td className="min-w-44 max-w-72 space-y-1 px-5 py-5">
                 <p className="break-words font-semibold text-foreground">{item.description}</p>
                 <PaymentSource item={item} />
+                <ReferralDetails item={item} />
               </td>
               <td className="whitespace-nowrap px-5 py-5 font-bold text-foreground">
                 {formatHistoryMoney(item.amount_cents, item.currency)}

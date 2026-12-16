@@ -7,6 +7,35 @@ import { renderToStaticMarkup } from "react-dom/server";
 const { InvoiceAction } = await import(
   "../src/app/app/professional/billing/components/invoice-action.tsx"
 );
+const { PaymentHistoryCard } = await import(
+  "../src/app/app/professional/billing/components/payment-history-card.tsx"
+);
+
+test("referral coverage displays zero without paid status or fiscal actions", () => {
+  const html = renderToStaticMarkup(
+    createElement(PaymentHistoryCard, {
+      items: [
+        {
+          id: "referral:test",
+          title: "Mês coberto por indicação",
+          description: "Benefício aplicado sem cobrança.",
+          amount_cents: 0,
+          status: "processado",
+          status_label: "Coberto por indicação",
+          occurred_at: "2026-12-15T12:00:00Z",
+          gateway: "stripe",
+          mode: "test",
+          external_id: "referral:test",
+        },
+      ],
+    }),
+  );
+  assert.match(html, /R\$[\s\u00a0]*0,00/);
+  assert.match(html, /Coberto por indicação/);
+  assert.match(html, /bg-success\/10/);
+  assert.doesNotMatch(html, /lucide-circle-check|Crédito por indicação|Total cobrado/);
+  assert.doesNotMatch(html, /Sucesso|Baixar nota|Emissão fiscal|Cobranças confirmadas/);
+});
 const render = (changes = {}) =>
   renderToStaticMarkup(
     createElement(InvoiceAction, {

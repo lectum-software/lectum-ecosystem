@@ -10,6 +10,7 @@ export type FinancialHistoryStatus =
   | "refunded"
   | "partially_refunded"
   | "disputed"
+  | "referral_covered"
   | "processed";
 
 export type FinancialHistoryQuery = {
@@ -45,6 +46,12 @@ export type FinancialHistoryItem = {
   status_label: string;
   description: string;
   source: string;
+  referral?: {
+    credit_id: string;
+    registration_id: string;
+    period_start: string;
+    period_end: string;
+  };
   invoice: FinancialHistoryInvoice | null;
 };
 

@@ -22,12 +22,16 @@ export type HistoryContract = Prisma.professional_subscriptionGetPayload<{
   select: typeof contractSelect;
 }>;
 export type HistoryRecords = {
+  referrals?: ReferralHistoryRecord[];
   ambiguousReferences: string[];
   contracts: HistoryContract[];
   receipts: billing_financial_receipt[];
   events: payment_event[];
   invoices: billing_invoice[];
 };
+export type ReferralHistoryRecord = Prisma.professional_referral_applicationGetPayload<{
+  include: { credit: { select: { owner_id: true; registration_id: true } } };
+}>;
 export type HistoryContext = {
   scopes: InvoiceGatewayScope[];
   fiscal: Pick<InvoiceConfig, "companyId" | "mode"> | null;
