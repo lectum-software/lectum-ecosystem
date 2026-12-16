@@ -1,4 +1,8 @@
 import { recoverMarketingSubscriptions } from "@/modules/marketing/recovery";
+import { processCancelledReferralCredits } from "../referrals/cancelled-coverage";
+import { processReferralNotices } from "../referrals/notifications";
+import { processReferralReminders } from "../referrals/reminder-worker";
+import { processReferralTrials } from "../referrals/trial-worker";
 import { processStripeCollections, stripeCollectionsEnabled } from "./collection-service";
 import { processStripeFinancialReconciliations } from "./financial-ledger/service";
 import { processStripeInbox } from "./inbox";
@@ -22,6 +26,26 @@ const tick = async () => {
       console.warn("[BILLING_STRIPE] Agenda de cobrança indisponível.");
     }
     await recoverMarketingSubscriptions();
+    try {
+      await processCancelledReferralCredits();
+    } catch {
+      console.warn("[BILLING_REFERRAL] Creditos apos cancelamento aguardando processamento.");
+    }
+    try {
+      await processReferralTrials();
+    } catch {
+      console.warn("[BILLING_REFERRAL] Ativacoes aguardando processamento.");
+    }
+    try {
+      await processReferralReminders();
+    } catch {
+      console.warn("[BILLING_REFERRAL] Lembretes aguardando processamento.");
+    }
+    try {
+      await processReferralNotices();
+    } catch {
+      console.warn("[BILLING_REFERRAL] Avisos aguardando processamento.");
+    }
     if (!stopped) timer = setTimeout(tick, 60_000);
   }
 };

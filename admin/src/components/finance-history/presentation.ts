@@ -9,6 +9,7 @@ const financialLabels: Record<string, string> = {
   partially_refunded: "Estornado parcialmente",
   disputed: "Em disputa",
   processed: "Evento processado",
+  referral_covered: "Coberto por indicação",
 };
 
 const fiscalLabels: Record<string, string> = {

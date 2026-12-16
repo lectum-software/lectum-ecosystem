@@ -22,6 +22,8 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
 import { usePsychologistFreeProfile } from "@/api/callers/psychologist-free-profile";
+import { useReferralEntryAvailable } from "@/components/billing/referral-entry";
+import { ReferralGift } from "@/components/billing/referral-gift";
 import { LoadingState } from "@/components/ui/loading-state";
 import { ReviewsIcon } from "@/components/ui/reviews-icon";
 import { ThemeSwitch } from "@/components/ui/theme-switch";
@@ -182,6 +184,7 @@ export const ProfileLogic = () => {
   const user = useAppSelector((state) => state.user);
   const { out } = useSignOut();
   const pwaInstall = usePwaInstallAccountAction();
+  const referralAvailable = useReferralEntryAvailable();
   const isPsychologist = user?.role === "psicologo";
   const psychologistProfile = usePsychologistFreeProfile({ enabled: Boolean(isPsychologist) });
   const professionalProfileData = psychologistProfile.profile.data;
@@ -268,6 +271,15 @@ export const ProfileLogic = () => {
             icon: BadgeCheck,
             label: "Minha Assinatura",
           },
+          ...(referralAvailable
+            ? [
+                {
+                  href: "/app/profissional/indicacoes",
+                  icon: ReferralGift,
+                  label: "Minhas Indicações",
+                },
+              ]
+            : []),
         ]
       : [{ href: "/app/avaliacoes", icon: ReviewsIcon, label: "Minhas Avaliações" }]),
     { href: "/app/configuracoes/conta", icon: Lock, label: "E-mail e Senha" },

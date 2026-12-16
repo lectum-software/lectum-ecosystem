@@ -7,6 +7,10 @@ import type {
 import prisma from "@/infra/database/prisma";
 import type { StripeIdentity } from "../payment-gateway/stripe-types";
 import {
+  type ReferralCheckoutSelection,
+  selectCheckoutReferral,
+} from "../referrals/checkout-selection";
+import {
   type CheckoutIntent,
   OPEN_OPERATION_STATES,
   type OperationKind,
@@ -107,6 +111,7 @@ export class StripeBillingRepository {
     requestKey: string;
     quoteRevision: string;
     intent: CheckoutIntent;
+    referral?: ReferralCheckoutSelection | null;
   }) {
     return prisma.$transaction(async (tx) => {
       const psychologistId = await this.lockedProfile(tx, input.userId);
@@ -123,6 +128,7 @@ export class StripeBillingRepository {
       if (existing) {
         if (existing.kind !== "checkout" || existing.intent !== input.intent)
           throw new StripeBillingError("billing_operation_conflict");
+        await selectCheckoutReferral(tx, existing, input.referral);
         return existing;
       }
       const pending = await tx.billing_operation.findFirst({
@@ -134,7 +140,10 @@ export class StripeBillingRepository {
         },
         orderBy: { created_at: "asc" },
       });
-      if (pending) return pending;
+      if (pending) {
+        await selectCheckoutReferral(tx, pending, input.referral);
+        return pending;
+      }
       // The offer operator holds FOR UPDATE on this same plan. Serialize publication with new consent reservations.
       const lockedPlans = await tx.$queryRaw<Array<{ id: string }>>`
         SELECT id FROM subscription_plans WHERE slug = 'profissional' FOR SHARE`;
@@ -206,7 +215,7 @@ export class StripeBillingRepository {
           collection_policy: "manual_credit_v1",
         },
       });
-      return tx.billing_operation.create({
+      const operation = await tx.billing_operation.create({
         data: {
           user_id: input.userId,
           psychologist_id: psychologistId,
@@ -221,6 +230,8 @@ export class StripeBillingRepository {
           scheduled_start_at: courtesy?.current_period_end ?? null,
         },
       });
+      await selectCheckoutReferral(tx, operation, input.referral);
+      return operation;
     });
   }
 

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { usePsychologistBilling } from "@/api/callers/psychologist-billing";
 import { getSafeApiErrorMessage } from "@/api/errors";
 import type { BillingPaymentMethod, ProfessionalSubscription } from "@/api/generator/types/billing";
+import { ReferralEntry } from "@/components/billing/referral-entry";
 import { AppPageHeader } from "@/components/ui/app-page-header";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -375,6 +376,7 @@ export const ProfessionalBillingLogic = () => {
 
             {!isCourtesy || paymentHistory.length > 0 || maintenance ? (
               <aside className="grid gap-4">
+                <ReferralEntry />
                 <PaymentHistoryCard
                   items={paymentHistory}
                   fiscalRequirements={subscriptionQuery.data?.fiscal_requirements}

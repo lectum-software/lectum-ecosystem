@@ -51,6 +51,11 @@ import {
   type StripeCustomerRecoveryInput,
   type StripeSubscriptionRecoveryInput,
 } from "./stripe-recovery";
+import {
+  type ReferralInvoiceScope,
+  readReferralInvoice,
+  voidReferralInvoice,
+} from "./stripe-referral-invoice";
 import type {
   StripeCardSetupInput,
   StripeEmbeddedInput,
@@ -110,6 +115,18 @@ export class StripeAdapter implements PaymentGateway {
 
   readAuxiliarySetupProof(input: StripeAuxiliarySetupScope) {
     return this.run(() => readStripeAuxiliarySetupProof(this.client, this.identity, input));
+  }
+
+  readReferralInvoice(input: ReferralInvoiceScope) {
+    return this.run(() => readReferralInvoice(this.client, this.identity, input));
+  }
+
+  voidReferralInvoice(input: ReferralInvoiceScope) {
+    return this.run(() =>
+      voidReferralInvoice(this.client, this.identity, input, (action) =>
+        this.key(action, `${input.applicationId}:${input.invoiceId}`),
+      ),
+    );
   }
 
   async verifyIdentity(): Promise<void> {

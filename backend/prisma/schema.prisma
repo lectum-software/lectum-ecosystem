@@ -702,6 +702,84 @@ model psychologist_follow {
   @@map("psychologist_follows")
 }
 
+model professional_referral_code {
+  id              String @id @default(cuid())
+  owner_id        String @unique
+  code            String @unique
+  created_at      DateTime @default(now())
+  registrations   professional_referral_registration[]
+
+  @@map("professional_referral_codes")
+}
+
+model professional_referral_registration {
+  id                    String @id @default(cuid())
+  code_id               String
+  referrer_id           String
+  recipient_id          String @unique
+  recipient_cpf_hash    String @unique
+  recipient_crp_hash    String @unique
+  subscription_id       String @unique
+  gateway               String
+  mode                  String
+  account_id            String
+  terms_version         String
+  accepted_at           DateTime
+  registered_at         DateTime @default(now())
+  state                 String @default("pending_validation")
+  trial_started_at      DateTime?
+  trial_ends_at         DateTime?
+  qualification_ends_at DateTime?
+  validation_source     String?
+  validation_reference  String?
+  updated_at            DateTime @default(now()) @updatedAt
+  code                  professional_referral_code @relation(fields: [code_id], references: [id], onDelete: Restrict)
+  credit                professional_referral_credit?
+
+  @@index([referrer_id, registered_at])
+  @@index([state, qualification_ends_at])
+  @@map("professional_referral_registrations")
+}
+
+model professional_referral_credit {
+  id                String @id @default(cuid())
+  registration_id   String @unique
+  owner_id          String
+  receipt_id        String @unique
+  granted_at        DateTime
+  created_at        DateTime @default(now())
+  registration      professional_referral_registration @relation(fields: [registration_id], references: [id], onDelete: Restrict)
+  application       professional_referral_application?
+
+  @@index([owner_id, granted_at])
+  @@map("professional_referral_credits")
+}
+
+model professional_referral_application {
+  id                 String @id @default(cuid())
+  credit_id          String @unique
+  owner_id           String
+  subscription_id    String
+  period_start       DateTime
+  period_end         DateTime
+  gateway            String
+  mode               String
+  account_id         String
+  invoice_id         String?
+  state              String @default("reserved")
+  charged_cents      Int @default(0)
+  reserved_at        DateTime @default(now())
+  applied_at         DateTime?
+  updated_at         DateTime @default(now()) @updatedAt
+  credit             professional_referral_credit @relation(fields: [credit_id], references: [id], onDelete: Restrict)
+
+  @@unique([subscription_id, period_start], map: "referral_application_period_key")
+  @@unique([gateway, mode, account_id, invoice_id], map: "referral_application_invoice_key")
+  @@index([owner_id, period_start])
+  @@index([state, reserved_at])
+  @@map("professional_referral_applications")
+}
+
 model subscription_plan {
   id              String                      @id @default(cuid())
   deleted         Boolean                     @default(false)
@@ -1855,6 +1933,7 @@ model billing_customer {
 
 // No PAN, token, client secret or provider payload is persisted here.
 model billing_operation {
+  referral_selection         professional_referral_checkout?
   provider_setup_intent_id    String?
   parent_operation_id        String?
   provider_invoice_id        String?
@@ -1898,6 +1977,16 @@ model billing_operation {
   @@map("billing_operations")
   request_fingerprint String?
 
+}
+
+model professional_referral_checkout {
+  operation_id  String @id
+  code          String @db.VarChar(16)
+  terms_version String @db.VarChar(64)
+  accepted_at   DateTime @default(now())
+  operation     billing_operation @relation(fields: [operation_id], references: [id], onDelete: Restrict)
+
+  @@map("professional_referral_checkouts")
 }
 
 // Signed event receipt and resumable processing are deliberately separate from payment_event legacy.

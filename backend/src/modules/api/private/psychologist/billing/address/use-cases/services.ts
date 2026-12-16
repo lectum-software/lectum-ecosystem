@@ -65,7 +65,7 @@ export default async (data: IAddressDTO) => {
   const addressAccess = await billingAddressAccess(data.auth.id!);
   let activeProfessional = await repository.findActiveProfessionalSubscription(profile.id!);
 
-  if (!activeProfessional && !addressAccess.maintenanceOnly) {
+  if (!activeProfessional && !addressAccess.maintenanceOnly && !addressAccess.referralPending) {
     try {
       activeProfessional = await refreshActiveProfessionalSubscription({
         profileId: profile.id!,
@@ -84,7 +84,7 @@ export default async (data: IAddressDTO) => {
     }
   }
 
-  if (!activeProfessional && !addressAccess.maintenanceOnly) {
+  if (!activeProfessional && !addressAccess.maintenanceOnly && !addressAccess.referralPending) {
     return {
       status: 409,
       ...error("billing_address_subscription_required", {}),
@@ -98,9 +98,11 @@ export default async (data: IAddressDTO) => {
     ...msg("billing_address_saved", {}),
     data: {
       address,
-      next_path: addressAccess.maintenanceOnly
-        ? "/app/profissional/assinatura"
-        : "/app/profissional/whatsapp/verificar",
+      next_path: addressAccess.referralPending
+        ? "/app/profissional/cfp"
+        : addressAccess.maintenanceOnly
+          ? "/app/profissional/assinatura"
+          : "/app/profissional/whatsapp/verificar",
     },
   };
 };

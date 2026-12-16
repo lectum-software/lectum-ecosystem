@@ -50,8 +50,8 @@ export const NotFoundScreen = ({ onRetry }: { onRetry: () => void }) => (
       />
 
       <InlineAlert className="mt-7" title="Antes de seguir" variant="warning">
-        A assinatura continua ativa. Você pode tentar outro CPF ou falar com o suporte para análise
-        manual se o cadastro estiver correto.
+        Confira o CPF do titular do cadastro e tente novamente. Se os dados estiverem corretos, fale
+        com o suporte para análise manual.
       </InlineAlert>
 
       <div className="mt-7 grid gap-3 sm:grid-cols-2">

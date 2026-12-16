@@ -8,6 +8,9 @@ import {
   shouldExplainStripeInvoice,
 } from "./billing-management.ts";
 import "./billing-plan-offer.test.mjs";
+import "./referral-code.test.mjs";
+import "../app/app/profissional/indicacoes/loading.test.mjs";
+import "../components/billing/referral-menu.test.mjs";
 import {
   buildStripeBillingReturnUrl,
   canReplaceStripePendingCard,
@@ -206,7 +209,11 @@ test("provedores usam módulos lazy distintos e config é autoridade, sem env St
   assert.match(req, /getApiErrorHttpStatus\(error\) === 404/);
   assert.doesNotMatch(req, /NEXT_PUBLIC_STRIPE|card_token|price_id|client_secret/);
   assert.match(req, /const flowVersion = "credit_only_v1"/);
-  assert.equal(req.match(/flow_version: flowVersion/g)?.length, 3);
+  assert.equal(req.match(/flow_version: flowVersion/g)?.length, 2);
+  assert.match(
+    req,
+    /flow_version: body.referral === undefined \? flowVersion : "credit_referral_v1"/,
+  );
   assert.match(req, /authorizePayment = false/);
   assert.match(req, /confirm_payment: kind === "checkout" && authorizePayment === true/);
 });
@@ -303,7 +310,10 @@ test("pagamento pendente retoma autenticação sem exigir nova assinatura nem pe
 
 test("SDK só salva/autentica, servidor confirma cobrança e verifica benefícios", () => {
   const form = source("../app/app/professional/billing/components/stripe-payment-form.tsx");
-  assert.ok(form.indexOf("await elements.submit()") < form.indexOf("await operation.begin()"));
+  assert.ok(form.indexOf("await operation.begin(") > form.indexOf("await elements.submit()"));
+  assert.ok(
+    form.indexOf("submitLock.current = true") < form.indexOf("await referralForm.hook.trigger()"),
+  );
   assert.ok(
     form.indexOf("await stripe.confirmSetup(") < form.indexOf("await operation.verify(true)"),
   );
@@ -334,7 +344,10 @@ test("SDK só salva/autentica, servidor confirma cobrança e verifica benefício
   assert.doesNotMatch(operation, /client_secret|setQueryData/);
   assert.match(operation, /pollCountRef.current >= 20/);
   assert.match(operation, /async \(authorizePayment = false\)/);
-  assert.match(operation, /if \(operationRef.current\) return verify\(true\)/);
+  assert.match(
+    operation,
+    /if \(operationRef.current && referral === undefined\) return verify\(true\)/,
+  );
   assert.equal(operation.match(/void verify\(\)/g)?.length, 2);
   assert.match(form, /href="\/app\/profissional\/assinatura\/cartao"/);
   assert.match(form, /Continuar pagamento/);

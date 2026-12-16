@@ -18,6 +18,7 @@ import Link from "next/link";
 import { usePsychologistBilling } from "@/api/callers/psychologist-billing";
 import { getSafeApiErrorMessage } from "@/api/errors";
 import type { ProfessionalSubscription } from "@/api/generator/types/billing";
+import { ReferralEntry } from "@/components/billing/referral-entry";
 import { AppPageHeader } from "@/components/ui/app-page-header";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -284,6 +285,7 @@ export const ProfessionalBillingSubscriptionView = ({
             )}
           </div>
         ) : null}
+        <ReferralEntry />
         {paymentHistory}
       </section>
 

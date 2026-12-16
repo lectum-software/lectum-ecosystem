@@ -204,6 +204,17 @@ test("plano gratuito rejeitado continua sem ações de revisão manual", () => {
   assert.equal(response.actions.can_reject_manually, false);
 });
 
+test("indicacao pendente permite revisar identidade sem declarar plano pago ou aprovacao", () => {
+  const profile = makeProfile({ subscriptions: [], referral_registration_pending: true });
+  const response = buildResponse(profile);
+  assert.equal(response.summary.plan_type, "gratuito");
+  assert.equal(response.summary.status, "rejeitado");
+  assert.equal(response.actions.can_approve_manually, true);
+  assert.equal(response.actions.can_reject_manually, true);
+  profile.crp_status = "aprovado";
+  assert.equal(buildResponse(profile).actions.can_approve_manually, false);
+});
+
 test("reprovacao explicita permanece mesmo com cortesia ativa", () => {
   const profile = makeProfile();
   profile.subscriptions[0].source = "admin_grant";

@@ -26,6 +26,11 @@ export const operationPublicSummary = (
   state: state ?? publicOperationState(operation.state),
   confirmation_kind: operationConfirmationKind(operation),
   payment_pending: operation.kind === "collection" || operation.intent_kind === "payment",
+  ...(operation.last_error_code === "referral_pending_validation"
+    ? { referral_status: "pending_validation" as const }
+    : operation.last_error_code === "referral_trial_active"
+      ? { referral_status: "trial" as const }
+      : {}),
   ...(operation.last_error_code === "card_credit_required"
     ? { error_code: "billing_payment_method_credit_card_only" }
     : operation.last_error_code === "payment_method_required"

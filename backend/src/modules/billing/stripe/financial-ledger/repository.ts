@@ -11,6 +11,7 @@ import type {
   StripeFinancialTarget,
 } from "../../payment-gateway/stripe-financial-types";
 import type { StripeIdentity } from "../../payment-gateway/stripe-types";
+import { ReferralRepository } from "../../referrals/repository";
 import { validDate } from "../policy";
 import {
   type FinancialFailureCode,
@@ -299,6 +300,8 @@ export class FinancialLedgerRepository {
     )
       throw new FinancialLedgerError("unsupported_invoice");
     return prisma.$transaction(async (tx) => {
+      // Same order as checkout and referral admission; serializes cross-contract audits.
+      await tx.$queryRaw`SELECT id FROM psychologist_profiles WHERE id = ${target.psychologistId} FOR UPDATE`;
       const held = await tx.billing_financial_reconciliation.updateMany({
         where: {
           id: claim.id,
@@ -327,7 +330,7 @@ export class FinancialLedgerRepository {
       if (unchanged !== 1) throw new FinancialLedgerError("scope_mismatch");
       for (const receipt of input.receipts)
         await this.storeReceipt(tx, claim, target, receipt, input.observedAt);
-      return tx.billing_financial_reconciliation.update({
+      const completed = await tx.billing_financial_reconciliation.update({
         where: { id: claim.id },
         data: {
           state: input.hasMore ? "pending" : "complete",
@@ -347,6 +350,8 @@ export class FinancialLedgerRepository {
           next_attempt_at: new Date(),
         },
       });
+      await new ReferralRepository(prisma).grantAfterCompletedScan(tx, completed);
+      return completed;
     });
   }
 

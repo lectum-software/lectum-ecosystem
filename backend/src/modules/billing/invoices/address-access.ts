@@ -1,4 +1,5 @@
 import prisma from "@/infra/database/prisma";
+import { pendingReferralRegistration } from "@/modules/billing/referrals/pending-registration";
 import { ownedStripePaymentHistory } from "@/modules/billing/stripe/payment-history";
 import { subscriptionGatewayName } from "@/modules/billing/subscription-provider";
 import { activeProfessionalEntitlementWhere } from "@/utils/subscription-entitlement";
@@ -7,12 +8,14 @@ import { invoiceGatewayScopes } from "./gateway-scope";
 
 /** Address maintenance is not entitlement, payment eligibility or permission to alter a fiscal snapshot. */
 export async function billingAddressAccess(userId: string) {
-  const denied = { editable: false, maintenanceOnly: false };
+  const denied = { editable: false, maintenanceOnly: false, referralPending: false };
   const profile = await prisma.psychologist_profile.findFirst({
     where: { user_id: userId, deleted: false, user: { deleted: false } },
     select: { id: true },
   });
   if (!profile) return denied;
+  if (await pendingReferralRegistration(userId, profile.id))
+    return { editable: true, maintenanceOnly: false, referralPending: true };
   const active = await prisma.professional_subscription.findFirst({
     where: {
       ...activeProfessionalEntitlementWhere(),
@@ -23,7 +26,7 @@ export async function billingAddressAccess(userId: string) {
     },
     select: { id: true },
   });
-  if (active) return { editable: true, maintenanceOnly: false };
+  if (active) return { editable: true, maintenanceOnly: false, referralPending: false };
   const subscriptions = await prisma.professional_subscription.findMany({
     where: {
       psychologist_id: profile.id,
@@ -34,7 +37,7 @@ export async function billingAddressAccess(userId: string) {
   // Ledger history checks owner, exact contract, mode/account and immutable receipt hash.
   // Refunded historical payments still permit address maintenance, not a new fiscal issuance.
   if ((await ownedStripePaymentHistory(profile.id, subscriptions)).length)
-    return { editable: true, maintenanceOnly: true };
+    return { editable: true, maintenanceOnly: true, referralPending: false };
   let config: ReturnType<typeof getInvoiceConfig>;
   try {
     config = getInvoiceConfig();
@@ -69,5 +72,5 @@ export async function billingAddressAccess(userId: string) {
     },
     select: { id: true },
   });
-  return ownedInvoice ? { editable: true, maintenanceOnly: true } : denied;
+  return ownedInvoice ? { editable: true, maintenanceOnly: true, referralPending: false } : denied;
 }

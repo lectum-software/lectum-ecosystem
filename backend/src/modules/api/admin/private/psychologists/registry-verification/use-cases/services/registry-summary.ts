@@ -126,7 +126,8 @@ export const buildResponse = (
   const { regional_crp, registration_number } = splitCrp(profile.crp);
   const summary = summarizeVerification(profile);
   const canManuallyReview =
-    summary.plan_type === "profissional" && summary.approval_label !== "Ativo";
+    (summary.plan_type === "profissional" || profile.referral_registration_pending === true) &&
+    summary.approval_label !== "Ativo";
 
   return {
     actions: {

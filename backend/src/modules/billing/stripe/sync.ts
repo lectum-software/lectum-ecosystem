@@ -1,6 +1,7 @@
 import prisma from "@/infra/database/prisma";
 import { getStripeGateway } from "../payment-gateway";
 import type { StripeCanonicalSubscription, StripeIdentity } from "../payment-gateway/stripe-types";
+import { readReferralEntitlement } from "../referrals/entitlement";
 import { refreshStripeCardProjection } from "./card-projection";
 import {
   isCurrentOriginalCheckoutPaymentComplete,
@@ -125,7 +126,13 @@ export const syncStripeSubscription = async (
     remote,
     now,
   );
-  const state = preservedPaidPeriod ?? resolveStripeEntitlement(remote, local, now);
+  const paidState = preservedPaidPeriod ?? resolveStripeEntitlement(remote, local, now);
+  const referralState = await readReferralEntitlement(prisma, local, remote, identity, now);
+  const state =
+    referralState &&
+    (!paidState.currentPeriodEnd || referralState.currentPeriodEnd > paidState.currentPeriodEnd)
+      ? referralState
+      : paidState;
   const applied = await prisma.professional_subscription.updateMany({
     where: {
       id: local.id,
@@ -153,7 +160,7 @@ export const syncStripeSubscription = async (
     now,
   );
   const entitlementActive =
-    (hasPaidCurrentPeriod(remote, now) || Boolean(preservedPaidPeriod)) &&
+    (hasPaidCurrentPeriod(remote, now) || Boolean(preservedPaidPeriod) || Boolean(referralState)) &&
     ["ativa", "cancelada"].includes(state.status) &&
     Boolean(state.currentPeriodEnd && state.currentPeriodEnd > now);
   const originalReceipt =

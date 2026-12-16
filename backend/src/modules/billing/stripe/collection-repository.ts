@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { billing_operation, Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
 import type { StripeIdentity } from "../payment-gateway/stripe-types";
+import { hasReferralCollectionHold } from "../referrals/collection-guard";
 import { CREDIT_COLLECTION_POLICY, collectionRequestKey } from "./collection-policy";
 import { StripeBillingError } from "./policy";
 
@@ -84,6 +85,14 @@ export class StripeCollectionRepository {
         AND status IN ('ativa', 'inativa', 'inadimplente')
         AND collection_policy = ${CREDIT_COLLECTION_POLICY} FOR UPDATE`;
       if (locked.length !== 1) throw new StripeBillingError("billing_collection_unavailable");
+      if (
+        await hasReferralCollectionHold(tx, {
+          ...scope(identity),
+          invoice_id: input.invoiceId,
+          subscription_id: target.local.id,
+        })
+      )
+        throw new StripeBillingError("billing_collection_unavailable");
       const parents = await tx.billing_operation.findMany({
         where: {
           user_id: target.userId,
@@ -125,6 +134,18 @@ export class StripeCollectionRepository {
           throw new StripeBillingError("billing_operation_conflict");
         return existing;
       }
+      if (
+        process.env.BILLING_REFERRALS_ENABLED === "true" &&
+        (await tx.professional_referral_credit.findFirst({
+          where: {
+            owner_id: target.local.psychologist_id,
+            application: { is: null },
+            registration: scope(identity),
+          },
+          select: { id: true },
+        }))
+      )
+        throw new StripeBillingError("billing_collection_unavailable");
       return tx.billing_operation.create({
         data: {
           ...key,
@@ -181,7 +202,14 @@ export class StripeCollectionRepository {
       AND s.status IN ('ativa', 'inativa', 'inadimplente')
       AND p.deleted = false AND u.deleted = false AND u.active = true
       AND u.id = ${operation.user_id} FOR UPDATE OF s`;
-    return rows.length === 1;
+    if (rows.length !== 1 || !operation.provider_invoice_id) return false;
+    return !(await hasReferralCollectionHold(tx, {
+      subscription_id: rows[0].id,
+      gateway: operation.gateway,
+      mode: operation.mode,
+      account_id: operation.account_id,
+      invoice_id: operation.provider_invoice_id,
+    }));
   }
 
   async renew(operation: billing_operation, token: string) {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { referralCodePattern } from "@/modules/billing/referrals/code-format";
 import { validator } from "@/utils/validator";
 
 const requestKey = z.uuid();
@@ -13,7 +14,11 @@ const operationId = z
   .max(64)
   .regex(/^[A-Za-z0-9-]+$/);
 const intent = z.literal("courtesy_renewal");
-const flowVersion = { key: "flow_version", custom: z.literal("credit_only_v1"), optional: true };
+const flowVersion = {
+  key: "flow_version",
+  custom: z.enum(["credit_only_v1", "credit_referral_v1"]),
+  optional: true,
+};
 
 export const configValidator = validator({
   query: [{ key: "intent", custom: intent, optional: true }],
@@ -24,6 +29,18 @@ export const checkoutValidator = validator({
     { key: "request_key", custom: requestKey },
     { key: "quote_revision", custom: quoteRevision },
     { key: "intent", custom: intent, optional: true },
+    {
+      key: "referral",
+      optional: true,
+      custom: z
+        .object({
+          code: z.string().trim().regex(referralCodePattern),
+          terms_version: z.literal("professional-referrals-v1"),
+          accepted: z.literal(true),
+        })
+        .strict()
+        .nullable(),
+    },
   ],
 });
 export const cardValidator = validator({

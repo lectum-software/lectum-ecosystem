@@ -189,6 +189,7 @@
     "billing_webhook_invalid_signature": "Assinatura do webhook inválida.",
     "billing_payment_method_credit_card_only": "Use um cartão de crédito para continuar.",
     "billing_checkout_refresh_required": "Atualize a página para continuar com segurança.",
+    "billing_referral_unavailable": "Não foi possível aplicar esta indicação. Confira o código e as regras do programa.",
     "billing_collection_disabled": "O pagamento não está disponível agora. Tente novamente mais tarde.",
     "billing_collection_payment_method_required": "Atualize seu cartão de crédito antes de continuar.",
     "billing_collection_unavailable": "Não foi possível confirmar esse pagamento. Verifique o status da assinatura antes de tentar novamente.",

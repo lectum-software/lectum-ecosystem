@@ -44,7 +44,10 @@ export const createStripeBillingCheckout = async (body: StripeBillingCheckoutPay
     ...callEndpoint({
       route: `${route}/checkout`,
       method: "POST",
-      body: { ...body, flow_version: flowVersion },
+      body: {
+        ...body,
+        flow_version: body.referral === undefined ? flowVersion : "credit_referral_v1",
+      },
     }),
     hideError: true,
   });

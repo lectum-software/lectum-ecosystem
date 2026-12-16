@@ -129,9 +129,11 @@ export const ProfessionalBillingAddressLogic = () => {
         onSuccess: (data) => {
           toast.success("Endereço de faturamento salvo");
           router.replace(
-            maintenanceOnly || data.next_path === "/app/profissional/assinatura"
-              ? "/app/profissional/assinatura"
-              : PSYCHOLOGIST_ONBOARDING_PATHS.completion,
+            data.next_path === "/app/profissional/cfp"
+              ? "/app/profissional/cfp"
+              : maintenanceOnly || data.next_path === "/app/profissional/assinatura"
+                ? "/app/profissional/assinatura"
+                : PSYCHOLOGIST_ONBOARDING_PATHS.completion,
           );
         },
         onError: (error) => toast.error(resolveApiError(error)),

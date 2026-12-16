@@ -22,6 +22,7 @@ export type StripeBillingQuote = {
 };
 
 export type StripeBillingOperationSummary = {
+  referral_status?: "pending_validation" | "trial";
   id: string;
   kind: StripeBillingKind;
   state: StripeBillingState;
@@ -33,6 +34,13 @@ export type StripeBillingOperationSummary = {
 };
 
 export type StripeBillingConfig = {
+  referral?: {
+    enabled: boolean;
+    terms_version: string;
+    identity_ready: boolean;
+    selected_code: string | null;
+    locked: boolean;
+  };
   enabled: boolean;
   checkout_provider: BillingProvider;
   payment_method_provider: BillingProvider;
@@ -49,6 +57,7 @@ export type StripeBillingOperationResponse = {
 };
 
 export type StripeBillingCheckoutPayload = {
+  referral?: { code: string; terms_version: string; accepted: true } | null;
   request_key: string;
   quote_revision: string;
   intent?: "courtesy_renewal";

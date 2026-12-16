@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStripeBillingOperations } from "@/api/callers/psychologist-billing/stripe";
 import type {
+  StripeBillingCheckoutPayload,
   StripeBillingKind,
   StripeBillingOperationResponse,
   StripeBillingOperationSummary,
@@ -76,6 +77,7 @@ export const useStripeOperation = ({
         confirmation_kind: stripeBillingConfirmationKind(result.operation.confirmation_kind),
         error_code: stripeBillingOperationErrorCode(result.operation.error_code),
         payment_pending: result.operation.payment_pending === true,
+        referral_status: result.operation.referral_status,
       };
       operationRef.current = summary;
       setOperation(summary);
@@ -123,47 +125,51 @@ export const useStripeOperation = ({
     [accept, kind],
   );
 
-  const begin = useCallback(async () => {
-    if (operationRef.current) return verify(true);
-    if (inFlightRef.current) return null;
-    inFlightRef.current = true;
-    setBusy(true);
-    setError("");
-    const api = requestsRef.current;
-    try {
-      requestKeyRef.current ??= crypto.randomUUID();
-      const result =
-        kind === "checkout" && quote
-          ? await api.checkout.mutateAsync({
-              request_key: requestKeyRef.current,
-              quote_revision: quote.revision,
-              ...(quote.intent === "courtesy_renewal"
-                ? { intent: "courtesy_renewal" as const }
-                : {}),
-            })
-          : kind === "payment_method"
-            ? await api.paymentMethod.mutateAsync({ request_key: requestKeyRef.current })
-            : null;
-      if (result) await accept(result);
-      return result;
-    } catch (failure) {
-      // Keep the same request key after an ambiguous result. Never start another charge.
-      if (mountedRef.current && !isAdminViewAsReadOnlyError(failure)) {
-        setError(
-          getBillingMutationErrorMessage(
-            failure,
-            kind === "checkout" ? "checkout" : "payment-method",
-          ),
-        );
+  const begin = useCallback(
+    async (referral?: StripeBillingCheckoutPayload["referral"]) => {
+      if (operationRef.current && referral === undefined) return verify(true);
+      if (inFlightRef.current) return null;
+      inFlightRef.current = true;
+      setBusy(true);
+      setError("");
+      const api = requestsRef.current;
+      try {
+        requestKeyRef.current ??= crypto.randomUUID();
+        const result =
+          kind === "checkout" && quote
+            ? await api.checkout.mutateAsync({
+                request_key: requestKeyRef.current,
+                quote_revision: quote.revision,
+                ...(referral !== undefined ? { referral } : {}),
+                ...(quote.intent === "courtesy_renewal"
+                  ? { intent: "courtesy_renewal" as const }
+                  : {}),
+              })
+            : kind === "payment_method"
+              ? await api.paymentMethod.mutateAsync({ request_key: requestKeyRef.current })
+              : null;
+        if (result) await accept(result);
+        return result;
+      } catch (failure) {
+        // Keep the same request key after an ambiguous result. Never start another charge.
+        if (mountedRef.current && !isAdminViewAsReadOnlyError(failure)) {
+          setError(
+            getBillingMutationErrorMessage(
+              failure,
+              kind === "checkout" ? "checkout" : "payment-method",
+            ),
+          );
+        }
+        return null;
+      } finally {
+        api.checkout.reset();
+        api.paymentMethod.reset();
+        inFlightRef.current = false;
+        if (mountedRef.current) setBusy(false);
       }
-      return null;
-    } finally {
-      api.checkout.reset();
-      api.paymentMethod.reset();
-      inFlightRef.current = false;
-      if (mountedRef.current) setBusy(false);
-    }
-  }, [accept, kind, quote, verify]);
+    },
+    [accept, kind, quote, verify],
+  );
 
   const initialId = initialOperation?.id;
   const retryFailed = useCallback(() => {
