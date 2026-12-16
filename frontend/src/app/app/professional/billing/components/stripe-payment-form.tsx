@@ -3,8 +3,9 @@
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import type { Stripe, StripeElementsOptions } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { StripeBillingConfig, StripeBillingKind } from "@/api/generator/types/stripe-billing";
 import { CheckboxController, InputController } from "@/components/controllers";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -34,15 +35,17 @@ type Props = {
   config: StripeBillingConfig;
   kind: StripeBillingKind;
   onComplete: () => Promise<boolean>;
+  cardHeader?: ReactNode;
 };
 
-const PaymentForm = ({ config, kind, onComplete }: Props) => {
+const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
   const stripe = useStripe();
   const elements = useElements();
   const submitLock = useRef(false);
   const [submitting, setSubmitting] = useState(false);
   const [ready, setReady] = useState(false);
   const [elementError, setElementError] = useState("");
+  const [referralExpanded, setReferralExpanded] = useState(false);
   const operation = useStripeOperation({
     kind,
     initialOperation: config.pending_operation?.kind === kind ? config.pending_operation : null,
@@ -74,8 +77,12 @@ const PaymentForm = ({ config, kind, onComplete }: Props) => {
     setElementError("");
     try {
       if (showReferral && !config.referral?.locked) {
-        if (!(await referralForm.hook.trigger())) return;
+        if (!(await referralForm.hook.trigger())) {
+          setReferralExpanded(true);
+          return;
+        }
         if (referralCode && !config.referral?.identity_ready) {
+          setReferralExpanded(true);
           referralForm.hook.setError("code", {
             message: "Complete seu CPF e CRP no cadastro antes de continuar.",
           });
@@ -152,160 +159,182 @@ const PaymentForm = ({ config, kind, onComplete }: Props) => {
       onSubmit={submit}
       data-lectum-pull-refresh-block={busy ? "true" : undefined}
     >
-      {canConfirm ? (
-        <>
-          {actionOnly ? (
-            <InlineAlert title="Confirme o pagamento">
-              Continue para confirmar o pagamento pendente. Se o banco solicitar, você poderá
-              autenticar o cartão nesta etapa. Isso não cria outra assinatura.
-            </InlineAlert>
-          ) : (
-            <>
-              {showReferral ? (
-                <div className="grid gap-2">
-                  <InputController
-                    field="input"
-                    control={referralForm.hook.control}
-                    name="code"
-                    label="Código de indicação (opcional)"
-                    max={16}
-                    autoComplete="off"
-                    disabled={busy || config.referral?.locked || !config.referral?.enabled}
-                  />
-                  {referralCode ? (
-                    <>
-                      <p className="text-sm leading-6 text-muted">
-                        Sem cobrança inicial. Os 30 dias gratuitos começam após concluir seu
-                        cadastro e a validação profissional. Depois, a assinatura passa a ser mensal
-                        no valor informado.
-                      </p>
-                      {!config.referral?.identity_ready ? (
-                        <Link
-                          className="text-sm font-medium text-primary underline"
-                          href="/app/profissional/perfil/configurar"
-                        >
-                          Completar CPF e CRP no cadastro
-                        </Link>
-                      ) : null}
-                      <Link
-                        className="text-sm font-medium text-primary underline"
-                        href="/indicacoes/regras"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Regras do programa
-                      </Link>
-                      <CheckboxController
-                        field="checkbox"
-                        control={referralForm.hook.control}
-                        name="accepted"
-                        checkboxLabel="Concordo com as regras do programa e com a renovação mensal."
-                        disabled={busy || config.referral?.locked}
-                      />
-                    </>
-                  ) : null}
-                </div>
-              ) : null}
-              {!ready ? (
-                <LoadingState className="min-h-24" label="Carregando campos seguros do cartão" />
-              ) : null}
-              <PaymentElement
-                options={{
-                  layout: "tabs",
-                  readOnly: busy,
-                  terms: { card: "never" },
-                  wallets: { applePay: "never", googlePay: "never", link: "never" },
-                }}
-                onReady={() => setReady(true)}
-                onLoadError={() =>
-                  setElementError(
-                    "Não foi possível carregar os campos seguros. Recarregue esta página antes de continuar.",
-                  )
-                }
-              />
-              <p className="text-sm leading-6 text-muted">
-                {showReferral && referralCode
-                  ? "A confirmação salva seu cartão para as renovações após o período gratuito. Você pode cancelar em Minha assinatura."
-                  : courtesy
-                    ? "Ao cadastrar, você autoriza a cobrança mensal após o fim da cortesia, na data e no valor informados."
-                    : kind === "checkout"
-                      ? "Ao confirmar, você autoriza a assinatura mensal no valor informado. A renovação pode ser cancelada em Minha assinatura."
-                      : "O cartão será usado nas próximas cobranças da sua assinatura. A troca não confirma o pagamento de uma pendência."}
-              </p>
-            </>
-          )}
-          {needsCardUpdate ? (
-            <Button asChild className="h-12 w-full" variant="outline">
-              <Link href="/app/profissional/assinatura/cartao">Atualizar cartão</Link>
-            </Button>
-          ) : null}
-          <Button
-            className="h-12 w-full"
-            disabled={!stripe || (!actionOnly && (!elements || !ready)) || busy}
-            type="submit"
-          >
-            {busy
-              ? "Conferindo..."
-              : actionOnly
-                ? "Continuar pagamento"
-                : kind === "payment_method" || courtesy
-                  ? "Salvar cartão"
-                  : "Confirmar assinatura"}
-          </Button>
-        </>
-      ) : (
-        <>
-          <InlineAlert
-            title={
-              referralPending
-                ? "Indicação registrada"
-                : state === "failed" || state === "review_required"
-                  ? "Confira sua assinatura"
-                  : "Verificando confirmação"
-            }
-          >
-            {referralPending
-              ? "Seu cartão foi confirmado, sem cobrança. Conclua o cadastro e a validação profissional para iniciar os 30 dias gratuitos."
-              : retryable
-                ? "Esta tentativa foi encerrada. Você pode informar outro cartão de crédito para continuar."
-                : "A confirmação ainda precisa ser conferida. Verifique o status e se houve cobrança antes de tentar novamente."}
-          </InlineAlert>
-          {referralPending ? (
-            <div className="grid gap-3">
-              <Button asChild variant="outline">
-                <Link href="/app/profissional/assinatura/endereco">
-                  Concluir endereço de cobrança
+      {canConfirm && !actionOnly && showReferral ? (
+        <details
+          className="group rounded-[var(--lectum-card-radius)] border border-border bg-surface shadow-[var(--lectum-shadow-soft)]"
+          open={referralExpanded}
+          onToggle={(event) => setReferralExpanded(event.currentTarget.open)}
+        >
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 rounded-[var(--lectum-card-radius)] p-4 font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:px-6 [&::-webkit-details-marker]:hidden">
+            <span>Código de indicação (opcional)</span>
+            <ChevronDown
+              className="size-5 shrink-0 transition-transform group-open:rotate-180 motion-reduce:transition-none"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="grid gap-2 px-4 pb-4 md:px-6 md:pb-6">
+            <InputController
+              field="input"
+              control={referralForm.hook.control}
+              name="code"
+              label="Código de indicação"
+              max={16}
+              autoComplete="off"
+              disabled={busy || config.referral?.locked || !config.referral?.enabled}
+            />
+            {referralCode ? (
+              <>
+                <p className="text-sm leading-6 text-muted">
+                  Sem cobrança inicial. Os 30 dias gratuitos começam após concluir seu cadastro e a
+                  validação profissional. Depois, a assinatura passa a ser mensal no valor
+                  informado.
+                </p>
+                {!config.referral?.identity_ready ? (
+                  <Link
+                    className="text-sm font-medium text-primary underline"
+                    href="/app/profissional/perfil/configurar"
+                  >
+                    Completar CPF e CRP no cadastro
+                  </Link>
+                ) : null}
+                <Link
+                  className="text-sm font-medium text-primary underline"
+                  href="/indicacoes/regras"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Regras do programa
                 </Link>
+                <CheckboxController
+                  field="checkbox"
+                  control={referralForm.hook.control}
+                  name="accepted"
+                  checkboxLabel="Concordo com as regras do programa e com a renovação mensal."
+                  disabled={busy || config.referral?.locked}
+                />
+              </>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
+      <div
+        className={
+          cardHeader
+            ? "grid gap-4 rounded-[var(--lectum-card-radius)] border border-border bg-surface p-4 shadow-[var(--lectum-shadow-soft)] md:p-6"
+            : "grid gap-4"
+        }
+      >
+        {cardHeader}
+        {canConfirm ? (
+          <>
+            {actionOnly ? (
+              <InlineAlert title="Confirme o pagamento">
+                Continue para confirmar o pagamento pendente. Se o banco solicitar, você poderá
+                autenticar o cartão nesta etapa. Isso não cria outra assinatura.
+              </InlineAlert>
+            ) : (
+              <>
+                {!ready ? (
+                  <LoadingState className="min-h-24" label="Carregando campos seguros do cartão" />
+                ) : null}
+                <PaymentElement
+                  options={{
+                    layout: "tabs",
+                    readOnly: busy,
+                    terms: { card: "never" },
+                    wallets: { applePay: "never", googlePay: "never", link: "never" },
+                  }}
+                  onReady={() => setReady(true)}
+                  onLoadError={() =>
+                    setElementError(
+                      "Não foi possível carregar os campos seguros. Recarregue esta página antes de continuar.",
+                    )
+                  }
+                />
+                <p className="text-sm leading-6 text-muted">
+                  {showReferral && referralCode
+                    ? "A confirmação salva seu cartão para as renovações após o período gratuito. Você pode cancelar em Minha assinatura."
+                    : courtesy
+                      ? "Ao cadastrar, você autoriza a cobrança mensal após o fim da cortesia, na data e no valor informados."
+                      : kind === "checkout"
+                        ? "Ao confirmar, você autoriza a assinatura mensal no valor informado. A renovação pode ser cancelada em Minha assinatura."
+                        : "O cartão será usado nas próximas cobranças da sua assinatura. A troca não confirma o pagamento de uma pendência."}
+                </p>
+              </>
+            )}
+            {needsCardUpdate ? (
+              <Button asChild className="h-12 w-full" variant="outline">
+                <Link href="/app/profissional/assinatura/cartao">Atualizar cartão</Link>
               </Button>
-              <Button asChild variant="outline">
-                <Link href="/app/profissional/cfp">Validar registro profissional</Link>
-              </Button>
-            </div>
-          ) : null}
-          <Button
-            className="h-12 w-full"
-            disabled={busy}
-            onClick={() => {
-              if (retryable) {
-                if (operation.retryFailed()) {
-                  setElementError("");
-                  setReady(false);
-                }
-              } else {
-                void operation.verify();
+            ) : null}
+            <Button
+              className="h-12 w-full"
+              disabled={!stripe || (!actionOnly && (!elements || !ready)) || busy}
+              type="submit"
+            >
+              {busy
+                ? "Conferindo..."
+                : actionOnly
+                  ? "Continuar pagamento"
+                  : kind === "payment_method" || courtesy
+                    ? "Salvar cartão"
+                    : "Confirmar assinatura"}
+            </Button>
+          </>
+        ) : (
+          <>
+            <InlineAlert
+              title={
+                referralPending
+                  ? "Indicação registrada"
+                  : state === "failed" || state === "review_required"
+                    ? "Confira sua assinatura"
+                    : "Verificando confirmação"
               }
-            }}
-            type="button"
-            variant="outline"
-          >
-            {busy ? "Conferindo..." : retryable ? "Informar outro cartão" : "Verificar status"}
-          </Button>
-        </>
-      )}
-      <div className="min-h-6" aria-live="polite">
-        {elementError || operation.error ? (
-          <InlineAlert variant="error">{elementError || operation.error}</InlineAlert>
-        ) : null}
+            >
+              {referralPending
+                ? "Seu cartão foi confirmado, sem cobrança. Conclua o cadastro e a validação profissional para iniciar os 30 dias gratuitos."
+                : retryable
+                  ? "Esta tentativa foi encerrada. Você pode informar outro cartão de crédito para continuar."
+                  : "A confirmação ainda precisa ser conferida. Verifique o status e se houve cobrança antes de tentar novamente."}
+            </InlineAlert>
+            {referralPending ? (
+              <div className="grid gap-3">
+                <Button asChild variant="outline">
+                  <Link href="/app/profissional/assinatura/endereco">
+                    Concluir endereço de cobrança
+                  </Link>
+                </Button>
+                <Button asChild variant="outline">
+                  <Link href="/app/profissional/cfp">Validar registro profissional</Link>
+                </Button>
+              </div>
+            ) : null}
+            <Button
+              className="h-12 w-full"
+              disabled={busy}
+              onClick={() => {
+                if (retryable) {
+                  if (operation.retryFailed()) {
+                    setElementError("");
+                    setReady(false);
+                  }
+                } else {
+                  void operation.verify();
+                }
+              }}
+              type="button"
+              variant="outline"
+            >
+              {busy ? "Conferindo..." : retryable ? "Informar outro cartão" : "Verificar status"}
+            </Button>
+          </>
+        )}
+        <div className="min-h-6" aria-live="polite">
+          {elementError || operation.error ? (
+            <InlineAlert variant="error">{elementError || operation.error}</InlineAlert>
+          ) : null}
+        </div>
       </div>
     </form>
   );

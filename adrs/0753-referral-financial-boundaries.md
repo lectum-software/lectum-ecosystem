@@ -296,6 +296,16 @@ nao e seguro. Preservar dados/chave e preferir correcao progressiva.
 Chave produtiva configurada pelo usuario; segredo e runtime nao inspecionados.
 Roteiro de migrations, flags, smoke e rollback registrado na TASK-390.
 
+## Apresentacao recolhivel no checkout (2026-12-16)
+
+O codigo e o aceite permanecem no mesmo formulario React Hook Form do pagamento,
+mas em um bloco independente acima dos dados do cartao. O disclosure nativo
+details/summary inicia recolhido e preserva os campos montados ao fechar.
+Erros de validacao abrem o bloco; recolher nao remove codigo nem concede aceite.
+O cabecalho do cartao e composto pelo checkout via cardHeader, preservando o
+formulario compartilhado de troca de cartao. Sem alteracao de API, precos,
+cobranca ou flags. Referencia visual: captura enviada pelo usuario em 16/12.
+
 ## Credito tardio com plano gratuito restaurado (2026-12-15)
 
 A assinatura gratuita restaurada apos cancelamento nao representa cobertura

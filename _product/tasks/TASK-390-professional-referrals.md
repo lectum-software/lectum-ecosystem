@@ -4,6 +4,23 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Ajuste visual solicitado em 2026-12-16 (local, sem publicacao)
+
+- [x] Codigo de indicacao em bloco separado acima de Dados do cartao.
+- [x] Bloco recolhido inicialmente, expansivel pela seta/cabecalho e teclado.
+- [x] Preservar codigo/aceite ao recolher e abrir ao detectar erro de validacao.
+- [x] Checks e build do frontend aprovados; regressao de estrutura adicionada.
+- [x] UI isolada validada com Playwright em 390px/1280px: seta, teclado,
+  preservacao de codigo/aceite, abertura em erro, submit sem codigo e cartao sem remontagem.
+
+Evidencia local: `.tmp/referral-disclosure-preview/`. Harness em
+`frontend/scripts/referral-disclosure-preview.mjs`, com formulario/CSS reais e
+dependencias de pagamento/controladores simuladas exclusivamente no teste.
+Nao representa teste de cobranca Stripe nem validacao autenticada ponta a ponta.
+Sem alteracao de backend, flags, precos ou publicacao. Builder indisponivel;
+referencia visual usada: captura mobile enviada pelo usuario em 16/12.
+
+
 - Revisao independente do PR #231 encontrou bloqueio de credito tardio quando
   o plano gratuito ja havia sido restaurado. Correcao local exclui somente o
   slug gratuito da busca por outro contrato conflitante, preservando os bloqueios

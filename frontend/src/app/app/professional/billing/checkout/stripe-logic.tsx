@@ -160,26 +160,34 @@ export const StripeCheckoutLogic = ({ config }: { config: StripeBillingConfig })
             plan={{ name: "Plano Profissional", price_cents: quote.amount_cents }}
             renewalDate={quote.scheduled_start_at}
           />
-          <div className="grid gap-4 rounded-[var(--lectum-card-radius)] border border-border bg-surface p-4 shadow-[var(--lectum-shadow-soft)] md:p-6">
-            <h2 className="text-xl font-bold">
-              {resumingAction ? "Autenticação do cartão" : "Dados do cartão"}
-            </h2>
-            <p className="text-sm leading-6 text-muted">
-              {resumingAction ? (
-                "Continue a autenticação do pagamento já iniciado. Esta etapa não cria outra assinatura."
-              ) : (
-                <>
-                  Preencha os campos seguros abaixo para{" "}
-                  {courtesy ? "preparar a cobrança futura" : "confirmar sua assinatura"}.
-                </>
-              )}
-            </p>
+          <div className="min-w-0">
             {config.pending_operation && config.pending_operation.kind !== "checkout" ? (
               <InlineAlert title="Uma alteração está em andamento">
                 Confira a alteração do cartão em Minha assinatura antes de continuar.
               </InlineAlert>
             ) : (
-              <StripePaymentForm config={config} kind="checkout" onComplete={complete} />
+              <StripePaymentForm
+                config={config}
+                kind="checkout"
+                onComplete={complete}
+                cardHeader={
+                  <>
+                    <h2 className="text-xl font-bold">
+                      {resumingAction ? "Autenticação do cartão" : "Dados do cartão"}
+                    </h2>
+                    <p className="text-sm leading-6 text-muted">
+                      {resumingAction ? (
+                        "Continue a autenticação do pagamento já iniciado. Esta etapa não cria outra assinatura."
+                      ) : (
+                        <>
+                          Preencha os campos seguros abaixo para{" "}
+                          {courtesy ? "preparar a cobrança futura" : "confirmar sua assinatura"}.
+                        </>
+                      )}
+                    </p>
+                  </>
+                }
+              />
             )}
           </div>
         </div>

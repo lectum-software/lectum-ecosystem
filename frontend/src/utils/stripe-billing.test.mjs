@@ -30,6 +30,43 @@ import {
 } from "./stripe-billing.ts";
 import { hasSubscriptionBenefits } from "./subscription-period.ts";
 
+test("referral disclosure starts collapsed above the separate card surface", () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  const checkout = readFileSync(
+    new URL("../app/app/professional/billing/checkout/stripe-logic.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(form, /\[referralExpanded, setReferralExpanded\] = useState\(false\)/);
+  assert.match(form, /<details[\s\S]*?open=\{referralExpanded\}[\s\S]*?<summary/);
+  assert.match(form, /<ChevronDown[\s\S]*?group-open:rotate-180/);
+  assert.ok(form.indexOf("</details>") < form.indexOf("{cardHeader}"));
+  assert.ok(form.indexOf("{cardHeader}") < form.indexOf("<PaymentElement"));
+  assert.match(checkout, /<StripePaymentForm[\s\S]*?cardHeader=\{/);
+  assert.equal((form.match(/name="code"/g) ?? []).length, 1);
+});
+
+test("collapsed referral preserves consent and exposes validation errors", () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    form,
+    /if \(!\(await referralForm.hook.trigger\(\)\)\) \{\s*setReferralExpanded\(true\)/,
+  );
+  assert.match(
+    form,
+    /if \(referralCode && !config.referral\?\.identity_ready\) \{\s*setReferralExpanded\(true\)/,
+  );
+  assert.doesNotMatch(form, /referralExpanded\s*\?\s*\(/);
+  assert.doesNotMatch(form, /onToggle=[\s\S]*?reset\(/);
+  assert.match(form, /name="accepted"/);
+  assert.match(form, /canConfirm && !actionOnly && showReferral/);
+});
+
 const quote = {
   revision: "offer-revision",
   amount_cents: 2990,

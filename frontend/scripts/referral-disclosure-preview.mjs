@@ -1,0 +1,142 @@
+// Isolated UI harness: real payment form and CSS, no Stripe requests or charges.
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import tailwind from "@tailwindcss/postcss";
+import ts from "typescript";
+
+const require = createRequire(import.meta.url);
+const domRequire = createRequire(require.resolve("react-dom/client"));
+const production = (name, file, resolver = require) =>
+  readFileSync(path.join(path.dirname(resolver.resolve(name)), "cjs", file), "utf8");
+const modules = {
+  react: production("react", "react.production.js"),
+  "react/jsx-runtime": production("react", "react-jsx-runtime.production.js"),
+  "react-dom/client": production("react-dom", "react-dom-client.production.js"),
+  "react-dom": production("react-dom", "react-dom.production.js"),
+  scheduler: production("scheduler", "scheduler.production.js", domRequire),
+  "lucide-react": readFileSync(require.resolve("lucide-react"), "utf8"),
+  "next/link":
+    "module.exports = ({children,...props}) => require('react').createElement('a',props,children);",
+  "@stripe/stripe-js/pure": "exports.loadStripe = () => Promise.resolve({});",
+  "@stripe/react-stripe-js": `
+    const R = require('react');
+    exports.Elements = ({children}) => children;
+    exports.useStripe = () => ({});
+    exports.useElements = () => ({submit: async () => ({})});
+    exports.PaymentElement = ({onReady}) => {
+      R.useEffect(() => {window.cardMounts = (window.cardMounts || 0) + 1; onReady();}, []);
+      return R.createElement('div', {'data-card-fixture':true},
+        R.createElement('label', null, 'Numero do cartao', R.createElement('input', {className:'border rounded-xl h-12 w-full px-3',placeholder:'Campos Stripe simulados neste teste'})));
+    };`,
+  "./use-referral-consent": `
+    const R = require('react');
+    exports.useReferralConsent = () => {
+      const [values,setValues] = R.useState({code:'',accepted:false});
+      const [error,setError] = R.useState('');
+      const control = {values,error,set: (key,value) => setValues(v => ({...v,[key]:value}))};
+      return {hook:{control,watch:key=>values[key],trigger:async()=>{
+        const valid=!values.code || values.accepted;
+        setError(valid?'':'Aceite as regras para continuar.'); return valid;
+      },setError:(_,e)=>setError(e.message)}};
+    };`,
+  "@/components/controllers": `
+    const R = require('react');
+    exports.InputController = ({control,name,label,disabled}) => R.createElement('label', null, label,
+      R.createElement('input',{className:'border rounded-xl h-12 w-full px-3',name,disabled,value:control.values[name],onChange:e=>control.set(name,e.target.value)}));
+    exports.CheckboxController = ({control,name,checkboxLabel,disabled}) => R.createElement('label', null,
+      R.createElement('input',{type:'checkbox',name,disabled,checked:control.values[name],onChange:e=>control.set(name,e.target.checked)}),checkboxLabel,
+      control.error && R.createElement('p',{role:'alert'},control.error));`,
+  "./use-stripe-operation":
+    "exports.useStripeOperation = () => ({busy:false,begin:async value=>{window.submitted=value; return null;}});",
+  "@/utils/stripe-billing": `exports.isStripePublishableKey = () => true;
+    exports.isStripeBillingQuoteValid = () => true;
+    exports.canRetryStripeBillingOperation = () => false;`,
+  "@/components/ui/inline-alert":
+    "exports.InlineAlert = ({children}) => require('react').createElement('p',null,children);",
+  "@/components/ui/loading-state": "exports.LoadingState = () => null;",
+  "@/registry/new-york-v4/ui/button":
+    "exports.Button = ({children,...props}) => require('react').createElement('button',props,children);",
+};
+modules.form = ts.transpileModule(
+  readFileSync("src/app/app/professional/billing/components/stripe-payment-form.tsx", "utf8"),
+  {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  },
+).outputText;
+const factories = Object.entries(modules)
+  .map(([name, code]) => `${JSON.stringify(name)}:function(require,module,exports){\n${code}\n}`)
+  .join(",");
+const script = `const factories={${factories}},cache={};
+  function require(name){if(cache[name])return cache[name].exports;const m=cache[name]={exports:{}};factories[name](require,m,m.exports);return m.exports;}
+  const R=require('react');
+  const config={publishable_key:'fixture',quote:{intent:'subscribe'},referral:{enabled:true,identity_ready:true,terms_version:'fixture'}};
+  require('react-dom/client').createRoot(document.getElementById('root')).render(R.createElement(require('form').StripePaymentForm,{config,kind:'checkout',onComplete:async()=>true,cardHeader:R.createElement('h2',{className:'text-xl font-semibold'},'Dados do cartao')}));`;
+const postcss = createRequire(import.meta.resolve("@tailwindcss/postcss"))("postcss");
+const css = (
+  await postcss([tailwind({ base: process.cwd() })]).process(
+    readFileSync("src/app/globals.css", "utf8"),
+    { from: path.resolve("src/app/globals.css") },
+  )
+).css;
+const document = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style><style>body{margin:0;padding:16px;font-family:Arial,sans-serif}main{max-width:600px;margin:auto}button[type=submit]{background:#2589cf;color:white;border-radius:12px}</style><main id="root"></main><script>${script}</script></html>`;
+const out = path.resolve("../.tmp/referral-disclosure-preview");
+mkdirSync(out, { recursive: true });
+writeFileSync(path.join(out, "index.html"), document);
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
+const browser = await chromium.launch({ channel: "chrome", headless: true });
+try {
+  for (const width of [390, 1280]) {
+    const page = await browser.newPage({ viewport: { width, height: 1000 } });
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    await page.route("https://checkout.test/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: document }),
+    );
+    await page.goto("https://checkout.test");
+    const details = page.locator("details");
+    const summary = page.locator("summary");
+    const code = page.locator('input[name="code"]');
+    await page.locator("[data-card-fixture]").waitFor();
+    assert.equal(await details.evaluate((el) => el.open), false);
+    assert.equal(await code.isVisible(), false);
+    assert.ok((await details.boundingBox()).y < (await page.locator("h2").boundingBox()).y);
+    await page.screenshot({ path: path.join(out, `${width}-collapsed.png`) });
+    await summary.locator("svg").click();
+    await code.fill("LECTUM123");
+    await page.locator('input[name="accepted"]').check();
+    await summary.click();
+    await summary.focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await code.inputValue(), "LECTUM123");
+    assert.equal(await page.locator('input[name="accepted"]').isChecked(), true);
+    await page.screenshot({ path: path.join(out, `${width}-expanded.png`) });
+    await page.locator('input[name="accepted"]').uncheck();
+    await summary.click();
+    await page.getByRole("button", { name: "Confirmar assinatura" }).click();
+    await page.getByRole("alert").waitFor();
+    assert.equal(await details.evaluate((el) => el.open), true);
+    await code.fill("");
+    await summary.click();
+    await page.getByRole("button", { name: "Confirmar assinatura" }).click();
+    await page.waitForFunction(() => window.submitted === null);
+    assert.equal(await page.evaluate(() => window.cardMounts), 1);
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+      false,
+    );
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log(
+      `PASS ${width}px: collapsed, arrow, keyboard, persistence, errors, no-code submit, stable card mount, no overflow`,
+    );
+  }
+} finally {
+  await browser.close();
+}
