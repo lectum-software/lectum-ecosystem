@@ -14,6 +14,10 @@ test("cancelled referral credits: consecutive, late, concurrent, scoped and no r
   const { default: db } = await import("@/infra/database/prisma");
   const { applyCancelledReferralCredit } = await import("./cancelled-coverage");
   const { readReferralEntitlement } = await import("./entitlement");
+  const { restoreFreePlanAfterProfessionalCancellation } = await import("../free-subscription");
+  const { CurrentRepository } = await import(
+    "@/modules/api/private/psychologist/billing/current/repositories/CurrentRepository"
+  );
   const { ReferralConflictError } = await import("./repository");
   const run = randomUUID();
   const scope = { gateway: "stripe", mode: "test", account_id: `acct_${run}` };
@@ -25,6 +29,7 @@ test("cancelled referral credits: consecutive, late, concurrent, scoped and no r
   const at = (days: number) => new Date(now + days * day);
   const hash = (value: string) => createHash("sha256").update(value).digest("hex");
   let planId: string | undefined;
+  let createdFreePlanId: string | undefined;
   const flag = process.env.BILLING_REFERRALS_ENABLED;
   try {
     process.env.BILLING_REFERRALS_ENABLED = "false";
@@ -196,6 +201,24 @@ test("cancelled referral credits: consecutive, late, concurrent, scoped and no r
     const second = await apply();
     assert.deepEqual(second?.period_start, at(-32));
     assert.deepEqual(second?.period_end, at(-2));
+    const freePlan = await db.subscription_plan.findFirst({
+      where: { slug: "gratuito", active: true, deleted: false },
+    });
+    if (!freePlan) {
+      const created = await db.subscription_plan.create({
+        data: { slug: "gratuito", name: "Gratuito", price_cents: 0 },
+      });
+      createdFreePlanId = created.id;
+    }
+    const restoredFree = await restoreFreePlanAfterProfessionalCancellation({
+      psychologistId: profiles[0],
+      cancelledSubscriptionId: contracts[0],
+      tx: db,
+    });
+    assert.ok(restoredFree?.id);
+    contracts.push(restoredFree.id);
+    assert.equal(restoredFree.plan?.slug, "gratuito");
+    assert.equal(restoredFree.status, "ativa");
     const results = await Promise.all([apply(), apply(), apply()]);
     assert.equal(results.filter(Boolean).length, 1);
     const late = results.find(Boolean)!;
@@ -210,6 +233,8 @@ test("cancelled referral credits: consecutive, late, concurrent, scoped and no r
     assert.equal(local.status, "cancelada");
     assert.equal(local.collection_policy, "manual_credit_cancel_requested_v1");
     assert.deepEqual(local.current_period_end, at(29));
+    const current = await new CurrentRepository().show(users[0]);
+    assert.equal(current?.id, local.id, "late referral coverage takes precedence over free plan");
     const entitlement = await readReferralEntitlement(
       db,
       local,
@@ -236,6 +261,7 @@ test("cancelled referral credits: consecutive, late, concurrent, scoped and no r
     await db.billing_customer.deleteMany({ where: scope });
     await db.billing_price_version.deleteMany({ where: scope });
     if (planId) await db.subscription_plan.delete({ where: { id: planId } });
+    if (createdFreePlanId) await db.subscription_plan.delete({ where: { id: createdFreePlanId } });
     await db.psychologist_profile.deleteMany({ where: { id: { in: profiles } } });
     await db.user.deleteMany({ where: { id: { in: users } } });
     await db.$disconnect();

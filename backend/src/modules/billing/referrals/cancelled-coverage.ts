@@ -1,5 +1,6 @@
 import prisma from "@/infra/database/prisma";
 import { withSerializableTransaction } from "@/utils/prisma-transaction";
+import { FREE_PLAN_SLUG } from "../free-subscription";
 import { getStripeGateway } from "../payment-gateway";
 import type { StripeCanonicalSubscription } from "../payment-gateway/stripe-types";
 import { storedFinancialReceiptHash } from "../stripe/financial-ledger/policy";
@@ -76,12 +77,13 @@ export const applyCancelledReferralCredit = async (input: {
       local.contracted_interval_count !== 1
     )
       throw new ReferralConflictError();
-    // Refuse ambiguous returns/contracts and in-flight money operations, including other contracts.
+    // A restored free plan is not conflicting professional coverage.
     const other = await tx.professional_subscription.findFirst({
       where: {
         psychologist_id: local.psychologist_id,
         id: { not: local.id },
         deleted: false,
+        plan: { slug: { not: FREE_PLAN_SLUG } },
         OR: [{ status: { notIn: ["cancelada", "inativa"] } }, { current_period_end: { gt: now } }],
       },
     });

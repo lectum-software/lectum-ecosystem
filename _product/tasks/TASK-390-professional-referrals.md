@@ -4,6 +4,15 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+- Revisao independente do PR #231 encontrou bloqueio de credito tardio quando
+  o plano gratuito ja havia sido restaurado. Correcao local exclui somente o
+  slug gratuito da busca por outro contrato conflitante, preservando os bloqueios
+  de contrato profissional e operacao financeira pendente. Regressao reproduzida
+  antes da correcao; quatro integracoes PostgreSQL passaram depois, sem skips.
+  Teste usa restauracao gratuita real, aplicacoes concorrentes e leitura de
+  assinatura atual para confirmar precedencia da cobertura profissional.
+  Sem migration nova, push ou deploy nesta correcao.
+
 As secoes abaixo sao historico incremental; pendencias antigas substituidas por
 evidencias posteriores nao devem ser interpretadas como o estado atual.
 

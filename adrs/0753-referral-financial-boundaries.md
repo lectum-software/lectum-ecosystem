@@ -295,3 +295,15 @@ nao e seguro. Preservar dados/chave e preferir correcao progressiva.
 
 Chave produtiva configurada pelo usuario; segredo e runtime nao inspecionados.
 Roteiro de migrations, flags, smoke e rollback registrado na TASK-390.
+
+## Credito tardio com plano gratuito restaurado (2026-12-15)
+
+A assinatura gratuita restaurada apos cancelamento nao representa cobertura
+profissional conflitante. A alocacao de credito no contrato cancelado exclui o
+slug gratuito nessa verificacao, mas conserva o bloqueio por outros contratos
+profissionais ou operacoes financeiras pendentes. Nao reativa o contrato remoto,
+nao cria cobranca e nao remove o plano gratuito. A leitura existente prioriza
+a cobertura profissional enquanto o beneficio estiver vigente.
+
+Regressao em PostgreSQL isolado falhou antes e passou depois da correcao,
+incluindo restauracao pelo fluxo existente, concorrencia e leitura da assinatura.
