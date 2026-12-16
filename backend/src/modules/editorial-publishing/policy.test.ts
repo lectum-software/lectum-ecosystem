@@ -67,3 +67,14 @@ test("editorial identity is fixed per post while ordinary and anonymous identity
     author,
   );
 });
+
+test("anonymous names accept accents, case and spaces; named posts still require a photo", async () => {
+  const { isAnonymousName, snapshotSchema } = await import("./policy");
+  for (const name of ["Anonimo", "Anônimo", " ANÔNIMO ", "anonimo", "Ano\u0302nimo"]) {
+    assert.equal(isAnonymousName(name), true);
+    assert.ok(snapshotSchema.safeParse({ ...snapshot, public_name: name, avatar_url: "" }).success);
+  }
+  for (const name of ["Ana Clara", "Anonimo Silva", "Anônima", ""])
+    assert.equal(isAnonymousName(name), false);
+  assert.equal(snapshotSchema.safeParse({ ...snapshot, avatar_url: "" }).success, false);
+});

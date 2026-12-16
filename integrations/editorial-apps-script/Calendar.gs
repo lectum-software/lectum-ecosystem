@@ -4,7 +4,7 @@ function eventDescription_(row) {
     'Nome público: ' + row.cells[1] + '\nTítulo: ' + row.cells[3] + '\nDescrição: ' + row.cells[4] +
     '\nComunidade: ' + row.cells[5] + '\nFoto: ' + row.cells[2] +
     '\nPlanilha: https://docs.google.com/spreadsheets/d/' + LECTUM.sheet + '/edit\n' +
-    'B:J=' + JSON.stringify(row.cells) + '\nRevisão=' + row.source_revision + '\nAprovação=' + row.approved_at;
+    'B:J=' + JSON.stringify(row.cells) + '\nRevisão=' + row.source_revision + '\nValidação=' + row.approved_at;
 }
 function eventProjection_(event) {
   return JSON.stringify([event.summary, event.description, event.start && event.start.dateTime,
@@ -66,7 +66,7 @@ function calendarSync_(table) {
       if (!event || event.summary.startsWith('Lectum | Revisão pendente |')) return;
       const title = event.summary.replace(/^Lectum \| [^|]+ \| /,'');
       const patch = {summary: 'Lectum | Revisão pendente | ' + title,
-        description: event.description + '\nProgramação não confirmada. Exige Pendente e nova aprovação humana.'};
+        description: event.description + '\nProgramação não confirmada. Confira os dados e o horário na planilha.'};
       Calendar.Events.patch(patch, LECTUM.owner, event.id, {sendUpdates:'none'});
       const read = Calendar.Events.get(LECTUM.owner,event.id);
       if (read.summary !== patch.summary || read.description !== patch.description) throw new Error('Calendário não confirmado.');

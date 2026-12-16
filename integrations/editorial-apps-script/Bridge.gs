@@ -30,7 +30,7 @@ function doGet() { return output_({error:'authenticated_post_required'}); }
 function dispatch_(input) {
   const table = table_();
   if (input.op === 'list') {
-    return { ids: Array.from(new Set(table.rows.filter(r => r.cells[9] === 'Aprovado' &&
+    return { ids: Array.from(new Set(table.rows.filter(r =>
       /^[a-zA-Z0-9_-]{1,120}$/.test(r.cells[0])).map(r => r.cells[0]))) };
   }
   if (input.op === 'inspect' && /^[a-zA-Z0-9_-]{1,120}$/.test(input.source_id))
@@ -41,9 +41,10 @@ function dispatch_(input) {
       const found = table.rows.filter(r => r.cells[0] === item.source_id);
       const state = state_(item.source_id);
       if (found.length !== 1 || !state || state.source_revision !== item.source_revision) return;
-      const labels = {scheduled:'Agendado no servidor', published:'Publicado', cancelled:'Cancelado: nova aprovação necessária', blocked:'Bloqueado: revisar horário e aprovação'};
+      const labels = {scheduled:'Agendado no servidor', published:'Publicado', cancelled:'Cancelado: aguardando dados válidos', blocked:'Bloqueado: revisar dados e horário'};
       if (!labels[item.status]) throw new Error('Resultado inválido.');
       if (item.status === 'published' && !/^https:\/\/(www\.)?lectum\.com\.br\/comunidades\/[a-z0-9-]+\/publicacao\/[a-zA-Z0-9_-]+$/.test(item.published_url || '')) throw new Error('Link inválido.');
+      if (item.status === 'published') saveState_(item.source_id,Object.assign({},state,{published:true}));
       const values = [labels[item.status], item.status === 'published' ? item.published_url : ''];
       const range = table.sheet.getRange(found[0].row,12,1,2);
       if (JSON.stringify(range.getDisplayValues()[0]) !== JSON.stringify(values)) range.setValues([values]);

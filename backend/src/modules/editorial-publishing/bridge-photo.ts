@@ -6,7 +6,7 @@ import { isR2Configured, PUBLIC_BUCKET, S3 } from "@/config/multer/s3";
 import { publicFileUrl } from "@/utils/public-origin";
 import type { BridgeRow } from "./bridge-client";
 import { EditorialError } from "./policy";
-export const validateBridgePhoto = async (photo: BridgeRow["photo"]) => {
+export const validateBridgePhoto = async (photo: NonNullable<BridgeRow["photo"]>) => {
   const raw = photo.base64;
   if (!raw || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) throw new EditorialError("editorial_invalid");
   const buffer = Buffer.from(raw, "base64");
@@ -22,7 +22,7 @@ export const validateBridgePhoto = async (photo: BridgeRow["photo"]) => {
     throw new EditorialError("editorial_invalid");
   return buffer;
 };
-export const saveBridgePhoto = async (photo: BridgeRow["photo"]) => {
+export const saveBridgePhoto = async (photo: NonNullable<BridgeRow["photo"]>) => {
   if (!isR2Configured()) throw new EditorialError("editorial_unavailable");
   const buffer = await validateBridgePhoto(photo);
   const extension = photo.mime === "image/jpeg" ? "jpg" : photo.mime.split("/")[1];

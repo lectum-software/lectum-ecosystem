@@ -66,12 +66,23 @@ function schedule_(date, time) {
   if (Utilities.formatDate(result, LECTUM.zone, 'yyyy-MM-dd HH:mm') !== text) throw validationError_('Data inválida.');
   return result.toISOString();
 }
-function snapshot_(entry, bytes) {
+function anonymousName_(name) {
+  return String(name).trim().normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase() === 'anonimo';
+}
+function publicationCells_(entry) {
   const cells = entry.cells.slice(0,9);
-  if (entry.formulas.slice(0,10).some(Boolean) || cells.some(v => !v.trim()) ||
+  if (anonymousName_(cells[1])) { cells[1] = 'Anônimo'; cells[2] = ''; }
+  return cells;
+}
+function snapshot_(entry, bytes) {
+  const cells = publicationCells_(entry);
+  const anonymous = anonymousName_(cells[1]);
+  if (entry.formulas.slice(0,9).some((v,i) => v && !(anonymous && i === 2)) || cells.some((v,i) => !v.trim() && !(anonymous && i === 2)) ||
     !/^[a-zA-Z0-9_-]{1,120}$/.test(cells[0]) || cells[1].length < 2 || cells[1].length > 120 ||
     cells[3].length < 5 || cells[3].length > 200 || cells[4].length < 10 || cells[4].length > 10000 ||
     cells[8] !== LECTUM.zone) throw validationError_('Linha incompleta ou inválida.');
+  if (anonymous) return { cells, source_id:cells[0], source_revision:digest_(JSON.stringify([cells,'anonymous'])),
+    scheduled_at:schedule_(cells[6],cells[7]), photo:null };
   const fileId = fileId_(cells[2]);
   const file = Drive.Files.get(fileId, { fields: 'id,mimeType,trashed,size,version,md5Checksum,parents,modifiedTime' });
   if (file.trashed || !(file.parents || []).includes(LECTUM.folder) ||

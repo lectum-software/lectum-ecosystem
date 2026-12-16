@@ -29,50 +29,35 @@ const manifest = JSON.parse(readFileSync(new URL('appsscript.json',root),'utf8')
 assert(!manifest.oauthScopes.some(s => s.includes('external_request') || s.endsWith('/drive') || s.endsWith('/calendar')));
 console.log('Apps Script syntax, cross-runtime HMAC, digest and Drive URL restrictions passed. Google lifecycle E2E still required.');
 
-const entry = {
-  cells:['post-1','Nome autorizado','https://drive.google.com/file/d/photo/view','Título revisado',
-    'Descrição revisada pela pessoa responsável','TDAH','20/12/2026','10:00','America/Sao_Paulo','Aprovado','',''],
-  formulas:Array(12).fill('')
-};
-context.entry = entry;
-context.actor = 'owner@example.test';
-context.approvedAt = '2026-12-13T19:00:00.000Z';
-const request = vm.runInContext('approvalRequest_(entry,actor,approvedAt)',context);
-assert.equal(request.status,'processing');
-assert.equal(request.approved_at,context.approvedAt);
-assert.equal(request.source_revision,null);
-context.request = request;
-assert.equal(vm.runInContext('approvalProblem_(request,entry)',context),null);
-context.actor = 'preparer@example.test';
-assert.throws(() => vm.runInContext('approvalRequest_(entry,actor,approvedAt)',context));
-context.actor = '';
-assert.throws(() => vm.runInContext('approvalRequest_(entry,actor,approvedAt)',context));
-assert.equal(vm.runInContext('approvalProblem_(null,entry)',context),'unauthorized');
-const check = (state,row,snapshot) => {
-  context.stateToCheck=state; context.rowToCheck=row; context.snapshotToCheck=snapshot;
-  return vm.runInContext('approvalProblem_(stateToCheck,rowToCheck,snapshotToCheck)',context);
-};
-const snap = {source_revision:'revision-at-approval',photo_modified_at:'2026-12-12T19:00:00.000Z',
-  scheduled_at:'2026-12-20T13:00:00.000Z'};
-assert.equal(check(request,entry,snap),null);
-const retry = {...request,source_revision:snap.source_revision,last_attempt_at:'2026-12-13T19:05:00.000Z'};
-assert.equal(check(retry,entry,snap),null);
-assert.equal(retry.approved_at,request.approved_at);
-assert.equal(check(retry,entry,{...snap,source_revision:'other-photo-version'}),'changed');
-assert.equal(check(request,entry,{...snap,photo_modified_at:'2026-12-13T19:01:00.000Z'}),'changed');
-assert.equal(check(request,entry,{...snap,photo_modified_at:undefined}),'photo_unverified');
-assert.equal(check(request,entry,{...snap,scheduled_at:context.approvedAt}),'invalid_schedule');
-for (const column of [0,1,2,3,4,5,6,7,8]) {
-  const changed = structuredClone(entry); changed.cells[column] += ' changed';
-  assert.equal(check(request,changed,snap),'changed');
+const entry = {cells:['post-1','João Pedro','https://drive.google.com/file/d/photo/view','Título válido',
+  'Descrição completa da publicação','TDAH','20/12/2026','10:00','America/Sao_Paulo',''],formulas:Array(12).fill('')};
+context.entry=entry;
+for (const name of ['Anonimo','Anônimo',' ANÔNIMO ','anonimo','Ano\u0302nimo']) {
+  context.name=name;
+  assert.equal(vm.runInContext('anonymousName_(name)',context),true);
+  context.entry={...entry,cells:[...entry.cells]};context.entry.cells[1]=name;
+  const cells=vm.runInContext('publicationCells_(entry)',context);
+  assert.equal(cells[1],'Anônimo'); assert.equal(cells[2],'');
 }
-const formula = structuredClone(entry); formula.formulas[3]='="Título revisado"';
-assert.equal(check(request,formula,snap),'changed');
-const withdrawn = structuredClone(entry); withdrawn.cells[9]='Pendente';
-assert.equal(check(request,withdrawn,snap),'withdrawn');
-const returnFields = structuredClone(entry); returnFields.cells[10]='Processando'; returnFields.cells[11]='https://example.test';
-assert.equal(check(request,returnFields,snap),null);
-for (const status of ['pending','invalid','revoked','ready']) {
-  assert.equal(check({...request,status},entry,snap),'unauthorized');
+context.entry=entry;
+for (const approval of ['', 'Pendente', 'Aprovado', 'Reprovado']) {
+  entry.cells[9]=approval;
+  assert.equal(JSON.stringify(vm.runInContext('publicationCells_(entry)',context)),JSON.stringify(entry.cells.slice(0,9)));
 }
-console.log('Approval policy passed: one human action, retry without a new approval, changed content/photo, withdrawal and API-only values rejected.');
+context.snap={source_revision:'new',scheduled_at:'2026-12-20T13:00:00.000Z'};
+context.now='2026-12-16T19:00:00.000Z';
+const next=vm.runInContext('eligibilityState_(null,snap,now)',context);
+assert.equal(next.status,'processing');assert.equal(next.approved_at,context.now);
+context.previous={...next,status:'approved'};
+assert.equal(vm.runInContext('eligibilityState_(previous,snap,now)',context),context.previous);
+context.snap={...context.snap,source_revision:'changed'};
+assert.equal(vm.runInContext('eligibilityState_(previous,snap,now)',context).source_revision,'changed');
+context.snap.scheduled_at=context.now;
+assert.throws(()=>vm.runInContext('eligibilityState_(previous,snap,now)',context));
+console.log('Automatic eligibility: column K ignored, stable revisions preserved, changes reprocessed, past dates blocked, anonymous photo omitted.');
+
+// Validate cross-file helper references used by the installed trigger and web app.
+const bundle=['Core.gs','Approval.gs','Bridge.gs','Calendar.gs'].map(name=>readFileSync(new URL(name,root),'utf8')).join('\n');
+const defined=new Set([...bundle.matchAll(/function\s+(\w+)\s*\(/g)].map(match=>match[1]));
+for (const match of bundle.matchAll(/(?<![.\w])([A-Za-z]\w*_)\s*\(/g)) assert(defined.has(match[1]), 'Missing Apps Script helper: '+match[1]);
+for (const name of ['instalarIntegracao','registrarEdicaoLectum','sincronizarLectum','doPost']) assert(defined.has(name), 'Missing Apps Script entry point: '+name);

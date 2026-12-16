@@ -5,6 +5,7 @@ import {
   EDITORIAL_SHEET,
   EditorialError,
   type EditorialSnapshot,
+  isAnonymousName,
   MAX_PUBLICATION_DELAY_MS,
   snapshotHash,
 } from "./policy";
@@ -80,7 +81,7 @@ export class EditorialRepository {
           }
           if (
             input.replaces_revision !== existing.revision ||
-            new Date(input.approved_at) <= existing.updated_at
+            (!sourceRevision && new Date(input.approved_at) <= existing.updated_at)
           )
             throw new EditorialError("editorial_conflict");
         }
@@ -262,10 +263,10 @@ export class EditorialRepository {
             community_id: item.community_id,
             title: item.title,
             content: item.content,
-            anonymous: false,
+            anonymous: isAnonymousName(item.public_name),
             status: "publicado",
-            editorial_name: item.public_name,
-            editorial_avatar: item.avatar_url,
+            editorial_name: isAnonymousName(item.public_name) ? null : item.public_name,
+            editorial_avatar: isAnonymousName(item.public_name) ? null : item.avatar_url,
             createdAt: now,
           },
         });
