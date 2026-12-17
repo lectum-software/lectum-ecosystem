@@ -190,14 +190,14 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
             />
           </summary>
           <div className="grid gap-2 px-4 pb-4 md:px-6 md:pb-6">
-            <p className="text-sm leading-6 text-muted">
+            <label htmlFor="referral-code" className="text-sm leading-6 text-muted">
               Insira abaixo o código de indicação que você recebeu.
-            </p>
+            </label>
             <InputController
               field="input"
               control={referralForm.hook.control}
               name="code"
-              label="Código de indicação"
+              id="referral-code"
               max={16}
               autoComplete="off"
               disabled={busy || config.referral?.locked || !config.referral?.enabled}

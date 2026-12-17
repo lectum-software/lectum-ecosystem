@@ -6,6 +6,7 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ### Disponibilidade do codigo e aceite curto (2026-12-16)
 
+- [x] Orientacao para inserir o codigo usada como unico label associado ao campo, sem titulo repetido.
 - [x] Retorno positivo reduzido a "Codigo disponivel."; validacao e regras preservadas.
 - [x] Orientacao acima do campo e retorno verde/vermelho abaixo, anunciado por aria-live.
 - [x] Consulta autenticada e limitada a 20 requisicoes/minuto/IP, somente leitura,

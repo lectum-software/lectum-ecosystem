@@ -43,8 +43,8 @@ const modules = {
     };`,
   "@/components/controllers": `
     const R = require('react');
-    exports.InputController = ({control,name,label,disabled}) => R.createElement('label', null, label,
-      R.createElement('input',{className:'border rounded-xl h-12 w-full px-3',name,disabled,value:control.values[name],onChange:e=>control.set(name,e.target.value)}));
+    exports.InputController = ({control,name,label,disabled,id}) => R.createElement('div', null, label,
+      R.createElement('input',{className:'border rounded-xl h-12 w-full px-3',id,name,disabled,value:control.values[name],onChange:e=>control.set(name,e.target.value)}));
     exports.CheckboxController = ({control,name,checkboxLabel,disabled}) => R.createElement('label', null,
       R.createElement('input',{type:'checkbox',name,disabled,checked:control.values[name],onChange:e=>control.set(name,e.target.checked)}),checkboxLabel,
       control.error && R.createElement('p',{role:'alert'},control.error));`,
