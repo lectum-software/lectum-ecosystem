@@ -6,6 +6,8 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ### Avisos de plano no painel (2026-12-17)
 
+- [x] Removida, a pedido do usuario, a observacao abaixo do preco: "Valor para novas assinaturas. O valor final e confirmado na etapa de pagamento." Valor, periodicidade, oferta e estados de indisponibilidade preservados; teste do componente real atualizado.
+
 - [x] Cortesia e plano gratuito usam os textos aprovados sobre assinatura paga do Plano Profissional, em vermelho (token danger).
 - [x] Elegibilidade continua exclusiva do servidor; nenhum bloqueio, contrato ou cobranca foi alterado.
 - [x] Perfil desconhecido e outras restricoes preservam a mensagem generica; assinatura profissional vigente tem prioridade sobre registro gratuito.
