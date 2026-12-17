@@ -7,6 +7,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { StripeBillingConfig, StripeBillingKind } from "@/api/generator/types/stripe-billing";
+import { ReferralRulesModal } from "@/components/billing/referral-rules-modal";
 import { CheckboxController, InputController } from "@/components/controllers";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -46,6 +47,8 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
   const [ready, setReady] = useState(false);
   const [elementError, setElementError] = useState("");
   const [referralExpanded, setReferralExpanded] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
+  const rulesLinkRef = useRef<HTMLAnchorElement>(null);
   const operation = useStripeOperation({
     kind,
     initialOperation: config.pending_operation?.kind === kind ? config.pending_operation : null,
@@ -61,13 +64,19 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
     operation.operation?.error_code === "billing_payment_method_credit_card_only";
   const busy = submitting || operation.busy;
   const courtesy = kind === "checkout" && config.quote?.intent === "courtesy_renewal";
-  const referralForm = useReferralConsent(config);
+  const requiresAcceptance = kind === "checkout" && !actionOnly;
+  const referralForm = useReferralConsent(config, requiresAcceptance);
   const referralCode = referralForm.hook.watch("code").trim();
   const showReferral =
     kind === "checkout" &&
     !courtesy &&
     Boolean(config.referral?.enabled || config.referral?.selected_code);
   const referralPending = operation.operation?.referral_status === "pending_validation";
+  const acceptanceError = referralForm.hook.formState.errors.accepted;
+  const { setFocus } = referralForm.hook;
+  useEffect(() => {
+    if (!busy && acceptanceError) setFocus("accepted");
+  }, [busy, acceptanceError, setFocus]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -76,8 +85,11 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
     setSubmitting(true);
     setElementError("");
     try {
-      if (showReferral && !config.referral?.locked) {
-        if (!(await referralForm.hook.trigger())) {
+      if (requiresAcceptance && !(await referralForm.hook.trigger("accepted"))) {
+        return;
+      }
+      if (showReferral && !actionOnly && !config.referral?.locked) {
+        if (!(await referralForm.hook.trigger("code"))) {
           setReferralExpanded(true);
           return;
         }
@@ -182,38 +194,6 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
               autoComplete="off"
               disabled={busy || config.referral?.locked || !config.referral?.enabled}
             />
-            {referralCode ? (
-              <>
-                <p className="text-sm leading-6 text-muted">
-                  Sem cobrança inicial. Os 30 dias gratuitos começam após concluir seu cadastro e a
-                  validação profissional. Depois, a assinatura passa a ser mensal no valor
-                  informado.
-                </p>
-                {!config.referral?.identity_ready ? (
-                  <Link
-                    className="text-sm font-medium text-primary underline"
-                    href="/app/profissional/perfil/configurar"
-                  >
-                    Completar CPF e CRP no cadastro
-                  </Link>
-                ) : null}
-                <Link
-                  className="text-sm font-medium text-primary underline"
-                  href="/indicacoes/regras"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Regras do programa
-                </Link>
-                <CheckboxController
-                  field="checkbox"
-                  control={referralForm.hook.control}
-                  name="accepted"
-                  checkboxLabel="Concordo com as regras do programa e com a renovação mensal."
-                  disabled={busy || config.referral?.locked}
-                />
-              </>
-            ) : null}
           </div>
         </details>
       ) : null}
@@ -251,15 +231,57 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
                     )
                   }
                 />
-                <p className="text-sm leading-6 text-muted">
-                  {showReferral && referralCode
-                    ? "A confirmação salva seu cartão para as renovações após o período gratuito. Você pode cancelar em Minha assinatura."
-                    : courtesy
-                      ? "Ao cadastrar, você autoriza a cobrança mensal após o fim da cortesia, na data e no valor informados."
-                      : kind === "checkout"
-                        ? "Ao confirmar, você autoriza a assinatura mensal no valor informado. A renovação pode ser cancelada em Minha assinatura."
-                        : "O cartão será usado nas próximas cobranças da sua assinatura. A troca não confirma o pagamento de uma pendência."}
-                </p>
+                {requiresAcceptance ? (
+                  <>
+                    {showReferral && referralCode && !config.referral?.identity_ready ? (
+                      <Link
+                        className="text-sm font-medium text-primary underline"
+                        href="/app/profissional/perfil/configurar"
+                      >
+                        Completar CPF e CRP no cadastro
+                      </Link>
+                    ) : null}
+                    <CheckboxController
+                      field="checkbox"
+                      control={referralForm.hook.control}
+                      name="accepted"
+                      disabled={busy}
+                      checkboxLabel={
+                        showReferral && referralCode ? (
+                          <>
+                            Concordo com as{" "}
+                            <a
+                              ref={rulesLinkRef}
+                              href="/indicacoes/regras"
+                              className="font-medium text-primary underline"
+                              aria-haspopup="dialog"
+                              onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                setRulesOpen(true);
+                              }}
+                            >
+                              regras do programa
+                            </a>{" "}
+                            e autorizo o cadastro do cartão, sem cobrança inicial. Os 30 dias
+                            gratuitos começam após concluir meu cadastro e a validação profissional.
+                            Depois, autorizo a renovação mensal no valor informado. Posso cancelar
+                            em Minha assinatura.
+                          </>
+                        ) : courtesy ? (
+                          "Autorizo a cobrança mensal após o fim da cortesia, na data e no valor informados. Posso cancelar em Minha assinatura."
+                        ) : (
+                          "Autorizo a assinatura mensal no valor informado e sua renovação automática. Posso cancelar em Minha assinatura."
+                        )
+                      }
+                    />
+                  </>
+                ) : (
+                  <p className="text-sm leading-6 text-muted">
+                    O cartão será usado nas próximas cobranças da sua assinatura. A troca não
+                    confirma o pagamento de uma pendência.
+                  </p>
+                )}
               </>
             )}
             {needsCardUpdate ? (
@@ -336,6 +358,11 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
           ) : null}
         </div>
       </div>
+      <ReferralRulesModal
+        open={rulesOpen}
+        onClose={() => setRulesOpen(false)}
+        returnFocusRef={rulesLinkRef}
+      />
     </form>
   );
 };

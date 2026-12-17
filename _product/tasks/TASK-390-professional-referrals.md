@@ -6,6 +6,13 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ### Ajuste visual solicitado em 2026-12-16 (local, sem publicacao)
 
+Revisao posterior do usuario: aceite unico apos o cartao e regras sem sair do checkout.
+- [x] Remover aceite e links do bloco de codigo; manter apenas o campo.
+- [x] Checkbox final obrigatorio desmarcado, com texto condicional para indicacao.
+- [x] Troca de codigo limpa o aceite; recolher/expandir nao o altera.
+- [x] Regras em Modal, sem navegacao, sem aceitar implicitamente e sem remontar cartao.
+- [x] Testes do schema e UI isolada mobile/desktop; sem cobranca real.
+
 - [x] Codigo de indicacao em bloco separado acima de Dados do cartao.
 - [x] Bloco recolhido inicialmente, expansivel pela seta/cabecalho e teclado.
 - [x] Preservar codigo/aceite ao recolher e abrir ao detectar erro de validacao.

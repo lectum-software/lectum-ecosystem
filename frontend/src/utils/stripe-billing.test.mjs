@@ -55,7 +55,7 @@ test("collapsed referral preserves consent and exposes validation errors", () =>
   );
   assert.match(
     form,
-    /if \(!\(await referralForm.hook.trigger\(\)\)\) \{\s*setReferralExpanded\(true\)/,
+    /if \(!\(await referralForm.hook.trigger\("code"\)\)\) \{\s*setReferralExpanded\(true\)/,
   );
   assert.match(
     form,
@@ -65,6 +65,51 @@ test("collapsed referral preserves consent and exposes validation errors", () =>
   assert.doesNotMatch(form, /onToggle=[\s\S]*?reset\(/);
   assert.match(form, /name="accepted"/);
   assert.match(form, /canConfirm && !actionOnly && showReferral/);
+});
+
+test("one explicit final consent follows the card and rules stay inside the checkout", async () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  const hook = readFileSync(
+    new URL("../app/app/professional/billing/components/use-referral-consent.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal((form.match(/name="accepted"/g) ?? []).length, 1);
+  assert.ok(form.indexOf("<PaymentElement") < form.indexOf('name="accepted"'));
+  assert.doesNotMatch(
+    form.slice(form.indexOf("<details"), form.indexOf("</details>")),
+    /CheckboxController|regras do programa/,
+  );
+  assert.match(form, /requiresAcceptance = kind === "checkout" && !actionOnly/);
+  assert.match(form, /trigger\("accepted"\)/);
+  assert.match(form, /!busy && acceptanceError\) setFocus\("accepted"\)/);
+  assert.match(
+    form,
+    /aria-haspopup="dialog"[\s\S]*?event.preventDefault\(\)[\s\S]*?event.stopPropagation\(\)[\s\S]*?setRulesOpen\(true\)/,
+  );
+  assert.doesNotMatch(form, /target="_blank"/);
+  assert.match(hook, /accepted: false/);
+  assert.match(hook, /previousCode.current === code[\s\S]*?setValue\("accepted", false\)/);
+  const { default: ts } = await import("typescript");
+  const { z } = await import("zod");
+  const { referralCodePattern } = await import("./referral-code.ts");
+  const schemaSource = hook.slice(
+    hook.indexOf("const schema ="),
+    hook.indexOf("export const useReferralConsent"),
+  );
+  const createSchema = new Function(
+    "z",
+    "referralCodePattern",
+    `${ts.transpileModule(schemaSource, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText};return schema;`,
+  )(z, referralCodePattern);
+  for (const code of ["", "TULIOAB23"]) {
+    assert.equal(createSchema(true).safeParse({ code, accepted: false }).success, false);
+    assert.equal(createSchema(true).safeParse({ code, accepted: true }).success, true);
+  }
+  assert.equal(createSchema(false).safeParse({ code: "", accepted: false }).success, true);
+  assert.equal(createSchema(true).safeParse({ code: "!", accepted: true }).success, false);
 });
 
 const quote = {
@@ -349,7 +394,8 @@ test("SDK só salva/autentica, servidor confirma cobrança e verifica benefício
   const form = source("../app/app/professional/billing/components/stripe-payment-form.tsx");
   assert.ok(form.indexOf("await operation.begin(") > form.indexOf("await elements.submit()"));
   assert.ok(
-    form.indexOf("submitLock.current = true") < form.indexOf("await referralForm.hook.trigger()"),
+    form.indexOf("submitLock.current = true") <
+      form.indexOf('await referralForm.hook.trigger("accepted")'),
   );
   assert.ok(
     form.indexOf("await stripe.confirmSetup(") < form.indexOf("await operation.verify(true)"),

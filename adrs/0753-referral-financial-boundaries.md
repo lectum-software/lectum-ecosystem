@@ -298,10 +298,27 @@ Roteiro de migrations, flags, smoke e rollback registrado na TASK-390.
 
 ## Apresentacao recolhivel no checkout (2026-12-16)
 
+### Aceite final unico (2026-12-16)
+
+Por solicitacao do usuario, o bloco recolhivel contem somente o campo de codigo.
+O checkout passa a exigir um unico checkbox apos o PaymentElement, inicialmente
+desmarcado tanto com quanto sem indicacao. O texto abrange a autorizacao mensal
+e, quando ha codigo, as condicoes da indicacao. Alterar o codigo limpa o aceite.
+Troca de cartao e autenticacao de pagamento ja iniciado nao ganham novo aceite.
+Esta e uma validacao de interface; o contrato de consentimento da indicacao
+enviado ao backend permanece o mesmo. Nao se cria registro de aceite de compra
+comum no backend nem se altera a cobranca.
+
+As regras abrem no Modal existente, com Escape, foco e retorno ao link, sem
+navegacao/aba nova nem desmontagem do PaymentElement. O link nao marca o checkbox.
+A pagina publica e a janela usam ReferralRulesContent, sem duplicar o texto.
+Testes de schema real e UI isolada abrangem aceite obrigatorio, modal e preservacao;
+nao representam uma cobranca real nem teste autenticado ponta a ponta.
+
 O codigo e o aceite permanecem no mesmo formulario React Hook Form do pagamento,
 mas em um bloco independente acima dos dados do cartao. O disclosure nativo
 details/summary inicia recolhido e preserva os campos montados ao fechar.
-Erros de validacao abrem o bloco; recolher nao remove codigo nem concede aceite.
+Erros no codigo abrem o bloco; recolher nao remove codigo nem concede aceite.
 O cabecalho do cartao e composto pelo checkout via cardHeader, preservando o
 formulario compartilhado de troca de cartao. Sem alteracao de API, precos,
 cobranca ou flags. Referencia visual: captura enviada pelo usuario em 16/12.

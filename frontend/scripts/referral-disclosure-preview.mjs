@@ -35,9 +35,9 @@ const modules = {
     exports.useReferralConsent = () => {
       const [values,setValues] = R.useState({code:'',accepted:false});
       const [error,setError] = R.useState('');
-      const control = {values,error,set: (key,value) => setValues(v => ({...v,[key]:value}))};
-      return {hook:{control,watch:key=>values[key],trigger:async()=>{
-        const valid=!values.code || values.accepted;
+      const control = {values,error,set: (key,value) => setValues(v => ({...v,[key]:value,...(key==='code'?{accepted:false}:{})}))};
+      return {hook:{control,formState:{errors:{accepted:error||undefined}},watch:key=>values[key],setFocus:key=>document.querySelector('[name="'+key+'"]').focus(),trigger:async key=>{
+        const valid=key==='code' || values.accepted;
         setError(valid?'':'Aceite as regras para continuar.'); return valid;
       },setError:(_,e)=>setError(e.message)}};
     };`,
@@ -58,7 +58,24 @@ const modules = {
   "@/components/ui/loading-state": "exports.LoadingState = () => null;",
   "@/registry/new-york-v4/ui/button":
     "exports.Button = ({children,...props}) => require('react').createElement('button',props,children);",
+  "@/lib/utils": "exports.cn = (...values) => values.filter(Boolean).join(' ');",
+  "@/hooks/use-modal-media-suspension": "exports.useModalMediaSuspension = () => {};",
 };
+for (const [name, file] of Object.entries({
+  "@/components/billing/referral-rules-modal": "components/billing/referral-rules-modal.tsx",
+  "./referral-rules-content": "components/billing/referral-rules-content.tsx",
+  "@/components/ui/modal": "components/ui/modal.tsx",
+  "@/hooks/use-modal-scroll-lock": "hooks/use-modal-scroll-lock.ts",
+})) {
+  modules[name] = ts.transpileModule(readFileSync(`src/${file}`, "utf8"), {
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      jsx: ts.JsxEmit.ReactJSX,
+      esModuleInterop: true,
+    },
+  }).outputText;
+}
 modules.form = ts.transpileModule(
   readFileSync("src/app/app/professional/billing/components/stripe-payment-form.tsx", "utf8"),
   {
@@ -106,6 +123,9 @@ try {
     await page.locator("[data-card-fixture]").waitFor();
     assert.equal(await details.evaluate((el) => el.open), false);
     assert.equal(await code.isVisible(), false);
+    assert.equal(await page.locator('input[name="accepted"]').isChecked(), false);
+    assert.equal(await details.locator('input[type="checkbox"]').count(), 0);
+    assert.equal(await page.locator('input[type="checkbox"]').count(), 1);
     assert.ok((await details.boundingBox()).y < (await page.locator("h2").boundingBox()).y);
     await page.screenshot({ path: path.join(out, `${width}-collapsed.png`) });
     await summary.locator("svg").click();
@@ -118,12 +138,36 @@ try {
     assert.equal(await page.locator('input[name="accepted"]').isChecked(), true);
     await page.screenshot({ path: path.join(out, `${width}-expanded.png`) });
     await page.locator('input[name="accepted"]').uncheck();
+    const rulesLink = page.getByRole("link", { name: "regras do programa", exact: true });
+    await page.locator("[data-card-fixture] input").fill("4242");
+    const beforeUrl = page.url();
+    await rulesLink.click();
+    await page.getByRole("dialog").waitFor();
+    assert.equal(page.url(), beforeUrl);
+    assert.equal(page.context().pages().length, 1);
+    assert.equal(await page.locator('input[name="accepted"]').isChecked(), false);
+    await page.screenshot({ path: path.join(out, `${width}-rules.png`) });
+    await page.keyboard.press("Escape");
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
+    assert.equal(await rulesLink.evaluate((el) => document.activeElement === el), true);
+    assert.equal(await code.inputValue(), "LECTUM123");
+    assert.equal(await page.locator("[data-card-fixture] input").inputValue(), "4242");
+    await rulesLink.click();
+    await page.getByRole("button", { name: "Fechar regras" }).click();
+    await page.getByRole("dialog").waitFor({ state: "hidden" });
     await summary.click();
     await page.getByRole("button", { name: "Confirmar assinatura" }).click();
     await page.getByRole("alert").waitFor();
-    assert.equal(await details.evaluate((el) => el.open), true);
+    assert.equal(await page.evaluate(() => window.submitted), undefined);
+    assert.equal(await details.evaluate((el) => el.open), false);
+    assert.equal(await page.evaluate(() => document.activeElement.name), "accepted");
+    await summary.click();
     await code.fill("");
     await summary.click();
+    assert.equal(await page.locator('input[name="accepted"]').isChecked(), false);
+    await page.getByRole("button", { name: "Confirmar assinatura" }).click();
+    assert.equal(await page.evaluate(() => window.submitted), undefined);
+    await page.locator('input[name="accepted"]').check();
     await page.getByRole("button", { name: "Confirmar assinatura" }).click();
     await page.waitForFunction(() => window.submitted === null);
     assert.equal(await page.evaluate(() => window.cardMounts), 1);
@@ -134,7 +178,7 @@ try {
     assert.deepEqual(errors, []);
     await page.close();
     console.log(
-      `PASS ${width}px: collapsed, arrow, keyboard, persistence, errors, no-code submit, stable card mount, no overflow`,
+      `PASS ${width}px: final consent, modal/escape/focus, no navigation, persistence, validation with/without code, stable card mount, no overflow`,
     );
   }
 } finally {
