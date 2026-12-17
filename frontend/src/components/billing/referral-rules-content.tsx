@@ -25,11 +25,11 @@ const sections = [
   },
   {
     title: "Uso dos meses recebidos",
-    text: "Os meses recebidos são aplicados automaticamente nos próximos ciclos mensais elegíveis de quem indicou, um crédito por ciclo, sem sobreposição. Se a cobrança de um ciclo já tiver sido iniciada, o benefício será aplicado em um ciclo seguinte. Não há limite de indicações qualificadas: cada uma gera um crédito de um mês. Por exemplo, dois créditos liberados cobrem dois ciclos mensais consecutivos, e não o mesmo mês. A duração acompanha o ciclo mensal da assinatura, que pode variar conforme o calendário. Os créditos não ficam guardados para escolher uma data futura. Benefícios já conquistados continuam válidos após o cancelamento e não reativam a renovação paga. Se o acesso já tiver terminado quando o benefício for conquistado, serão concedidos 30 dias a partir da confirmação do pagamento do indicado.",
+    text: "Os meses recebidos são aplicados automaticamente nos próximos ciclos mensais elegíveis de quem indicou, um crédito por ciclo, sem sobreposição. Se a cobrança de um ciclo já tiver sido iniciada, o benefício será aplicado em um ciclo seguinte. Não há limite de indicações qualificadas: cada uma gera um crédito de um mês. Por exemplo, dois créditos liberados cobrem dois ciclos mensais consecutivos, e não o mesmo mês. A duração acompanha o ciclo mensal da assinatura, que pode variar conforme o calendário. Os créditos não ficam guardados para escolher uma data futura.",
   },
   {
     title: "Privacidade e acompanhamento",
-    text: "Quem indicou pode acompanhar o nome e a situação de cada indicação pelo programa, sem acesso ao CPF, CRP, cartão ou outros dados financeiros da pessoa indicada. Meses cobertos pelo programa aparecem como benefício, não como pagamento realizado. Reembolsos excepcionais não retiram automaticamente benefícios já conquistados.",
+    text: "Quem indicou pode acompanhar o nome e a situação de cada indicação pelo programa, sem acesso ao CPF, cartão ou outros dados financeiros da pessoa indicada. Meses cobertos pelo programa aparecem como benefício, não como pagamento realizado. Reembolsos excepcionais não retiram automaticamente benefícios já conquistados.",
   },
 ];
 
