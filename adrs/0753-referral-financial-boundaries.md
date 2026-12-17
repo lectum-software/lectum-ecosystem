@@ -12,6 +12,13 @@ zerada como pagamento confirmado criaria receita ficticia e recompensas em cadei
 
 ## Decisoes
 
+- Revisao editorial de 17/12/2026: regras publicas e modal do checkout usam o
+  mesmo componente. Prazo de qualificacao descrito como 60 dias apos os 30 dias
+  gratis, exigindo pagamento confirmado (nao apenas retorno). Beneficio em
+  assinatura renovavel cobre ciclo mensal, nao promete exatamente 30 dias nem
+  meses de calendario fixos; a cobertura apos cancelamento mantem seus 30 dias.
+  Texto preserva beneficios/vinculos anteriores e nao modifica a implementacao.
+
 - Novos codigos personalizados mantem o prefixo de nome e quatro caracteres de
   sufixo, mas o primeiro caractere do sufixo deve ser numerico (2-9). Os demais
   continuam aleatorios no alfabeto sem caracteres ambiguos. Codigos ja emitidos

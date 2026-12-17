@@ -117,7 +117,7 @@ export function ReferralDashboardLogic() {
                   <br />
                   Ganhe meses grátis.
                 </h2>
-                <p className="text-sm leading-6 text-muted">
+                <p className="text-sm leading-6 text-foreground">
                   Você e seu colega psicólogo ganham 30 dias grátis no Plano Profissional. Cada
                   indicação sua é mais um mês grátis para você!
                 </p>
@@ -219,7 +219,7 @@ export function ReferralDashboardLogic() {
             <section className="mx-5 space-y-4 py-5">
               <div className="space-y-1">
                 <h2 className="text-lg font-semibold">Minhas indicações</h2>
-                <p className="text-sm leading-6 text-muted">
+                <p className="text-sm leading-6 text-foreground">
                   Acompanhe a liberação e o uso dos seus benefícios.
                 </p>
               </div>
@@ -336,10 +336,13 @@ export function ReferralDashboardLogic() {
                   "Como o programa funciona?",
                   "Compartilhe seu código com um colega psicólogo. Ele usa o código ao contratar o Plano Profissional e ganha 30 dias grátis após concluir o cadastro e validar seu registro profissional.\n\nVocê ganha um mês grátis quando o período gratuito dele terminar e o primeiro pagamento for confirmado. Cada indicado que cumprir essas condições é mais um mês grátis para você!",
                 ],
-                ["Posso acumular meses grátis?", "Sim! Os meses grátis se acumulam sem limite."],
+                [
+                  "Posso acumular meses grátis?",
+                  "Sim! Cada indicação qualificada gera um crédito de um mês, sem limite. Os créditos são aplicados automaticamente em ciclos mensais consecutivos, um por ciclo, sem sobreposição.",
+                ],
                 [
                   "Quando ganho meu mês grátis?",
-                  "Após o primeiro pagamento confirmado do colega indicado. Até lá, o benefício fica pendente.",
+                  "Após o colega indicado completar os 30 dias grátis e ter seu primeiro pagamento confirmado, até 60 dias após o fim do período gratuito. Até lá, a indicação fica pendente. Após esse prazo, ela é encerrada.",
                 ],
                 [
                   "Quando começa o período grátis do meu colega?",
@@ -352,7 +355,9 @@ export function ReferralDashboardLogic() {
               ].map(([question, answer]) => (
                 <details key={question} className="border-b border-border py-3">
                   <summary className="cursor-pointer text-sm font-semibold">{question}</summary>
-                  <p className="mt-3 whitespace-pre-line text-sm leading-6 text-muted">{answer}</p>
+                  <p className="mt-3 whitespace-pre-line text-sm leading-6 text-foreground">
+                    {answer}
+                  </p>
                 </details>
               ))}
               <Link

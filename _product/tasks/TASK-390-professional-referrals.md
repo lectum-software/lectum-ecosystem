@@ -4,6 +4,18 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Revisao das regras publicas (2026-12-17)
+
+- [x] Revisados portugues e clareza dos oito topicos para indicador e indicado;
+  pagina publica e modal do checkout compartilham o mesmo conteudo.
+- [x] Descricoes das regras e do painel usam text-foreground, preservando avisos
+  de bloqueio em vermelho e contraste no tema escuro.
+- [x] Texto esclarece assinatura paga/em dia/com renovacao ativa, primeiro pagamento
+  confirmado ate 60 dias apos o trial (90 dias desde o inicio), creditos em ciclos
+  consecutivos sem sobreposicao e preservacao de beneficios apos cancelamento.
+- [x] Cinco testes de checkout/regras e browser 390/1280: oito secoes, cor principal
+  nos paragrafos, sem overflow. Nenhuma regra financeira ou dado foi alterado.
+
 ### Navegacao e formato de novos codigos (2026-12-17)
 
 - Link inicial das regras rola ate o titulo na propria tela, transfere o foco e
