@@ -83,6 +83,36 @@ test("shared placeholders match custom select typography without reducing mobile
         if (width === 390)
           assert.ok(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 16));
       }
+      await page.locator("main").evaluate((el) => {
+        document.activeElement?.blur();
+        el.classList.add("lectum-profile-fields");
+        for (const type of ["tel", "date", "number"]) {
+          const input = document.createElement("input");
+          input.type = type;
+          input.className = "text-sm";
+          el.append(input);
+        }
+        const select = document.createElement("select");
+        select.className = "text-sm";
+        select.innerHTML = "<option>Selecione</option>";
+        el.append(select);
+      });
+      for (const field of await page.locator("input,textarea,select").all()) {
+        assert.equal(
+          await field.evaluate((el) => getComputedStyle(el).fontSize),
+          expected[0],
+          "Profile fields match the smaller selector size at rest",
+        );
+        await field.focus();
+        if (width === 390)
+          assert.ok(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 16));
+        await field.blur();
+      }
+      if (process.env.LECTUM_QA_SCREENSHOTS)
+        await page.screenshot({
+          path: path.join(process.env.LECTUM_QA_SCREENSHOTS, `profile-font-size-${width}.png`),
+          fullPage: true,
+        });
       await page.close();
     }
   } finally {

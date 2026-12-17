@@ -205,7 +205,7 @@ export const ProfileEditLogic = () => {
 
         {!profile.isLoading && !profile.isPending ? (
           <form
-            className="grid gap-4"
+            className="lectum-profile-fields grid gap-4"
             data-testid="form"
             id="patient-profile-form"
             noValidate

@@ -21,3 +21,14 @@
     font-size: max(16px, 1em, var(--lectum-focus-font-size, 0px)) !important;
   }
 }
+
+/* Match profile controls at rest; retain the mobile focus safeguard while editing. */
+.lectum-profile-fields
+:is(
+  input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"]),
+  textarea,
+  select
+):not(:focus) {
+  /* biome-ignore lint/complexity/noImportantStyles: scoped resting typography overrides the mobile field minimum. */
+  font-size: var(--text-sm) !important;
+}

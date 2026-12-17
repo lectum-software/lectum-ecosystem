@@ -165,7 +165,7 @@ export const ProfessionalProfileSetupLogic = () => {
 
         {profile.data ? (
           <Form
-            className="grid gap-4"
+            className="lectum-profile-fields grid gap-4"
             {...form.formProps}
             fields={[]}
             id="free-profile-form"

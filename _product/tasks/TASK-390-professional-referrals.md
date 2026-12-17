@@ -18,6 +18,14 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ### Sugestoes dos campos de cadastro e perfil (2026-12-17)
 
+- [x] Complemento apos a publicacao 0.1.922: perfil profissional e pessoal usam
+  text-sm nos controles nativos em repouso, inclusive valores preenchidos,
+  seletores, telefone, data e campos de formacao. Somente font-size foi alterado;
+  textos, cores, pesos, espacamentos, mascaras e dados permanecem iguais.
+- [x] A protecao mobile de 16px continua durante o foco. Fora do perfil, a regra
+  anterior permanece integralmente. Testes em Chrome 390/1280 verificam tamanho
+  computado e foco; o zoom automatico do Safari real ainda requer teste no iPhone.
+
 - Input compartilhado e TextareaController alinham placeholders ao seletor de
   Cidade/Estado: text-sm, font-semibold e text-subtle. Aplica-se tambem a CEP,
   telefone e documentos que reutilizam Input, sem alterar valores ou mascaras.
