@@ -22,6 +22,28 @@ function historyFilter(
 }
 
 export class ReferralDashboardRepository {
+  async codeOwner(code: string) {
+    const entry = await prisma.professional_referral_code.findUnique({
+      where: { code },
+      select: { owner_id: true },
+    });
+    if (!entry) return null;
+    return prisma.psychologist_profile.findFirst({
+      where: {
+        id: entry.owner_id,
+        deleted: false,
+        user: {
+          active: true,
+          deleted: false,
+          confirmed: true,
+          role: "psicologo",
+          account_status: "active",
+        },
+      },
+      select: { id: true, user_id: true },
+    });
+  }
+
   profile(userId: string) {
     return prisma.psychologist_profile.findFirst({
       where: {

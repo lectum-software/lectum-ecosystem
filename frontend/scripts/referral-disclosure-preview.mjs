@@ -60,12 +60,22 @@ const modules = {
     "exports.Button = ({children,...props}) => require('react').createElement('button',props,children);",
   "@/lib/utils": "exports.cn = (...values) => values.filter(Boolean).join(' ');",
   "@/hooks/use-modal-media-suspension": "exports.useModalMediaSuspension = () => {};",
+  "@/api/req/psychologist-billing/referrals": `
+    exports.checkReferralCode = async (code, signal) => {
+      window.codeChecks = (window.codeChecks || 0) + 1;
+      await new Promise(resolve => setTimeout(resolve, code === 'SLOWAB23' ? 900 : 50));
+      if (code === 'ERRORAB23' && !window.retrySucceeds) throw new Error('fixture offline');
+      return {available: code !== 'NOPEAB23'};
+    };`,
 };
 for (const [name, file] of Object.entries({
   "@/components/billing/referral-rules-modal": "components/billing/referral-rules-modal.tsx",
   "./referral-rules-content": "components/billing/referral-rules-content.tsx",
   "@/components/ui/modal": "components/ui/modal.tsx",
   "@/hooks/use-modal-scroll-lock": "hooks/use-modal-scroll-lock.ts",
+  "./use-referral-availability":
+    "app/app/professional/billing/components/use-referral-availability.ts",
+  "@/utils/referral-code": "utils/referral-code.ts",
 })) {
   modules[name] = ts.transpileModule(readFileSync(`src/${file}`, "utf8"), {
     compilerOptions: {
@@ -129,12 +139,13 @@ try {
     assert.ok((await details.boundingBox()).y < (await page.locator("h2").boundingBox()).y);
     await page.screenshot({ path: path.join(out, `${width}-collapsed.png`) });
     await summary.locator("svg").click();
-    await code.fill("LECTUM123");
+    await code.fill("TULIOAB23");
+    await page.getByText("Código disponível.", { exact: false }).waitFor();
     await page.locator('input[name="accepted"]').check();
     await summary.click();
     await summary.focus();
     await page.keyboard.press("Enter");
-    assert.equal(await code.inputValue(), "LECTUM123");
+    assert.equal(await code.inputValue(), "TULIOAB23");
     assert.equal(await page.locator('input[name="accepted"]').isChecked(), true);
     await page.screenshot({ path: path.join(out, `${width}-expanded.png`) });
     await page.locator('input[name="accepted"]').uncheck();
@@ -150,11 +161,31 @@ try {
     await page.keyboard.press("Escape");
     await page.getByRole("dialog").waitFor({ state: "hidden" });
     assert.equal(await rulesLink.evaluate((el) => document.activeElement === el), true);
-    assert.equal(await code.inputValue(), "LECTUM123");
+    assert.equal(await code.inputValue(), "TULIOAB23");
     assert.equal(await page.locator("[data-card-fixture] input").inputValue(), "4242");
     await rulesLink.click();
     await page.getByRole("button", { name: "Fechar regras" }).click();
     await page.getByRole("dialog").waitFor({ state: "hidden" });
+    await code.fill("NOPEAB23");
+    await page.getByText("Código indisponível.", { exact: false }).waitFor();
+    await page.screenshot({ path: path.join(out, `${width}-unavailable.png`) });
+    await code.fill("ERRORAB23");
+    await page.getByRole("button", { name: "Tentar novamente" }).waitFor();
+    assert.equal(await page.getByText("Código indisponível.", { exact: false }).count(), 0);
+    await page.evaluate(() => {
+      window.retrySucceeds = true;
+    });
+    await page.getByRole("button", { name: "Tentar novamente" }).click();
+    await page.getByText("Código disponível.", { exact: false }).waitFor();
+    const checks = await page.evaluate(() => window.codeChecks);
+    await code.fill("SLOWAB23");
+    await page.waitForFunction((count) => window.codeChecks > count, checks);
+    await code.fill("NOPEAB23");
+    await page.getByText("Código indisponível.", { exact: false }).waitFor();
+    await page.waitForTimeout(1000);
+    assert.equal(await page.getByText("Código disponível.", { exact: false }).count(), 0);
+    await code.fill("BAD");
+    await page.getByText("Código indisponível.", { exact: false }).waitFor();
     await summary.click();
     await page.getByRole("button", { name: "Confirmar assinatura" }).click();
     await page.getByRole("alert").waitFor();

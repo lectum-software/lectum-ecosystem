@@ -20,6 +20,7 @@ import {
   isStripePublishableKey,
   readStripeBillingConfirmation,
 } from "@/utils/stripe-billing";
+import { useReferralAvailability } from "./use-referral-availability";
 import { useReferralConsent } from "./use-referral-consent";
 import { useStripeOperation } from "./use-stripe-operation";
 
@@ -72,6 +73,10 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
     !courtesy &&
     Boolean(config.referral?.enabled || config.referral?.selected_code);
   const referralPending = operation.operation?.referral_status === "pending_validation";
+  const availability = useReferralAvailability(
+    referralCode,
+    canConfirm && !actionOnly && showReferral && Boolean(config.referral?.enabled),
+  );
   const acceptanceError = referralForm.hook.formState.errors.accepted;
   const { setFocus } = referralForm.hook;
   useEffect(() => {
@@ -185,6 +190,9 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
             />
           </summary>
           <div className="grid gap-2 px-4 pb-4 md:px-6 md:pb-6">
+            <p className="text-sm leading-6 text-muted">
+              Insira abaixo o código de indicação que você recebeu.
+            </p>
             <InputController
               field="input"
               control={referralForm.hook.control}
@@ -194,6 +202,36 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
               autoComplete="off"
               disabled={busy || config.referral?.locked || !config.referral?.enabled}
             />
+            <div
+              className="min-h-12 text-sm leading-6"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {availability.status === "available" ? (
+                <p className="text-green-700 dark:text-green-400">
+                  Código disponível. O benefício está sujeito às regras do programa.
+                </p>
+              ) : availability.status === "unavailable" ? (
+                <p className="text-red-700 dark:text-red-400">
+                  Código indisponível. Confira o código informado.
+                </p>
+              ) : availability.status === "checking" ? (
+                <p className="text-muted">Verificando código...</p>
+              ) : availability.status === "error" ? (
+                <p className="text-muted">
+                  Não foi possível verificar o código.{" "}
+                  <button
+                    type="button"
+                    className="font-medium text-primary underline"
+                    onClick={availability.retry}
+                    disabled={busy}
+                  >
+                    Tentar novamente
+                  </button>
+                </p>
+              ) : null}
+            </div>
           </div>
         </details>
       ) : null}
@@ -263,10 +301,8 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
                             >
                               regras do programa
                             </a>{" "}
-                            e autorizo o cadastro do cartão, sem cobrança inicial. Os 30 dias
-                            gratuitos começam após concluir meu cadastro e a validação profissional.
-                            Depois, autorizo a renovação mensal no valor informado. Posso cancelar
-                            em Minha assinatura.
+                            e autorizo o cadastro do cartão, com a primeira cobrança somente após os
+                            30 dias grátis.
                           </>
                         ) : courtesy ? (
                           "Autorizo a cobrança mensal após o fim da cortesia, na data e no valor informados. Posso cancelar em Minha assinatura."

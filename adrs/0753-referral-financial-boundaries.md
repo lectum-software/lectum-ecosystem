@@ -298,6 +298,23 @@ Roteiro de migrations, flags, smoke e rollback registrado na TASK-390.
 
 ## Apresentacao recolhivel no checkout (2026-12-16)
 
+### Consulta de disponibilidade (2026-12-16)
+
+O disclosure inclui orientacao e feedback do codigo abaixo do campo. Endpoint
+autenticado POST /billing/referrals/code/check, limitado por IP, recebe somente
+codigo e devolve available, sem nome, identificadores ou evidencia financeira.
+Consulta codigo normalizado, titular ativo diferente do destinatario e contrato
+Stripe elegivel no modo/conta configurados, reutilizando a politica canonica.
+Nao grava selecao, cadastro, cartao ou pagamento. A verificacao transacional do
+destinatario continua obrigatoria no registro; verde nao e concessao do beneficio.
+
+Debounce de 500 ms e AbortController impedem respostas antigas de validar outro
+codigo. Falha do provider/rede e indisponibilidade do endpoint durante rollout
+produzem estado neutro com retry, nunca verde nem falso negativo. Consulta nao
+e gate novo do pagamento; backend antigo continua compativel durante rollout.
+Aceite com codigo passa ao texto curto solicitado, mantendo link em Modal. Sem
+codigo, autorizacao mensal anterior permanece. Nenhuma alteracao financeira.
+
 ### Aceite final unico (2026-12-16)
 
 Por solicitacao do usuario, o bloco recolhivel contem somente o campo de codigo.

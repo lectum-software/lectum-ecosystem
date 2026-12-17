@@ -24,6 +24,11 @@ export type ReferralDashboard = {
   };
 };
 const route = "/api/private/psychologist/billing/referrals";
+export const checkReferralCode = (code: string, signal: AbortSignal) =>
+  handleReq<{ available: boolean }>({
+    ...callEndpoint({ route: `${route}/code/check`, body: { code }, config: { signal } }),
+    hideError: true,
+  });
 export const getReferralDashboard = (page: number, filter: ReferralFilter = "all") =>
   handleReq<ReferralDashboard>({
     ...callEndpoint({ route, query: { page, filter } }),

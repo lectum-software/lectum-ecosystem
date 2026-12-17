@@ -4,6 +4,30 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Disponibilidade do codigo e aceite curto (2026-12-16)
+
+- [x] Orientacao acima do campo e retorno verde/vermelho abaixo, anunciado por aria-live.
+- [x] Consulta autenticada e limitada a 20 requisicoes/minuto/IP, somente leitura,
+  normalizando o codigo e verificando titular elegivel e contrato Stripe no escopo atual.
+- [x] Verde exige resposta positiva do servidor; erro de rede/provider exibe retry neutro.
+- [x] Debounce de 500 ms, cancelamento e descarte de respostas de codigos anteriores.
+- [x] Aceite com indicacao: primeira cobranca somente apos os 30 dias gratis, link no texto.
+- [x] Compra sem codigo, cobrancas, concessao e validacao final do beneficio preservadas.
+- [x] Browser isolado em 390/1280: positivo, negativo, retry, resposta atrasada e modal.
+
+A disponibilidade se refere ao codigo/indicador; nao concede nem garante elegibilidade
+do destinatario. O registro transacional existente continua validando identidade,
+historico e demais regras. Endpoint aditivo POST /billing/referrals/code/check;
+backend anterior retorna erro neutro na interface, sem bloquear o fluxo existente.
+Nao houve consulta de pagamentos reais, cobranca ou publicacao nesta revisao.
+
+Validacao: check completo frontend, 33 testes Stripe/checkout e builds frontend/backend
+aprovados. Backend: Biome, dependencias runtime, types e suite com 1707 testes,
+1639 aprovados, zero falhas e 68 skips condicionais. Suite executada com DATABASE_URL
+local sem conexao e JWT exclusivo de teste; nenhum segredo produtivo usado.
+Testes novos exercitam servico com dependencias de leitura isoladas e hook real
+no browser com respostas controladas. Nao equivalem a E2E autenticado com Stripe.
+
 ### Ajuste visual solicitado em 2026-12-16 (local, sem publicacao)
 
 Revisao posterior do usuario: aceite unico apos o cartao e regras sem sair do checkout.
