@@ -2,6 +2,16 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+test("referral status collapses when empty and explains the available benefit", () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(form, /className="text-sm leading-6 empty:hidden"\s+role="status"/);
+  assert.match(form, /Código disponível para 30 dias grátis\./);
+  assert.doesNotMatch(form, /min-h-12 text-sm leading-6/);
+});
+
 test("referral disclosure starts collapsed above the separate card surface", () => {
   const form = readFileSync(
     new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),

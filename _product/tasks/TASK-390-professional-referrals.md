@@ -6,6 +6,8 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ### Avisos de plano no painel (2026-12-17)
 
+- [x] Checkout: status vazio de disponibilidade nao reserva mais 48px abaixo do codigo; slot de erro do campo preservado. Sucesso informa "Codigo disponivel para 30 dias gratis." sem mudar consulta ou concessao do beneficio.
+
 - [x] Removida, a pedido do usuario, a observacao abaixo do preco: "Valor para novas assinaturas. O valor final e confirmado na etapa de pagamento." Valor, periodicidade, oferta e estados de indisponibilidade preservados; teste do componente real atualizado.
 
 - [x] Cortesia e plano gratuito usam os textos aprovados sobre assinatura paga do Plano Profissional, em vermelho (token danger).

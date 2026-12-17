@@ -147,8 +147,10 @@ try {
     assert.ok((await details.boundingBox()).y < (await page.locator("h2").boundingBox()).y);
     await page.screenshot({ path: path.join(out, `${width}-collapsed.png`) });
     await summary.locator("svg").click();
+    assert.equal(await details.locator('[role="status"]').isVisible(), false);
+    await page.screenshot({ path: path.join(out, `${width}-empty.png`) });
     await code.fill("TULIOAB23");
-    await page.getByText("Código disponível.", { exact: false }).waitFor();
+    await page.getByText("Código disponível para 30 dias grátis.", { exact: true }).waitFor();
     assert.equal(
       await page.getByRole("button", { name: "Cadastrar cartão", exact: true }).count(),
       1,
@@ -188,14 +190,17 @@ try {
       window.retrySucceeds = true;
     });
     await page.getByRole("button", { name: "Tentar novamente" }).click();
-    await page.getByText("Código disponível.", { exact: false }).waitFor();
+    await page.getByText("Código disponível para 30 dias grátis.", { exact: true }).waitFor();
     const checks = await page.evaluate(() => window.codeChecks);
     await code.fill("SLOWAB23");
     await page.waitForFunction((count) => window.codeChecks > count, checks);
     await code.fill("NOPEAB23");
     await page.getByText("Código indisponível.", { exact: false }).waitFor();
     await page.waitForTimeout(1000);
-    assert.equal(await page.getByText("Código disponível.", { exact: false }).count(), 0);
+    assert.equal(
+      await page.getByText("Código disponível para 30 dias grátis.", { exact: true }).count(),
+      0,
+    );
     await code.fill("BAD");
     await page.getByText("Código indisponível.", { exact: false }).waitFor();
     await summary.click();
