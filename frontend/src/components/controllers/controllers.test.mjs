@@ -14,6 +14,81 @@ const { InputController } = await import("./input/index.tsx");
 const { OtpController } = await import("./otp/index.tsx");
 const { Container } = await import("./container.tsx");
 const { SelectController } = await import("./select/index.tsx");
+const { TextareaController } = await import("./textarea/index.tsx");
+const { Input } = await import("../../registry/new-york-v4/ui/input.tsx");
+
+function PlaceholderTextarea() {
+  const { control } = useForm({ defaultValues: { bio: "" } });
+  return createElement(TextareaController, {
+    control,
+    name: "bio",
+    placeholder: "Sua apresentação",
+  });
+}
+
+test("shared placeholders match custom select typography without reducing mobile input font", async (t) => {
+  const html = renderToStaticMarkup(
+    createElement(
+      "main",
+      null,
+      createElement(Input, { placeholder: "Ex.: Rua das Flores" }),
+      createElement(PlaceholderTextarea),
+      createElement(SelectField, {
+        useCustomSelect: true,
+        searchable: true,
+        searchMode: "dropdown",
+        placeholder: "Selecione o estado",
+        options: [],
+      }),
+    ),
+  );
+  assert.equal((html.match(/placeholder:text-sm/g) ?? []).length, 2);
+  if (!process.env.PLAYWRIGHT_MODULE) return t.skip("Browser harness not configured");
+  const require = createRequire(import.meta.url);
+  const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
+  const tailwind = createRequire(require.resolve("@tailwindcss/postcss"));
+  const { compile } = tailwind("@tailwindcss/node");
+  const { Scanner } = tailwind("@tailwindcss/oxide");
+  const globals = new URL("../../app/globals.css", import.meta.url);
+  const compiler = await compile(readFileSync(globals, "utf8"), {
+    base: path.dirname(fileURLToPath(globals)),
+    onDependency() {},
+  });
+  const css = compiler.build(
+    new Scanner({ sources: [] }).scanFiles([{ content: html, extension: "html" }]),
+  );
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    for (const width of [390, 1280]) {
+      const page = await browser.newPage({
+        viewport: { width, height: 900 },
+        hasTouch: width === 390,
+      });
+      await page.setContent(
+        `<meta name="viewport" content="width=device-width,initial-scale=1"><style>${css}</style>${html}`,
+      );
+      const expected = await page.locator('[role="combobox"] span').evaluate((el) => {
+        const s = getComputedStyle(el);
+        return [s.fontSize, s.fontFamily, s.fontWeight, s.color];
+      });
+      for (const field of await page.locator("input,textarea").all()) {
+        assert.deepEqual(
+          await field.evaluate((el) => {
+            const s = getComputedStyle(el, "::placeholder");
+            return [s.fontSize, s.fontFamily, s.fontWeight, s.color];
+          }),
+          expected,
+        );
+        await field.focus();
+        if (width === 390)
+          assert.ok(await field.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 16));
+      }
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
 
 test("global focus protection is loaded without disabling manual viewport zoom", () => {
   for (const app of ["frontend", "admin"]) {

@@ -4,6 +4,16 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Sugestoes dos campos de cadastro e perfil (2026-12-17)
+
+- Input compartilhado e TextareaController alinham placeholders ao seletor de
+  Cidade/Estado: text-sm, font-semibold e text-subtle. Aplica-se tambem a CEP,
+  telefone e documentos que reutilizam Input, sem alterar valores ou mascaras.
+- Preservada fonte minima de 16px no controle para evitar zoom ao focar no celular.
+- 25 testes de controllers aprovados, incluindo comparacao de estilos computados
+  de placeholders e seletor em 390/1280 e regressao da protecao de foco.
+- Alteracao local, sem publicacao.
+
 ### Avisos de plano no painel (2026-12-17)
 
 - [x] Checkout: status vazio de disponibilidade nao reserva mais 48px abaixo do codigo; slot de erro do campo preservado. Sucesso informa "Codigo disponivel para 30 dias gratis." sem mudar consulta ou concessao do beneficio.
