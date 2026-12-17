@@ -9,7 +9,7 @@ const sections = [
   },
   {
     title: "Cadastro, cartão e validação",
-    text: "Se você recebeu um código de indicação, informe-o e aceite estas regras antes de concluir o checkout. O cartão é confirmado sem cobrança inicial. Os 30 dias grátis começam somente após a confirmação do cartão, a conclusão do cadastro e a aprovação do registro profissional (CRP), automática ou manual. A espera pela validação não consome o período gratuito. Após a confirmação do vínculo de indicação no checkout, o código não pode ser trocado.",
+    text: "Se você recebeu um código de indicação, informe-o e aceite estas regras antes de concluir o checkout. O cartão é confirmado sem cobrança inicial. Os 30 dias grátis começam somente após a confirmação do cartão, a conclusão do cadastro e a aprovação do registro profissional (CRP). Após a confirmação do vínculo de indicação no checkout, o código não pode ser trocado.",
   },
   {
     title: "Renovação e cancelamento",
