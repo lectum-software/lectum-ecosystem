@@ -203,13 +203,13 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
               disabled={busy || config.referral?.locked || !config.referral?.enabled}
             />
             <div
-              className="min-h-12 text-sm leading-6"
+              className="text-sm leading-6 empty:hidden"
               role="status"
               aria-live="polite"
               aria-atomic="true"
             >
               {availability.status === "available" ? (
-                <p className="text-success">Código disponível.</p>
+                <p className="text-success">Código disponível para 30 dias grátis.</p>
               ) : availability.status === "unavailable" ? (
                 <p className="text-danger">Código indisponível. Confira o código informado.</p>
               ) : availability.status === "checking" ? (

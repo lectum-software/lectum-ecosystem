@@ -119,7 +119,8 @@ test("real plan price component renders the new admission amount and hides stale
   const available = render(plan);
   assert.match(available, /39,90/);
   assert.doesNotMatch(available, /29,90/);
-  assert.match(available, /Valor para novas assinaturas/);
+  assert.doesNotMatch(available, /Valor para novas assinaturas|O valor final é confirmado/);
+  assert.match(available, /\/mês/);
   const paused = render({
     ...plan,
     admission_offer: { ...plan.admission_offer, status: "paused" },

@@ -1,0 +1,38 @@
+import "../../../../../scripts/register-source-modules.mjs";
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const { referralIneligibilityCopy } = await import("./ineligibility-copy.ts");
+const courtesy = {
+  status: "ativa",
+  source: "admin_grant",
+  plan: { slug: "profissional", active: true },
+};
+const free = { status: "ativa", source: "free_signup", plan: { slug: "gratuito", active: true } };
+const paid = { ...courtesy, source: "stripe" };
+
+test("courtesy and free plans show the approved paid-plan requirement", () => {
+  assert.equal(
+    referralIneligibilityCopy([courtesy]),
+    "Você está no período de cortesia. Para participar do programa de indicação, é necessário ter uma assinatura paga do Plano Profissional.",
+  );
+  assert.equal(
+    referralIneligibilityCopy([free]),
+    "Você está no plano gratuito. Para participar do programa de indicação, é necessário ter uma assinatura paga do Plano Profissional.",
+  );
+  assert.equal(referralIneligibilityCopy([free, courtesy]), referralIneligibilityCopy([courtesy]));
+});
+
+test("unknown, expired and paid plans retain the generic restriction", () => {
+  for (const subscriptions of [
+    undefined,
+    [],
+    [paid],
+    [free, paid],
+    [courtesy, paid],
+    [{ ...courtesy, status: "cancelada" }],
+    [{ ...courtesy, current_period_end: "2000-01-01T00:00:00Z" }],
+  ]) {
+    assert.equal(referralIneligibilityCopy(subscriptions), null);
+  }
+});

@@ -4,6 +4,40 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Navegacao e formato de novos codigos (2026-12-17)
+
+- Link inicial das regras rola ate o titulo na propria tela, transfere o foco e
+  respeita movimento reduzido, sem adicionar entrada ao historico.
+- Seta Voltar usa navigateBackWithFallback para retornar a ultima tela do app;
+  abertura direta sem historico interno leva a /app/perfil.
+- Geracao exige digito 2-9 imediatamente depois do prefixo do nome; os outros
+  tres caracteres continuam alfanumericos. Codigos existentes preservados.
+- Testes de formato: 600 geracoes, prefixos normalizados e legado aceito.
+  Dashboard real com fixtures: rolagem, foco, historico e retorno em 390/1280,
+  planos cortesia/gratuito/pago. Sem publicacao ou alteracao no banco.
+
+### Sugestoes dos campos de cadastro e perfil (2026-12-17)
+
+- Input compartilhado e TextareaController alinham placeholders ao seletor de
+  Cidade/Estado: text-sm, font-semibold e text-subtle. Aplica-se tambem a CEP,
+  telefone e documentos que reutilizam Input, sem alterar valores ou mascaras.
+- Preservada fonte minima de 16px no controle para evitar zoom ao focar no celular.
+- 25 testes de controllers aprovados, incluindo comparacao de estilos computados
+  de placeholders e seletor em 390/1280 e regressao da protecao de foco.
+- Alteracao local, sem publicacao.
+
+### Avisos de plano no painel (2026-12-17)
+
+- [x] Checkout: status vazio de disponibilidade nao reserva mais 48px abaixo do codigo; slot de erro do campo preservado. Sucesso informa "Codigo disponivel para 30 dias gratis." sem mudar consulta ou concessao do beneficio.
+
+- [x] Removida, a pedido do usuario, a observacao abaixo do preco: "Valor para novas assinaturas. O valor final e confirmado na etapa de pagamento." Valor, periodicidade, oferta e estados de indisponibilidade preservados; teste do componente real atualizado.
+
+- [x] Cortesia e plano gratuito usam os textos aprovados sobre assinatura paga do Plano Profissional, em vermelho (token danger).
+- [x] Elegibilidade continua exclusiva do servidor; nenhum bloqueio, contrato ou cobranca foi alterado.
+- [x] Perfil desconhecido e outras restricoes preservam a mensagem generica; assinatura profissional vigente tem prioridade sobre registro gratuito.
+- [x] Testes de classificacao e browser isolado com componente real em 390/1280: cortesia, gratuito e elegivel; sem overflow e sem controles de convite nos estados bloqueados.
+- Referencia visual: captura e previa aprovadas em conversa; Builder indisponivel nesta sessao. Ajuste local, sem publicacao.
+
 ### Preparacao da publicacao 0.1.916 (2026-12-16)
 
 - [x] Publicacao autorizada pelo usuario apos aprovacao da previa e textos finais.

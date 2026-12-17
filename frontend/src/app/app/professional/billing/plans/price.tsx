@@ -21,11 +21,6 @@ export const PlanAdmissionPrice = ({ plan }: { plan: SubscriptionPlan }) => {
               : "Preço indisponível no momento"}
         </p>
       )}
-      {plan.slug === "profissional" && admission.amountCents !== null ? (
-        <p className="text-xs font-medium leading-5 text-muted">
-          Valor para novas assinaturas. O valor final é confirmado na etapa de pagamento.
-        </p>
-      ) : null}
     </div>
   );
 };

@@ -8,11 +8,19 @@ test("personal codes use a bounded first name without accents or personal identi
   assert.equal(referralCodePrefix("Alexandra"), "ALEXAN");
   assert.equal(referralCodePrefix(null), "LECTUM");
   assert.equal(referralCodePrefix("123"), "LECTUM");
-  for (let i = 0; i < 100; i++) assert.match(generateReferralCode("Ana"), /^ANA[A-HJ-NP-Z2-9]{4}$/);
+  for (const name of ["Ana", "Tulio", "João", "Alexandra", null, "123"]) {
+    const prefix = referralCodePrefix(name);
+    for (let i = 0; i < 100; i++) {
+      const code = generateReferralCode(name);
+      assert.equal(code.slice(0, prefix.length), prefix);
+      assert.match(code.slice(prefix.length), /^[2-9][A-HJ-NP-Z2-9]{3}$/);
+      assert.equal(referralCodePattern.test(code), true);
+    }
+  }
 });
 
 test("both new and permanent legacy formats remain accepted", () => {
-  for (const code of ["ANA7K2P", "joao2abc", "4518EE6564A29381", "abcdef0123456789"])
+  for (const code of ["ANA7K2P", "joao2abc", "TULIOPWLK", "4518EE6564A29381", "abcdef0123456789"])
     assert.equal(referralCodePattern.test(code), true);
   for (const code of [
     "",
