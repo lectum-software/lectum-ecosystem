@@ -29,7 +29,7 @@ const sections = [
   },
   {
     title: "Privacidade e acompanhamento",
-    text: "Quem indicou pode acompanhar o nome e a situação de cada indicação pelo programa, sem acesso ao CPF, cartão ou outros dados financeiros da pessoa indicada. Meses cobertos pelo programa aparecem como benefício, não como pagamento realizado. Reembolsos excepcionais não retiram automaticamente benefícios já conquistados.",
+    text: "Quem indicou pode acompanhar o nome e a situação de cada indicação pelo programa, sem acesso ao CPF, cartão ou outros dados financeiros da pessoa indicada. Meses cobertos pelo programa aparecem como benefício, não como pagamento realizado.",
   },
 ];
 
