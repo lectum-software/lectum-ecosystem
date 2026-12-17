@@ -94,7 +94,9 @@ test("shared placeholders match custom select typography without reducing mobile
         }
         const select = document.createElement("select");
         select.className = "text-sm";
-        select.innerHTML = "<option>Selecione</option>";
+        const option = document.createElement("option");
+        option.textContent = "Selecione";
+        select.append(option);
         el.append(select);
       });
       for (const field of await page.locator("input,textarea,select").all()) {
