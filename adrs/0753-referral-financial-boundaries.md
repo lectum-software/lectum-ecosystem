@@ -12,6 +12,11 @@ zerada como pagamento confirmado criaria receita ficticia e recompensas em cadei
 
 ## Decisoes
 
+- Novos codigos personalizados mantem o prefixo de nome e quatro caracteres de
+  sufixo, mas o primeiro caractere do sufixo deve ser numerico (2-9). Os demais
+  continuam aleatorios no alfabeto sem caracteres ambiguos. Codigos ja emitidos
+  continuam validos e nao sao rotacionados; a verificacao de unicidade permanece.
+
 - Em 2026-12-17, avisos de cortesia e plano gratuito passam a explicar em vermelho
   a necessidade de assinatura paga do Plano Profissional. Classificacao local serve
   apenas ao texto, com beneficios vigentes e origem administrativa ja existentes;

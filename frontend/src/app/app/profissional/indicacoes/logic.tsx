@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Copy, Gift, Link2, Loader2, RefreshCw, Users } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -17,6 +18,7 @@ import { useAppSelector } from "@/hooks/redux";
 import { useAuthTokenPresence } from "@/hooks/use-auth-token-presence";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { PrivateTemplate } from "@/templates/private";
+import { navigateBackWithFallback } from "@/utils/navigation-history";
 import { referralIneligibilityCopy } from "./ineligibility-copy";
 
 const statusLabels = {
@@ -35,6 +37,7 @@ const filters: { value: ReferralFilter; label: string }[] = [
 ];
 
 export function ReferralDashboardLogic() {
+  const router = useRouter();
   const user = useAppSelector((state) => state.user);
   const hasToken = useAuthTokenPresence();
   const [page, setPage] = useState(1);
@@ -80,14 +83,15 @@ export function ReferralDashboardLogic() {
     <PrivateTemplate>
       <section className="mx-auto w-full max-w-[1060px] space-y-5">
         <header className="relative flex min-h-14 items-center justify-center rounded-xl border border-border bg-surface px-14 py-3 shadow-sm">
-          <Link
+          <button
             className="absolute left-3 flex size-9 items-center justify-center rounded-full bg-primary-soft text-primary"
-            href="/app/profissional/assinatura"
-            aria-label="Minha assinatura"
-            title="Minha assinatura"
+            type="button"
+            onClick={() => navigateBackWithFallback(router, "/app/perfil")}
+            aria-label="Voltar"
+            title="Voltar"
           >
             <ArrowLeft className="size-4" aria-hidden="true" />
-          </Link>
+          </button>
           <h1 className="text-center text-lg font-bold text-foreground">Indique e ganhe</h1>
         </header>
         {user?.role && user.role !== "psicologo" ? (
@@ -117,12 +121,23 @@ export function ReferralDashboardLogic() {
                   Você e seu colega psicólogo ganham 30 dias grátis no Plano Profissional. Cada
                   indicação sua é mais um mês grátis para você!
                 </p>
-                <Link
-                  href="/indicacoes/regras"
+                <button
+                  type="button"
+                  aria-controls="regras-do-programa"
+                  onClick={() => {
+                    const target = document.getElementById("regras-do-programa");
+                    target?.focus({ preventScroll: true });
+                    target?.scrollIntoView({
+                      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+                        ? "instant"
+                        : "smooth",
+                      block: "start",
+                    });
+                  }}
                   className="inline-block text-sm font-semibold text-primary underline underline-offset-4"
                 >
                   Confira as regras do programa
-                </Link>
+                </button>
               </div>
               <div className="min-w-0">
                 {data.verification_unavailable ? (
@@ -309,7 +324,13 @@ export function ReferralDashboardLogic() {
               ) : null}
             </section>
             <section className="mx-5 space-y-3 border-t border-border py-5">
-              <h2 className="text-lg font-semibold">Regras do programa</h2>
+              <h2
+                id="regras-do-programa"
+                tabIndex={-1}
+                className="scroll-mt-24 text-lg font-semibold"
+              >
+                Regras do programa
+              </h2>
               {[
                 [
                   "Como o programa funciona?",

@@ -4,6 +4,18 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Navegacao e formato de novos codigos (2026-12-17)
+
+- Link inicial das regras rola ate o titulo na propria tela, transfere o foco e
+  respeita movimento reduzido, sem adicionar entrada ao historico.
+- Seta Voltar usa navigateBackWithFallback para retornar a ultima tela do app;
+  abertura direta sem historico interno leva a /app/perfil.
+- Geracao exige digito 2-9 imediatamente depois do prefixo do nome; os outros
+  tres caracteres continuam alfanumericos. Codigos existentes preservados.
+- Testes de formato: 600 geracoes, prefixos normalizados e legado aceito.
+  Dashboard real com fixtures: rolagem, foco, historico e retorno em 390/1280,
+  planos cortesia/gratuito/pago. Sem publicacao ou alteracao no banco.
+
 ### Sugestoes dos campos de cadastro e perfil (2026-12-17)
 
 - Input compartilhado e TextareaController alinham placeholders ao seletor de
