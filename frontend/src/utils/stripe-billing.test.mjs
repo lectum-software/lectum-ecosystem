@@ -30,6 +30,8 @@ import {
 } from "./stripe-billing.ts";
 import { hasSubscriptionBenefits } from "./subscription-period.ts";
 
+import "./referral-checkout.test.mjs";
+
 const quote = {
   revision: "offer-revision",
   amount_cents: 2990,
@@ -312,7 +314,8 @@ test("SDK só salva/autentica, servidor confirma cobrança e verifica benefício
   const form = source("../app/app/professional/billing/components/stripe-payment-form.tsx");
   assert.ok(form.indexOf("await operation.begin(") > form.indexOf("await elements.submit()"));
   assert.ok(
-    form.indexOf("submitLock.current = true") < form.indexOf("await referralForm.hook.trigger()"),
+    form.indexOf("submitLock.current = true") <
+      form.indexOf('await referralForm.hook.trigger("accepted")'),
   );
   assert.ok(
     form.indexOf("await stripe.confirmSetup(") < form.indexOf("await operation.verify(true)"),

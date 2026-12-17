@@ -1,3 +1,4 @@
+import { referralCodePattern } from "@/modules/billing/referrals/code-format";
 import {
   issueStripeReferralCode,
   readStripeReferralMembership,
@@ -11,6 +12,46 @@ const repository = new ReferralDashboardRepository();
 const enabled = () =>
   process.env.BILLING_REFERRALS_ENABLED === "true" &&
   process.env.BILLING_REFERRAL_CHECKOUT_ENABLED === "true";
+
+const availabilityDependencies = {
+  context,
+  enabled,
+  repository,
+  readStripeReferralMembership,
+  eligibleStripeReferrer,
+};
+
+// Read-only preflight. Registration still validates recipient eligibility atomically.
+export async function checkCode(data: IReferralsDTO, dependencies = availabilityDependencies) {
+  const { context, enabled, repository, readStripeReferralMembership, eligibleStripeReferrer } =
+    dependencies;
+  const { profile, mode, accountId } = await context(data);
+  const code = data.b?.code.trim().toUpperCase() ?? "";
+  if (
+    !enabled() ||
+    !["test", "live"].includes(mode) ||
+    !accountId ||
+    !referralCodePattern.test(code)
+  )
+    return { available: false };
+  const owner = await repository.codeOwner(code);
+  if (!owner || owner.id === profile.id) return { available: false };
+  const local = await repository.contract(owner.id, mode, accountId);
+  if (!local) return { available: false };
+  try {
+    const membership = await readStripeReferralMembership(owner.user_id, local.id);
+    return {
+      available: eligibleStripeReferrer(
+        local,
+        membership.evidence,
+        await repository.coverage(owner.id, local.id, mode, accountId),
+      ),
+    };
+  } catch {
+    // An unavailable provider is not evidence that the code is invalid.
+    throw new StripeBillingError("billing_referral_unavailable", 503);
+  }
+}
 async function context(data: IReferralsDTO) {
   if (data.auth?.role !== "psicologo" || !data.auth.id)
     throw new StripeBillingError("role_not_authorized", 403);

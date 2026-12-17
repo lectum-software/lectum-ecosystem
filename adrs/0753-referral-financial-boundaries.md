@@ -12,6 +12,10 @@ zerada como pagamento confirmado criaria receita ficticia e recompensas em cadei
 
 ## Decisoes
 
+- Na revisao de publicacao de 2026-12-16, o schema de aceite passa a ser
+  importavel diretamente e o preflight aceita dependencias de leitura para testes.
+  Isso elimina execucao dinamica de trechos de fonte sem alterar as dependencias
+  usadas em producao, a validacao de elegibilidade ou qualquer operacao financeira.
 - Lancamento somente Stripe, incluindo contratos Stripe preexistentes elegiveis
   como indicadores. Decisao confirmada pelo usuario em 2026-12-15: Mercado Pago
   nao e mais utilizado e fica fora do escopo. Nao exigir nova assinatura para
@@ -295,6 +299,50 @@ nao e seguro. Preservar dados/chave e preferir correcao progressiva.
 
 Chave produtiva configurada pelo usuario; segredo e runtime nao inspecionados.
 Roteiro de migrations, flags, smoke e rollback registrado na TASK-390.
+
+## Apresentacao recolhivel no checkout (2026-12-16)
+
+### Consulta de disponibilidade (2026-12-16)
+
+O disclosure inclui orientacao e feedback do codigo abaixo do campo. Endpoint
+autenticado POST /billing/referrals/code/check, limitado por IP, recebe somente
+codigo e devolve available, sem nome, identificadores ou evidencia financeira.
+Consulta codigo normalizado, titular ativo diferente do destinatario e contrato
+Stripe elegivel no modo/conta configurados, reutilizando a politica canonica.
+Nao grava selecao, cadastro, cartao ou pagamento. A verificacao transacional do
+destinatario continua obrigatoria no registro; verde nao e concessao do beneficio.
+
+Debounce de 500 ms e AbortController impedem respostas antigas de validar outro
+codigo. Falha do provider/rede e indisponibilidade do endpoint durante rollout
+produzem estado neutro com retry, nunca verde nem falso negativo. Consulta nao
+e gate novo do pagamento; backend antigo continua compativel durante rollout.
+Aceite com codigo passa ao texto curto solicitado, mantendo link em Modal. Sem
+codigo, autorizacao mensal anterior permanece. Nenhuma alteracao financeira.
+
+### Aceite final unico (2026-12-16)
+
+Por solicitacao do usuario, o bloco recolhivel contem somente o campo de codigo.
+O checkout passa a exigir um unico checkbox apos o PaymentElement, inicialmente
+desmarcado tanto com quanto sem indicacao. O texto abrange a autorizacao mensal
+e, quando ha codigo, as condicoes da indicacao. Alterar o codigo limpa o aceite.
+Troca de cartao e autenticacao de pagamento ja iniciado nao ganham novo aceite.
+Esta e uma validacao de interface; o contrato de consentimento da indicacao
+enviado ao backend permanece o mesmo. Nao se cria registro de aceite de compra
+comum no backend nem se altera a cobranca.
+
+As regras abrem no Modal existente, com Escape, foco e retorno ao link, sem
+navegacao/aba nova nem desmontagem do PaymentElement. O link nao marca o checkbox.
+A pagina publica e a janela usam ReferralRulesContent, sem duplicar o texto.
+Testes de schema real e UI isolada abrangem aceite obrigatorio, modal e preservacao;
+nao representam uma cobranca real nem teste autenticado ponta a ponta.
+
+O codigo e o aceite permanecem no mesmo formulario React Hook Form do pagamento,
+mas em um bloco independente acima dos dados do cartao. O disclosure nativo
+details/summary inicia recolhido e preserva os campos montados ao fechar.
+Erros no codigo abrem o bloco; recolher nao remove codigo nem concede aceite.
+O cabecalho do cartao e composto pelo checkout via cardHeader, preservando o
+formulario compartilhado de troca de cartao. Sem alteracao de API, precos,
+cobranca ou flags. Referencia visual: captura enviada pelo usuario em 16/12.
 
 ## Credito tardio com plano gratuito restaurado (2026-12-15)
 

@@ -4,6 +4,66 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Preparacao da publicacao 0.1.916 (2026-12-16)
+
+- [x] Publicacao autorizada pelo usuario apos aprovacao da previa e textos finais.
+- [x] Atualizacao editorial remota incorporada sem alterar seu comportamento.
+- [x] Cores de disponibilidade usam tokens success/danger do tema.
+- [x] Testes importam schema e servico reais, sem executar fonte extraida dinamicamente.
+- [x] Smoke anterior ao deploy: API health/ready 200; backend 0.1.910 e frontend/admin 0.1.909.
+- [ ] Confirmar PR revisado, merge e versoes publicadas antes de encerrar o rollout.
+
+### Disponibilidade do codigo e aceite curto (2026-12-16)
+
+- [x] Botao com codigo de indicacao usa "Cadastrar cartao"; compra sem codigo preserva "Confirmar assinatura".
+- [x] Orientacao para inserir o codigo usada como unico label associado ao campo, sem titulo repetido.
+- [x] Retorno positivo reduzido a "Codigo disponivel."; validacao e regras preservadas.
+- [x] Orientacao acima do campo e retorno verde/vermelho abaixo, anunciado por aria-live.
+- [x] Consulta autenticada e limitada a 20 requisicoes/minuto/IP, somente leitura,
+  normalizando o codigo e verificando titular elegivel e contrato Stripe no escopo atual.
+- [x] Verde exige resposta positiva do servidor; erro de rede/provider exibe retry neutro.
+- [x] Debounce de 500 ms, cancelamento e descarte de respostas de codigos anteriores.
+- [x] Aceite com indicacao: primeira cobranca somente apos os 30 dias gratis, link no texto.
+- [x] Compra sem codigo, cobrancas, concessao e validacao final do beneficio preservadas.
+- [x] Browser isolado em 390/1280: positivo, negativo, retry, resposta atrasada e modal.
+
+A disponibilidade se refere ao codigo/indicador; nao concede nem garante elegibilidade
+do destinatario. O registro transacional existente continua validando identidade,
+historico e demais regras. Endpoint aditivo POST /billing/referrals/code/check;
+backend anterior retorna erro neutro na interface, sem bloquear o fluxo existente.
+Nao houve consulta de pagamentos reais, cobranca ou publicacao nesta revisao.
+
+Validacao: check completo frontend, 33 testes Stripe/checkout e builds frontend/backend
+aprovados. Backend: Biome, dependencias runtime, types e suite com 1707 testes,
+1639 aprovados, zero falhas e 68 skips condicionais. Suite executada com DATABASE_URL
+local sem conexao e JWT exclusivo de teste; nenhum segredo produtivo usado.
+Testes novos exercitam servico com dependencias de leitura isoladas e hook real
+no browser com respostas controladas. Nao equivalem a E2E autenticado com Stripe.
+
+### Ajuste visual solicitado em 2026-12-16 (local, sem publicacao)
+
+Revisao posterior do usuario: aceite unico apos o cartao e regras sem sair do checkout.
+- [x] Remover aceite e links do bloco de codigo; manter apenas o campo.
+- [x] Checkbox final obrigatorio desmarcado, com texto condicional para indicacao.
+- [x] Troca de codigo limpa o aceite; recolher/expandir nao o altera.
+- [x] Regras em Modal, sem navegacao, sem aceitar implicitamente e sem remontar cartao.
+- [x] Testes do schema e UI isolada mobile/desktop; sem cobranca real.
+
+- [x] Codigo de indicacao em bloco separado acima de Dados do cartao.
+- [x] Bloco recolhido inicialmente, expansivel pela seta/cabecalho e teclado.
+- [x] Preservar codigo/aceite ao recolher e abrir ao detectar erro de validacao.
+- [x] Checks e build do frontend aprovados; regressao de estrutura adicionada.
+- [x] UI isolada validada com Playwright em 390px/1280px: seta, teclado,
+  preservacao de codigo/aceite, abertura em erro, submit sem codigo e cartao sem remontagem.
+
+Evidencia local: `.tmp/referral-disclosure-preview/`. Harness em
+`frontend/scripts/referral-disclosure-preview.mjs`, com formulario/CSS reais e
+dependencias de pagamento/controladores simuladas exclusivamente no teste.
+Nao representa teste de cobranca Stripe nem validacao autenticada ponta a ponta.
+Sem alteracao de backend, flags, precos ou publicacao. Builder indisponivel;
+referencia visual usada: captura mobile enviada pelo usuario em 16/12.
+
+
 - Revisao independente do PR #231 encontrou bloqueio de credito tardio quando
   o plano gratuito ja havia sido restaurado. Correcao local exclui somente o
   slug gratuito da busca por outro contrato conflitante, preservando os bloqueios

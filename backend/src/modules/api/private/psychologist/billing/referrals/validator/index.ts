@@ -1,5 +1,8 @@
 import { z } from "zod";
 import { validator } from "@/utils/validator";
+export const codeCheckValidator = validator({
+  body: [{ key: "code", custom: z.string().trim().min(1).max(16) }],
+});
 export const historyValidator = validator({
   query: [
     { key: "history_only", custom: z.literal("true"), optional: true },

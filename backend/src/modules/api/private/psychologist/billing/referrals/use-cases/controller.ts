@@ -24,3 +24,4 @@ const controller =
   };
 export const show = controller(services.show);
 export const issue = controller(services.issue);
+export const checkCode = controller(services.checkCode);

@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+test("referral disclosure starts collapsed above the separate card surface", () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  const checkout = readFileSync(
+    new URL("../app/app/professional/billing/checkout/stripe-logic.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(form, /\[referralExpanded, setReferralExpanded\] = useState\(false\)/);
+  assert.match(form, /<details[\s\S]*?open=\{referralExpanded\}[\s\S]*?<summary/);
+  assert.match(form, /<ChevronDown[\s\S]*?group-open:rotate-180/);
+  assert.ok(form.indexOf("</details>") < form.indexOf("{cardHeader}"));
+  assert.ok(form.indexOf("{cardHeader}") < form.indexOf("<PaymentElement"));
+  assert.match(checkout, /<StripePaymentForm[\s\S]*?cardHeader=\{/);
+  assert.equal((form.match(/name="code"/g) ?? []).length, 1);
+});
+
+test("collapsed referral preserves consent and exposes validation errors", () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    form,
+    /if \(!\(await referralForm.hook.trigger\("code"\)\)\) \{\s*setReferralExpanded\(true\)/,
+  );
+  assert.match(
+    form,
+    /if \(referralCode && !config.referral\?\.identity_ready\) \{\s*setReferralExpanded\(true\)/,
+  );
+  assert.doesNotMatch(form, /referralExpanded\s*\?\s*\(/);
+  assert.doesNotMatch(form, /onToggle=[\s\S]*?reset\(/);
+  assert.match(form, /name="accepted"/);
+  assert.match(form, /canConfirm && !actionOnly && showReferral/);
+});
+
+test("one explicit final consent follows the card and rules stay inside the checkout", async () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  const hook = readFileSync(
+    new URL("../app/app/professional/billing/components/use-referral-consent.ts", import.meta.url),
+    "utf8",
+  );
+  assert.equal((form.match(/name="accepted"/g) ?? []).length, 1);
+  assert.ok(form.indexOf("<PaymentElement") < form.indexOf('name="accepted"'));
+  assert.doesNotMatch(
+    form.slice(form.indexOf("<details"), form.indexOf("</details>")),
+    /CheckboxController|<a\s/,
+  );
+  assert.match(form, /requiresAcceptance = kind === "checkout" && !actionOnly/);
+  assert.match(form, /trigger\("accepted"\)/);
+  assert.match(form, /!busy && acceptanceError\) setFocus\("accepted"\)/);
+  assert.match(
+    form,
+    /aria-haspopup="dialog"[\s\S]*?event.preventDefault\(\)[\s\S]*?event.stopPropagation\(\)[\s\S]*?setRulesOpen\(true\)/,
+  );
+  assert.doesNotMatch(form, /target="_blank"/);
+  assert.match(form.replace(/\s+/g, " "), /primeira cobrança somente após os 30 dias grátis\./);
+  assert.match(form, /Insira abaixo o código de indicação que você recebeu\./);
+  assert.match(
+    form,
+    /Autorizo a assinatura mensal no valor informado e sua renovação automática\./,
+  );
+  assert.match(hook, /accepted: false/);
+  assert.match(hook, /previousCode.current === code[\s\S]*?setValue\("accepted", false\)/);
+  const { referralConsentSchema: createSchema } = await import("./referral-code.ts");
+  for (const code of ["", "TULIOAB23"]) {
+    assert.equal(createSchema(true).safeParse({ code, accepted: false }).success, false);
+    assert.equal(createSchema(true).safeParse({ code, accepted: true }).success, true);
+  }
+  assert.equal(createSchema(false).safeParse({ code: "", accepted: false }).success, true);
+  assert.equal(createSchema(true).safeParse({ code: "!", accepted: true }).success, false);
+});
