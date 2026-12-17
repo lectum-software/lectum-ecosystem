@@ -141,6 +141,7 @@ try {
     await summary.locator("svg").click();
     await code.fill("TULIOAB23");
     await page.getByText("Código disponível.", { exact: false }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Cadastrar cartão", exact: true }).count(), 1);
     await page.locator('input[name="accepted"]').check();
     await summary.click();
     await summary.focus();
@@ -187,7 +188,7 @@ try {
     await code.fill("BAD");
     await page.getByText("Código indisponível.", { exact: false }).waitFor();
     await summary.click();
-    await page.getByRole("button", { name: "Confirmar assinatura" }).click();
+    await page.getByRole("button", { name: "Cadastrar cartão" }).click();
     await page.getByRole("alert").waitFor();
     assert.equal(await page.evaluate(() => window.submitted), undefined);
     assert.equal(await details.evaluate((el) => el.open), false);

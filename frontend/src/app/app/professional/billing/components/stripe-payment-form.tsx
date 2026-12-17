@@ -334,7 +334,9 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
                   ? "Continuar pagamento"
                   : kind === "payment_method" || courtesy
                     ? "Salvar cartão"
-                    : "Confirmar assinatura"}
+                    : showReferral && referralCode
+                      ? "Cadastrar cartão"
+                      : "Confirmar assinatura"}
             </Button>
           </>
         ) : (
