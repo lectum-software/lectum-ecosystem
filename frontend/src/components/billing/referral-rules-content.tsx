@@ -8,16 +8,16 @@ const sections = [
     text: "O benefício é exclusivo para quem nunca teve uma assinatura paga na Lectum, seja ao contratar o Plano Profissional durante o cadastro ou ao fazer upgrade de uma conta gratuita. Pode ser utilizado uma única vez por pessoa, com verificação de CPF e CRP. Contas em cortesia não podem utilizar esse benefício. Não é permitido indicar a si mesmo.",
   },
   {
+    title: "Quando a indicação gera um mês grátis para quem indicou",
+    text: "Quem indicou recebe um mês grátis quando o profissional indicado completa os 30 dias gratuitos e tem seu primeiro pagamento confirmado, até 60 dias após o fim do período grátis. Isso corresponde a 90 dias contados do início do período gratuito. Cadastro, aprovação, fatura de valor zero e tentativa de pagamento não geram o benefício. Cancelar durante o período gratuito, sem realizar o primeiro pagamento, também não gera benefício para quem indicou.",
+  },
+  {
     title: "Cadastro, cartão e validação",
     text: "Se você recebeu um código de indicação, informe-o e aceite estas regras antes de concluir o checkout. O cartão é confirmado sem cobrança inicial. Os 30 dias grátis começam somente após a confirmação do cartão, a conclusão do cadastro e a aprovação do registro profissional (CRP). Após a confirmação do vínculo de indicação no checkout, o código não pode ser trocado.",
   },
   {
     title: "Renovação e cancelamento",
     text: "Depois dos 30 dias grátis, a assinatura é cobrada mensalmente pelo valor apresentado no checkout. A renovação pode ser cancelada a qualquer momento em Minha assinatura. Se o profissional indicado cancelar durante o período gratuito, o acesso permanece até o fim desse período e a primeira mensalidade não será cobrada. Sem o primeiro pagamento confirmado, quem indicou não recebe o benefício, ressalvada a possibilidade de retorno descrita abaixo.",
-  },
-  {
-    title: "Quando a indicação gera um mês grátis para quem indicou",
-    text: "Quem indicou recebe um mês grátis quando o profissional indicado completa os 30 dias gratuitos e tem seu primeiro pagamento confirmado, até 60 dias após o fim do período grátis. Isso corresponde a 90 dias contados do início do período gratuito. Cadastro, aprovação, fatura de valor zero e tentativa de pagamento não geram o benefício. Cancelar durante o período gratuito, sem realizar o primeiro pagamento, também não gera benefício para quem indicou.",
   },
   {
     title: "Retorno e indicações pendentes",
