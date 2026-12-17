@@ -212,6 +212,28 @@ test("persistent queue: authorization, batch rollback, restart, due time, concur
       assert.equal(anonymousPost.editorial_avatar, null);
       assert.equal((await repo.publishDue(due, 25, async () => true)).length, 0);
     }
+    const named = { ...make("named-no-photo"), public_name: "Bianca Mariano", avatar_url: "" };
+    await repo.import(admin.id, [named], now, proof);
+    const namedResult = await repo.publishDue(due, 25, async () => true);
+    assert.equal(namedResult.length, 1);
+    const namedPost = await db.community_post.findUniqueOrThrow({
+      where: { id: namedResult[0].postId },
+    });
+    assert.equal(namedPost.anonymous, false);
+    assert.equal(namedPost.editorial_name, "Bianca Mariano");
+    assert.equal(namedPost.editorial_avatar, null);
+    const { applyEditorialAuthor } = await import("./public-author");
+    assert.deepEqual(
+      applyEditorialAuthor(
+        { id: internal.id, name: "Lectum", avatar: "internal.jpg" },
+        {
+          ...namedPost,
+          author: { deleted: false, role: "paciente" },
+        },
+      ),
+      { id: `editorial-${namedPost.id}`, name: "Bianca Mariano", avatar: null },
+    );
+    assert.equal((await repo.publishDue(due, 25, async () => true)).length, 0);
   } finally {
     await db.editorial_schedule.deleteMany({ where: { admin_id: admin.id } });
     await db.community_post.deleteMany({ where: { community_id: community.id } });

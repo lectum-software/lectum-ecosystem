@@ -61,3 +61,18 @@ const bundle=['Core.gs','Approval.gs','Bridge.gs','Calendar.gs'].map(name=>readF
 const defined=new Set([...bundle.matchAll(/function\s+(\w+)\s*\(/g)].map(match=>match[1]));
 for (const match of bundle.matchAll(/(?<![.\w])([A-Za-z]\w*_)\s*\(/g)) assert(defined.has(match[1]), 'Missing Apps Script helper: '+match[1]);
 for (const name of ['instalarIntegracao','registrarEdicaoLectum','sincronizarLectum','doPost']) assert(defined.has(name), 'Missing Apps Script entry point: '+name);
+
+// Pure cell validation: no Google services or date parsing are simulated.
+context.entry={...entry,cells:[...entry.cells],formulas:[...entry.formulas]};
+context.entry.cells[2]='   ';
+assert.equal(vm.runInContext('validatedPublicationCells_(entry)[2]',context),'');
+assert.equal(vm.runInContext('validatedPublicationCells_(entry)[1]',context),'João Pedro');
+context.entry.formulas[2]='=HYPERLINK("https://example.test")';
+assert.throws(()=>vm.runInContext('validatedPublicationCells_(entry)',context));
+context.entry.formulas[2]='';
+context.entry.cells[1]='';
+assert.throws(()=>vm.runInContext('validatedPublicationCells_(entry)',context));
+context.entry.cells[1]='Anônimo';
+context.entry.formulas[2]='=IGNORED()';
+assert.equal(vm.runInContext('validatedPublicationCells_(entry)[2]',context),'');
+console.log('Named authors accept blank photo cells; missing names and used formulas still rejected.');
