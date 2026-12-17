@@ -4,6 +4,15 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Preparacao da publicacao 0.1.916 (2026-12-16)
+
+- [x] Publicacao autorizada pelo usuario apos aprovacao da previa e textos finais.
+- [x] Atualizacao editorial remota incorporada sem alterar seu comportamento.
+- [x] Cores de disponibilidade usam tokens success/danger do tema.
+- [x] Testes importam schema e servico reais, sem executar fonte extraida dinamicamente.
+- [x] Smoke anterior ao deploy: API health/ready 200; backend 0.1.910 e frontend/admin 0.1.909.
+- [ ] Confirmar PR revisado, merge e versoes publicadas antes de encerrar o rollout.
+
 ### Disponibilidade do codigo e aceite curto (2026-12-16)
 
 - [x] Botao com codigo de indicacao usa "Cadastrar cartao"; compra sem codigo preserva "Confirmar assinatura".

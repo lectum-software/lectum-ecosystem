@@ -70,18 +70,7 @@ test("one explicit final consent follows the card and rules stay inside the chec
   );
   assert.match(hook, /accepted: false/);
   assert.match(hook, /previousCode.current === code[\s\S]*?setValue\("accepted", false\)/);
-  const { default: ts } = await import("typescript");
-  const { z } = await import("zod");
-  const { referralCodePattern } = await import("./referral-code.ts");
-  const schemaSource = hook.slice(
-    hook.indexOf("const schema ="),
-    hook.indexOf("export const useReferralConsent"),
-  );
-  const createSchema = new Function(
-    "z",
-    "referralCodePattern",
-    `${ts.transpileModule(schemaSource, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText};return schema;`,
-  )(z, referralCodePattern);
+  const { referralConsentSchema: createSchema } = await import("./referral-code.ts");
   for (const code of ["", "TULIOAB23"]) {
     assert.equal(createSchema(true).safeParse({ code, accepted: false }).success, false);
     assert.equal(createSchema(true).safeParse({ code, accepted: true }).success, true);

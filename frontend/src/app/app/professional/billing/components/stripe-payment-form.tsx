@@ -209,11 +209,9 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
               aria-atomic="true"
             >
               {availability.status === "available" ? (
-                <p className="text-green-700 dark:text-green-400">Código disponível.</p>
+                <p className="text-success">Código disponível.</p>
               ) : availability.status === "unavailable" ? (
-                <p className="text-red-700 dark:text-red-400">
-                  Código indisponível. Confira o código informado.
-                </p>
+                <p className="text-danger">Código indisponível. Confira o código informado.</p>
               ) : availability.status === "checking" ? (
                 <p className="text-muted">Verificando código...</p>
               ) : availability.status === "error" ? (

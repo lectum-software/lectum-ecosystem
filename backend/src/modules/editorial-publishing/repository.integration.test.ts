@@ -180,6 +180,38 @@ test("persistent queue: authorization, batch rollback, restart, due time, concur
     });
     assert.equal(confirmed.length, 1);
     assert.equal((await repo.publishDue(due, 25, async () => true)).length, 0);
+    for (const public_name of ["Anonimo", " Anônimo "]) {
+      const [anonymousItem] = await repo.import(
+        admin.id,
+        [{ ...make(`anon-${randomUUID()}`), public_name, avatar_url: "" }],
+        now,
+        proof,
+      );
+      await repo.cancel(admin.id, anonymousItem.source_id, anonymousItem.revision);
+      await repo.import(
+        admin.id,
+        [
+          {
+            ...make("unused"),
+            source_id: anonymousItem.source_id,
+            public_name,
+            avatar_url: "",
+            replaces_revision: anonymousItem.revision,
+          },
+        ],
+        now,
+        proof,
+      );
+      const result = await repo.publishDue(due, 25, async () => true);
+      assert.equal(result.length, 1);
+      const anonymousPost = await db.community_post.findUniqueOrThrow({
+        where: { id: result[0].postId },
+      });
+      assert.equal(anonymousPost.anonymous, true);
+      assert.equal(anonymousPost.editorial_name, null);
+      assert.equal(anonymousPost.editorial_avatar, null);
+      assert.equal((await repo.publishDue(due, 25, async () => true)).length, 0);
+    }
   } finally {
     await db.editorial_schedule.deleteMany({ where: { admin_id: admin.id } });
     await db.community_post.deleteMany({ where: { community_id: community.id } });

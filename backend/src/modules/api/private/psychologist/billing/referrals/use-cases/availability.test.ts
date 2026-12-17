@@ -1,16 +1,10 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import ts from "typescript";
-import { referralCodePattern } from "@/modules/billing/referrals/code-format";
+import type { IReferralsDTO } from "../DTOs/IReferralsDTO";
+import { checkCode } from "./services";
 
 // Execute the actual service with isolated read dependencies: no database or provider requests.
 function fixture() {
-  const source = readFileSync(`${__dirname}/services.ts`, "utf8");
-  const body = source.slice(
-    source.indexOf("export async function checkCode"),
-    source.indexOf("async function context"),
-  );
   const reads: string[] = [];
   const state = {
     enabled: true,
@@ -20,14 +14,6 @@ function fixture() {
     eligible: true,
     fail: false,
   };
-  class BillingError extends Error {
-    constructor(
-      public code: string,
-      public status: number,
-    ) {
-      super(code);
-    }
-  }
   const repository = {
     codeOwner: async (code: string) => {
       reads.push(code);
@@ -36,30 +22,21 @@ function fixture() {
     contract: async () => (state.contract ? { id: "subscription" } : null),
     coverage: async () => null,
   };
-  const check = new Function(
-    "context",
-    "enabled",
-    "repository",
-    "referralCodePattern",
-    "readStripeReferralMembership",
-    "eligibleStripeReferrer",
-    "StripeBillingError",
-    ts.transpileModule(body.replace("export async", "async"), {
-      compilerOptions: { target: ts.ScriptTarget.ES2022 },
-    }).outputText + ";return checkCode;",
-  )(
-    async () => ({ profile: { id: "recipient" }, mode: "live", accountId: "account" }),
-    () => state.enabled,
+  const dependencies = {
+    context: async () => ({ profile: { id: "recipient" }, mode: "live", accountId: "account" }),
+    enabled: () => state.enabled,
     repository,
-    referralCodePattern,
-    async () => {
+    readStripeReferralMembership: async () => {
       if (state.fail) throw new Error("provider unavailable");
       return { evidence: {} };
     },
-    () => state.eligible,
-    BillingError,
-  );
-  return { check: (code = " tulioab23 ") => check({ b: { code } }), state, reads };
+    eligibleStripeReferrer: () => state.eligible,
+  } as unknown as NonNullable<Parameters<typeof checkCode>[1]>;
+  return {
+    check: (code = " tulioab23 ") => checkCode({ b: { code } } as IReferralsDTO, dependencies),
+    state,
+    reads,
+  };
 }
 
 test("availability normalizes validated body, reads eligibility and returns no owner details", async () => {

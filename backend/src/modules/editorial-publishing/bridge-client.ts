@@ -1,6 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { EditorialError } from "./policy";
+import { EditorialError, isAnonymousName } from "./policy";
 
 const hash = z.string().regex(/^[a-f0-9]{64}$/);
 export const bridgeRowSchema = z
@@ -17,9 +17,11 @@ export const bridgeRowSchema = z
         mime: z.enum(["image/jpeg", "image/png", "image/webp"]),
         base64: z.string().max(6990510).optional(),
       })
-      .strict(),
+      .strict()
+      .nullable(),
   })
-  .strict();
+  .strict()
+  .refine((row) => isAnonymousName(row.cells[1]) || row.photo !== null);
 export type BridgeRow = z.infer<typeof bridgeRowSchema>;
 export const inspectSchema = z.union([
   bridgeRowSchema,

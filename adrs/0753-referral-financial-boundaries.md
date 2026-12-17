@@ -12,6 +12,10 @@ zerada como pagamento confirmado criaria receita ficticia e recompensas em cadei
 
 ## Decisoes
 
+- Na revisao de publicacao de 2026-12-16, o schema de aceite passa a ser
+  importavel diretamente e o preflight aceita dependencias de leitura para testes.
+  Isso elimina execucao dinamica de trechos de fonte sem alterar as dependencias
+  usadas em producao, a validacao de elegibilidade ou qualquer operacao financeira.
 - Lancamento somente Stripe, incluindo contratos Stripe preexistentes elegiveis
   como indicadores. Decisao confirmada pelo usuario em 2026-12-15: Mercado Pago
   nao e mais utilizado e fica fora do escopo. Nao exigir nova assinatura para

@@ -2969,3 +2969,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 388 | [TASK-388 - Email de solicitacao de avaliacao](TASK-388-review-request-email.md) | Implementada localmente |
 | 389 | [TASK-389 - Respostas profissionais em Oportunidades](TASK-389-opportunity-professional-replies.md) | Implementada localmente |
 | 390 | [TASK-390 - Programa de indicacoes profissionais](TASK-390-professional-referrals.md) | Em implementacao local |
+
+| 391 | [TASK-391 - Publicacao pela presenca na planilha e anonimato](TASK-391-editorial-sheet-eligibility.md) | Validada localmente; publicacao autorizada |

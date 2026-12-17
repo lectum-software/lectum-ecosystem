@@ -1,34 +1,12 @@
 import { useEffect, useRef } from "react";
-import { z } from "zod";
 import type { StripeBillingConfig } from "@/api/generator/types/stripe-billing";
 import { useFormList } from "@/hooks/form";
-import { referralCodePattern } from "@/utils/referral-code";
-
-const schema = (requireAcceptance: boolean) =>
-  z
-    .object({
-      code: z
-        .string()
-        .trim()
-        .refine(
-          (value) => !value || referralCodePattern.test(value),
-          "Confira o código de indicação.",
-        ),
-      accepted: z.boolean(),
-    })
-    .superRefine((value, context) => {
-      if ((requireAcceptance || value.code) && !value.accepted)
-        context.addIssue({
-          code: "custom",
-          path: ["accepted"],
-          message: "Aceite as condições da assinatura para continuar.",
-        });
-    });
+import { referralCodePattern, referralConsentSchema } from "@/utils/referral-code";
 
 export const useReferralConsent = (config: StripeBillingConfig, requireAcceptance = false) => {
   const form = useFormList<{ code: string; accepted: boolean }>({
     fields: [],
-    schema: schema(requireAcceptance),
+    schema: referralConsentSchema(requireAcceptance),
     defaultValues: {
       code: config.referral?.selected_code ?? "",
       accepted: false,

@@ -838,3 +838,5 @@ Formato recomendado:
 - [ADR-0751 — Email unico de avaliacao por publicacao](0751-review-request-email.md)
 - [ADR-0752 — Contagem profissional no desempate de oportunidades](0752-opportunity-professional-replies.md)
 - [ADR-0753 — Separar cobertura por indicacao de pagamentos reais](0753-referral-financial-boundaries.md)
+
+- [ADR-0754 — Publicacao pela presenca na planilha e anonimato](0754-editorial-sheet-eligibility.md)

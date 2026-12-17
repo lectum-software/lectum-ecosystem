@@ -68,6 +68,14 @@ const modules = {
       return {available: code !== 'NOPEAB23'};
     };`,
 };
+const buildRequire = createRequire(require.resolve("../../backend/node_modules/tsx/package.json"));
+modules.zod = buildRequire("esbuild").buildSync({
+  entryPoints: [require.resolve("zod")],
+  bundle: true,
+  platform: "browser",
+  format: "cjs",
+  write: false,
+}).outputFiles[0].text;
 for (const [name, file] of Object.entries({
   "@/components/billing/referral-rules-modal": "components/billing/referral-rules-modal.tsx",
   "./referral-rules-content": "components/billing/referral-rules-content.tsx",
@@ -141,7 +149,10 @@ try {
     await summary.locator("svg").click();
     await code.fill("TULIOAB23");
     await page.getByText("Código disponível.", { exact: false }).waitFor();
-    assert.equal(await page.getByRole("button", { name: "Cadastrar cartão", exact: true }).count(), 1);
+    assert.equal(
+      await page.getByRole("button", { name: "Cadastrar cartão", exact: true }).count(),
+      1,
+    );
     await page.locator('input[name="accepted"]').check();
     await summary.click();
     await summary.focus();

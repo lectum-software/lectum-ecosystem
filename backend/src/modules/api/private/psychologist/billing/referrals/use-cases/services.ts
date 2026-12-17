@@ -13,8 +13,18 @@ const enabled = () =>
   process.env.BILLING_REFERRALS_ENABLED === "true" &&
   process.env.BILLING_REFERRAL_CHECKOUT_ENABLED === "true";
 
+const availabilityDependencies = {
+  context,
+  enabled,
+  repository,
+  readStripeReferralMembership,
+  eligibleStripeReferrer,
+};
+
 // Read-only preflight. Registration still validates recipient eligibility atomically.
-export async function checkCode(data: IReferralsDTO) {
+export async function checkCode(data: IReferralsDTO, dependencies = availabilityDependencies) {
+  const { context, enabled, repository, readStripeReferralMembership, eligibleStripeReferrer } =
+    dependencies;
   const { profile, mode, accountId } = await context(data);
   const code = data.b?.code.trim().toUpperCase() ?? "";
   if (
