@@ -840,3 +840,5 @@ Formato recomendado:
 - [ADR-0753 — Separar cobertura por indicacao de pagamentos reais](0753-referral-financial-boundaries.md)
 
 - [ADR-0754 — Publicacao pela presenca na planilha e anonimato](0754-editorial-sheet-eligibility.md)
+
+- [ADR-0755 — Foto opcional para autores editoriais com nome](0755-editorial-optional-photo.md)

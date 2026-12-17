@@ -13,14 +13,13 @@ export const applyEditorialAuthor = <T extends PublicAuthor>(
     post.anonymous ||
     post.author.deleted ||
     post.author.role !== "paciente" ||
-    !post.editorial_name ||
-    !post.editorial_avatar
+    !post.editorial_name
   )
     return author;
   return {
     ...author,
     id: `editorial-${post.id}`,
     name: post.editorial_name,
-    avatar: post.editorial_avatar,
+    avatar: post.editorial_avatar || null,
   };
 };

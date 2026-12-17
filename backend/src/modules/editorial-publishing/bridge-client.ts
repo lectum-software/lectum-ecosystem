@@ -21,7 +21,11 @@ export const bridgeRowSchema = z
       .nullable(),
   })
   .strict()
-  .refine((row) => isAnonymousName(row.cells[1]) || row.photo !== null);
+  .refine(
+    (row) =>
+      isAnonymousName(row.cells[1]) ||
+      (row.cells[2].trim() === "" ? row.photo === null : row.photo !== null),
+  );
 export type BridgeRow = z.infer<typeof bridgeRowSchema>;
 export const inspectSchema = z.union([
   bridgeRowSchema,

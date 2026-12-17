@@ -68,7 +68,7 @@ test("editorial identity is fixed per post while ordinary and anonymous identity
   );
 });
 
-test("anonymous names accept accents, case and spaces; named posts still require a photo", async () => {
+test("anonymous names accept accents, case and spaces; named posts accept an empty photo", async () => {
   const { isAnonymousName, snapshotSchema } = await import("./policy");
   for (const name of ["Anonimo", "Anônimo", " ANÔNIMO ", "anonimo", "Ano\u0302nimo"]) {
     assert.equal(isAnonymousName(name), true);
@@ -76,5 +76,22 @@ test("anonymous names accept accents, case and spaces; named posts still require
   }
   for (const name of ["Ana Clara", "Anonimo Silva", "Anônima", ""])
     assert.equal(isAnonymousName(name), false);
-  assert.equal(snapshotSchema.safeParse({ ...snapshot, avatar_url: "" }).success, false);
+  assert.equal(snapshotSchema.safeParse({ ...snapshot, avatar_url: "" }).success, true);
+  assert.equal(snapshotSchema.safeParse({ ...snapshot, avatar_url: "broken" }).success, false);
+});
+
+test("named editorial author without a photo never falls back to the internal account", () => {
+  const author = { id: "internal", name: "Lectum", avatar: "internal.jpg" };
+  for (const editorial_avatar of [null, undefined, ""]) {
+    assert.deepEqual(
+      applyEditorialAuthor(author, {
+        id: "named-no-photo",
+        anonymous: false,
+        editorial_name: "Bianca Mariano",
+        editorial_avatar,
+        author: { deleted: false, role: "paciente" },
+      }),
+      { id: "editorial-named-no-photo", name: "Bianca Mariano", avatar: null },
+    );
+  }
 });

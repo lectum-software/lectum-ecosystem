@@ -2971,3 +2971,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 390 | [TASK-390 - Programa de indicacoes profissionais](TASK-390-professional-referrals.md) | Em implementacao local |
 
 | 391 | [TASK-391 - Publicacao pela presenca na planilha e anonimato](TASK-391-editorial-sheet-eligibility.md) | Validada localmente; publicacao autorizada |
+
+| 392 | [TASK-392 - Publicacao com nome e foto opcional](TASK-392-editorial-optional-photo.md) | Validada localmente; publicacao pendente |

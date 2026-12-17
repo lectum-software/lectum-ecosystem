@@ -36,8 +36,7 @@ export const snapshotSchema = z
     scheduled_at: z.iso.datetime({ offset: true }),
     timezone: z.literal("America/Sao_Paulo"),
   })
-  .strict()
-  .refine((post) => isAnonymousName(post.public_name) || post.avatar_url !== "");
+  .strict();
 export const importSchema = z
   .object({
     spreadsheet_id: z.literal(EDITORIAL_SHEET),

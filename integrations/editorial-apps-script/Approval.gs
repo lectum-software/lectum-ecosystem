@@ -101,7 +101,7 @@ function inspect_(table, id, photo) {
   if (!sameRevision_(state,snap) || (photo && snap.photo && snap.photo.sha256 !== state.photoHash)) return {state:'pending'};
   return {state:'approved',source_id:id,source_revision:snap.source_revision,approved_at:state.approved_at,
     scheduled_at:snap.scheduled_at,cells:snap.cells,
-    photo:anonymousName_(snap.cells[1]) ? null : photo ? snap.photo : {mime:snap.mime,sha256:state.photoHash}};
+    photo:snap.photo === null ? null : photo ? snap.photo : {mime:snap.mime,sha256:state.photoHash}};
 }
 function sincronizarLectum() {
   owner_(); if (!enabled_()) return;
