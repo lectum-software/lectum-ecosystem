@@ -10,6 +10,7 @@ import {
 import "./billing-plan-offer.test.mjs";
 import "./referral-code.test.mjs";
 import "../app/app/profissional/indicacoes/loading.test.mjs";
+import "../app/app/profissional/indicacoes/ineligibility-copy.test.mjs";
 import "../components/billing/referral-menu.test.mjs";
 import {
   buildStripeBillingReturnUrl,

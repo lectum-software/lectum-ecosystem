@@ -17,6 +17,7 @@ import { useAppSelector } from "@/hooks/redux";
 import { useAuthTokenPresence } from "@/hooks/use-auth-token-presence";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { PrivateTemplate } from "@/templates/private";
+import { referralIneligibilityCopy } from "./ineligibility-copy";
 
 const statusLabels = {
   pending: "Aguardando validação",
@@ -55,6 +56,7 @@ export function ReferralDashboardLogic() {
       toast.error("Não foi possível gerar seu código. Confira sua assinatura e tente novamente."),
   });
   const data = query.data;
+  const ineligibilityCopy = referralIneligibilityCopy(user?.psychologist_profile?.subscriptions);
   const historyQuery = useQuery({
     queryKey: ["professional-referrals", user?.id, "history", page, filter],
     queryFn: () => getReferralHistory(page, filter),
@@ -133,9 +135,11 @@ export function ReferralDashboardLogic() {
                     registrados permanecem no histórico.
                   </p>
                 ) : !data.eligible ? (
-                  <p className="text-sm text-muted">
-                    Para enviar novos convites, é necessário ter uma assinatura mensal paga, em dia
-                    e com renovação ativa.
+                  <p
+                    className={`text-sm leading-6 ${ineligibilityCopy ? "text-danger" : "text-muted"}`}
+                  >
+                    {ineligibilityCopy ??
+                      "Para enviar novos convites, é necessário ter uma assinatura mensal paga, em dia e com renovação ativa."}
                   </p>
                 ) : data.code ? (
                   <div className="space-y-3">

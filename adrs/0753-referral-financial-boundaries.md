@@ -12,6 +12,12 @@ zerada como pagamento confirmado criaria receita ficticia e recompensas em cadei
 
 ## Decisoes
 
+- Em 2026-12-17, avisos de cortesia e plano gratuito passam a explicar em vermelho
+  a necessidade de assinatura paga do Plano Profissional. Classificacao local serve
+  apenas ao texto, com beneficios vigentes e origem administrativa ja existentes;
+  servidor permanece responsavel por elegibilidade e bloqueio. A retirada de
+  "mensal" da mensagem nao amplia as regras financeiras do programa.
+
 - Na revisao de publicacao de 2026-12-16, o schema de aceite passa a ser
   importavel diretamente e o preflight aceita dependencias de leitura para testes.
   Isso elimina execucao dinamica de trechos de fonte sem alterar as dependencias

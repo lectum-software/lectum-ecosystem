@@ -4,6 +4,14 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Avisos de plano no painel (2026-12-17)
+
+- [x] Cortesia e plano gratuito usam os textos aprovados sobre assinatura paga do Plano Profissional, em vermelho (token danger).
+- [x] Elegibilidade continua exclusiva do servidor; nenhum bloqueio, contrato ou cobranca foi alterado.
+- [x] Perfil desconhecido e outras restricoes preservam a mensagem generica; assinatura profissional vigente tem prioridade sobre registro gratuito.
+- [x] Testes de classificacao e browser isolado com componente real em 390/1280: cortesia, gratuito e elegivel; sem overflow e sem controles de convite nos estados bloqueados.
+- Referencia visual: captura e previa aprovadas em conversa; Builder indisponivel nesta sessao. Ajuste local, sem publicacao.
+
 ### Preparacao da publicacao 0.1.916 (2026-12-16)
 
 - [x] Publicacao autorizada pelo usuario apos aprovacao da previa e textos finais.
