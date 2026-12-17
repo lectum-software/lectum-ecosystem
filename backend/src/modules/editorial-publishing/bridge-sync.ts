@@ -76,8 +76,7 @@ export class EditorialSheetSync {
       )
         throw new EditorialError("editorial_conflict");
       const anonymous = isAnonymousName(row.cells[1]);
-      if (!anonymous && !withPhoto.photo) throw new EditorialError("editorial_invalid");
-      const avatar = anonymous ? "" : await saveBridgePhoto(withPhoto.photo!);
+      const avatar = anonymous || !withPhoto.photo ? "" : await saveBridgePhoto(withPhoto.photo);
       const input = snapshotSchema.parse({
         source_id: id,
         approval: "Aprovado",

@@ -52,7 +52,7 @@ test("bridge avatar validates actual image bytes and the approved digest", async
   );
 });
 
-test("bridge accepts no photo only for an anonymous row", async () => {
+test("bridge accepts no photo for anonymous or a named row with an empty photo link", async () => {
   const { bridgeRowSchema } = await import("./bridge-client");
   const row = {
     state: "approved",
@@ -79,6 +79,15 @@ test("bridge accepts no photo only for an anonymous row", async () => {
       ...row,
       cells: row.cells.map((v, i) => (i === 1 ? "João Pedro" : v)),
     }).success,
-    false,
+    true,
   );
+  const named = { ...row, cells: row.cells.map((v, i) => (i === 1 ? "João Pedro" : v)) };
+  const linked = {
+    ...named,
+    cells: named.cells.map((v, i) => (i === 2 ? "https://drive.google.com/file/d/photo/view" : v)),
+  };
+  assert.equal(bridgeRowSchema.safeParse(linked).success, false);
+  const photo = { mime: "image/png", sha256: "b".repeat(64) };
+  assert.equal(bridgeRowSchema.safeParse({ ...linked, photo }).success, true);
+  assert.equal(bridgeRowSchema.safeParse({ ...named, photo }).success, false);
 });

@@ -266,7 +266,7 @@ export class EditorialRepository {
             anonymous: isAnonymousName(item.public_name),
             status: "publicado",
             editorial_name: isAnonymousName(item.public_name) ? null : item.public_name,
-            editorial_avatar: isAnonymousName(item.public_name) ? null : item.avatar_url,
+            editorial_avatar: isAnonymousName(item.public_name) ? null : item.avatar_url || null,
             createdAt: now,
           },
         });

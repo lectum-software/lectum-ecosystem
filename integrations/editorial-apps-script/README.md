@@ -1,10 +1,10 @@
 # Publicacao automatica pela planilha
 
-Versao local atual: ADR-0754 / TASK-391. Instalar o backend atualizado antes do Apps Script.
+Versao local atual: ADR-0755 / TASK-392. Instalar o backend atualizado antes do Apps Script.
 
 ## Regra atual
 
-Linhas completas e validas em B:J entram automaticamente na fila. K nao controla mais a publicacao, mesmo com valores antigos. Anonimo ou Anônimo no nome (qualquer caixa, espacos externos ignorados) ativa o anonimato nativo; D pode ficar vazio e qualquer foto preenchida e ignorada. Demais nomes exigem foto valida na pasta autorizada. Linhas incompletas, formulas nos dados utilizados, IDs duplicados e horarios vencidos sao bloqueados. Coluna L informa resultado e M recebe somente link confirmado pelo servidor.
+Linhas completas e validas em B:J entram automaticamente na fila. K nao controla mais a publicacao, mesmo com valores antigos. Anonimo ou Anônimo no nome (qualquer caixa, espacos externos ignorados) ativa o anonimato nativo; D pode ficar vazio e qualquer foto preenchida e ignorada. Demais nomes podem deixar D vazio para usar as iniciais nativas da Lectum. Quando preenchida, a foto precisa ser valida e pertencer a pasta autorizada. Linhas incompletas, formulas nos dados utilizados, IDs duplicados e horarios vencidos sao bloqueados. Coluna L informa resultado e M recebe somente link confirmado pelo servidor.
 
 Revisoes ainda nao publicadas sao atualizadas automaticamente, sem nova aprovacao. Para impedir publicacao, retire a linha antes do processamento final. Ja publicado nao e apagado nem republicado. Validacao e publicacao nao sao uma transacao distribuida: uma remocao concorrente pode ocorrer apos o commit.
 
