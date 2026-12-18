@@ -16,6 +16,13 @@ export const stripeBillingConfirmationKind = (
 
 export const canRetryStripeBillingOperation = (state: unknown) => state === "failed";
 
+export const isStripeReferralOnboardingPending = (
+  operation: StripeBillingOperationSummary | null | undefined,
+) =>
+  operation?.kind === "checkout" &&
+  operation.state === "processing" &&
+  operation.referral_status === "pending_validation";
+
 export const stripeBillingOperationErrorCode = (
   value: unknown,
 ): StripeBillingOperationErrorCode | null =>

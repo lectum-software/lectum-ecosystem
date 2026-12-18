@@ -49,13 +49,15 @@ const modules = {
       R.createElement('input',{type:'checkbox',name,disabled,checked:control.values[name],onChange:e=>control.set(name,e.target.checked)}),checkboxLabel,
       control.error && R.createElement('p',{role:'alert'},control.error));`,
   "./use-stripe-operation":
-    "exports.useStripeOperation = () => ({busy:false,begin:async value=>{window.submitted=value; return null;}});",
+    "exports.useStripeOperation = () => {const [operation,setOperation] = require('react').useState(null); window.setPendingOperation=setOperation; return {operation,busy:false,begin:async value=>{window.submitted=value; return null;}};};",
   "@/utils/stripe-billing": `exports.isStripePublishableKey = () => true;
     exports.isStripeBillingQuoteValid = () => true;
+    exports.isStripeReferralOnboardingPending = operation => operation?.kind === 'checkout' && operation.state === 'processing' && operation.referral_status === 'pending_validation';
     exports.canRetryStripeBillingOperation = () => false;`,
   "@/components/ui/inline-alert":
     "exports.InlineAlert = ({children}) => require('react').createElement('p',null,children);",
-  "@/components/ui/loading-state": "exports.LoadingState = () => null;",
+  "@/components/ui/loading-state":
+    "exports.LoadingState = ({label}) => require('react').createElement('p',null,label);",
   "@/registry/new-york-v4/ui/button":
     "exports.Button = ({children,...props}) => require('react').createElement('button',props,children);",
   "@/lib/utils": "exports.cn = (...values) => values.filter(Boolean).join(' ');",
@@ -230,6 +232,24 @@ try {
       false,
     );
     assert.deepEqual(errors, []);
+    await page.evaluate(() =>
+      window.setPendingOperation({
+        kind: "checkout",
+        state: "processing",
+        referral_status: "pending_validation",
+      }),
+    );
+    await page.getByText("Continuando seu cadastro", { exact: true }).waitFor();
+    assert.equal(await page.getByRole("button", { name: "Verificar status" }).count(), 0);
+    assert.equal(
+      await page.getByRole("link", { name: "Concluir endereço de cobrança" }).count(),
+      0,
+    );
+    assert.equal(
+      await page.getByRole("link", { name: "Validar registro profissional" }).count(),
+      0,
+    );
+    await page.screenshot({ path: path.join(out, `${width}-continuing.png`) });
     await page.close();
     console.log(
       `PASS ${width}px: final consent, modal/escape/focus, no navigation, persistence, validation with/without code, stable card mount, no overflow`,

@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import "../app/app/professional/billing/components/use-stripe-operation.test.mjs";
+
+test("pending referral continues registration without a menu of onboarding steps", () => {
+  const form = readFileSync(
+    new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    form,
+    /Concluir endereço de cobrança|Validar registro profissional|Indicação registrada/,
+  );
+  assert.match(form, /Continuando seu cadastro/);
+});
 
 test("shared referral rules explain qualification, sequential credits and cancellation", () => {
   const rules = readFileSync(

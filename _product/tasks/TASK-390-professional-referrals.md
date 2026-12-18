@@ -700,3 +700,10 @@ preexistentes, sem substituir contrato nem reativar renovacao cancelada.
 Referencia visual: captura fornecida pelo usuario. Builder nao foi utilizado;
 o ajuste remove controles indevidos do componente existente, sem redesenho.
 ADR-0753 documenta a continuacao duravel e seus limites de seguranca.
+## Continuidade automatica apos confirmar o cartao (2026-12-17)
+
+- [x] Checkout com indicacao confirmada segue para endereco e validacao profissional sem menu de escolhas.
+- [x] Retomada e retorno bancario usam a mesma verificacao canonica e capacidade atual do backend.
+- [x] Ausencia de capacidade ou falha de rede preserva tentativa segura; nao ativa beneficios nem cria cobranca.
+- [x] Fluxo comum sem indicacao permanece inalterado.
+- Referencia visual: captura do usuario nesta conversa; Builder indisponivel nesta sessao.
