@@ -25,9 +25,7 @@ export function ResumeReferral() {
       ? isProfessionalSubscriptionActive(current.data.current)
         ? PSYCHOLOGIST_ONBOARDING_PATHS.completion
         : current.data.referral_registration_pending
-          ? current.data.billing_address_complete
-            ? PSYCHOLOGIST_ONBOARDING_PATHS.cfp
-            : PSYCHOLOGIST_ONBOARDING_PATHS.billingAddress
+          ? PSYCHOLOGIST_ONBOARDING_PATHS.completion
           : null
       : null;
   useEffect(() => {

@@ -20,6 +20,7 @@ import { LegalAcceptanceRequest } from "@/components/legal/acceptance-request";
 import { canPromptLegalOnPath } from "@/components/legal/policy";
 import { CourtesyExpiryBanner } from "@/components/notifications/courtesy-expiry-banner";
 import { useVerificationVideo } from "@/components/notifications/use-verification-video";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Logo, LogoIcon } from "@/components/ui/logo";
 import { PageShell } from "@/components/ui/page-shell";
@@ -36,8 +37,7 @@ import { COMMUNITY_CREATE_POST_HREF } from "@/utils/community";
 import { markCommunityPublishTipSeen } from "@/utils/community-publish-tip";
 import { recordAppNavigationPoint } from "@/utils/navigation-history";
 import {
-  getPaidSubscriptionNextPath,
-  getPsychologistPaidOnboardingRequirementPath,
+  getProfessionalRegistrationRequirementPath,
   PSYCHOLOGIST_ONBOARDING_PATHS,
 } from "@/utils/psychologist-onboarding";
 
@@ -54,6 +54,7 @@ import {
   NOTIFICATIONS_HREF,
   NotificationUnreadIndicator,
   normalizePathname,
+  PAID_ONBOARDING_MANAGEMENT_PATHS,
   type PrivateTemplateProps,
   RESTRICTED_AREA_COPY_BY_PATH,
   shouldShowMobileNavigationForPath,
@@ -116,19 +117,30 @@ const PrivateTemplateContent = ({
   }, [dispatch, hidrate.data]);
 
   const sessionUser = hasToken && !hidrate.isError ? (hidrate.data ?? storedUser) : null;
-  const profileRequirement = getPsychologistPaidOnboardingRequirementPath(sessionUser);
+  const needsRegistrationCheck = Boolean(hasToken && sessionUser?.role === "psicologo");
   const addressCheck = useQuery({
     queryKey: keys.psychologistBilling.current(),
     queryFn: getPsychologistBillingCurrent,
-    enabled: Boolean(
-      hasToken && profileRequirement === PSYCHOLOGIST_ONBOARDING_PATHS.billingAddress,
-    ),
+    enabled: needsRegistrationCheck,
     retry: false,
     refetchOnWindowFocus: false,
   });
   const navigation = useMemo(() => getNavigation(sessionUser?.role), [sessionUser?.role]);
   const shouldShowNavigation = showNavigation ?? showHeader;
   const normalizedPathname = normalizePathname(pathname);
+  const registrationCheckReady = addressCheck.isSuccess && addressCheck.isFetchedAfterMount;
+  const registrationRequirement = registrationCheckReady
+    ? getProfessionalRegistrationRequirementPath(sessionUser, addressCheck.data)
+    : null;
+  const isRegistrationManagementPath =
+    normalizedPathname === PSYCHOLOGIST_ONBOARDING_PATHS.completion ||
+    PAID_ONBOARDING_MANAGEMENT_PATHS.has(normalizedPathname);
+  const registrationBlocksPage =
+    needsRegistrationCheck &&
+    !isRegistrationManagementPath &&
+    (!registrationCheckReady ||
+      (registrationRequirement !== null &&
+        !canStayDuringPaidOnboarding(normalizedPathname, registrationRequirement)));
   const navigationContextPathname = getNavigationContextPathname(normalizedPathname);
   const shouldRenderMobileNavigation =
     shouldShowNavigation &&
@@ -211,18 +223,12 @@ const PrivateTemplateContent = ({
     if (!hasToken || isSessionLoading || shouldShowSessionError) return;
     if (sessionUser?.need_reset) return;
 
-    let requiredPath: string | null = profileRequirement;
-    if (requiredPath === PSYCHOLOGIST_ONBOARDING_PATHS.billingAddress) {
-      if (addressCheck.isPending || addressCheck.isFetching) return;
-      if (addressCheck.data?.billing_address_complete) {
-        const next = getPaidSubscriptionNextPath(sessionUser, addressCheck.data.current, true);
-        requiredPath = next === PSYCHOLOGIST_ONBOARDING_PATHS.completion ? null : next;
-      }
-    }
-
-    if (!requiredPath || canStayDuringPaidOnboarding(normalizedPathname, requiredPath)) return;
-
-    router.replace(requiredPath);
+    if (
+      !registrationRequirement ||
+      canStayDuringPaidOnboarding(normalizedPathname, registrationRequirement)
+    )
+      return;
+    router.replace(registrationRequirement);
   }, [
     hasToken,
     isSessionLoading,
@@ -230,10 +236,7 @@ const PrivateTemplateContent = ({
     router,
     sessionUser,
     shouldShowSessionError,
-    profileRequirement,
-    addressCheck.isPending,
-    addressCheck.isFetching,
-    addressCheck.data,
+    registrationRequirement,
   ]);
 
   useEffect(() => {
@@ -593,6 +596,29 @@ const PrivateTemplateContent = ({
         </PageShell>
         {navigationMarkup}
       </>
+    );
+  }
+
+  if (registrationBlocksPage) {
+    return (
+      <PageShell contentClassName="grid min-h-[55vh] place-items-center">
+        {addressCheck.isError ? (
+          <InlineAlert title="Não foi possível conferir seu cadastro" variant="error">
+            <button
+              className="mt-3 text-primary underline"
+              type="button"
+              onClick={() => void addressCheck.refetch()}
+            >
+              Tentar novamente
+            </button>
+            <Link className="ml-4 text-primary underline" href="/app/profissional/assinatura">
+              Minha assinatura
+            </Link>
+          </InlineAlert>
+        ) : (
+          <LoadingState label="Verificando a próxima etapa do cadastro" />
+        )}
+      </PageShell>
     );
   }
 

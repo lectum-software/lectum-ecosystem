@@ -1,5 +1,8 @@
 import type { user } from "@/api/generator/types";
-import type { ProfessionalSubscription } from "@/api/generator/types/billing";
+import type {
+  BillingCurrentResponse,
+  ProfessionalSubscription,
+} from "@/api/generator/types/billing";
 import { hasSubscriptionBenefits } from "./subscription-period";
 
 export const PSYCHOLOGIST_ONBOARDING_PATHS = {
@@ -82,12 +85,18 @@ export const getPaidSubscriptionNextPath = (
   data: Partial<Pick<user, "role" | "psychologist_profile">> | null | undefined,
   subscription: ProfessionalSubscription | null | undefined,
   billingAddressComplete: boolean | undefined,
+  referralRegistrationPending = false,
 ) => {
-  if (data?.role !== "psicologo" || !isProfessionalSubscriptionActive(subscription)) {
+  // This server capability permits onboarding only, never subscription benefits.
+  if (
+    data?.role !== "psicologo" ||
+    (!referralRegistrationPending && !isProfessionalSubscriptionActive(subscription))
+  ) {
     return PSYCHOLOGIST_ONBOARDING_PATHS.plans;
   }
   const end = subscription?.current_period_end;
-  if (end && !(new Date(end).getTime() > Date.now())) return PSYCHOLOGIST_ONBOARDING_PATHS.plans;
+  if (!referralRegistrationPending && end && !(new Date(end).getTime() > Date.now()))
+    return PSYCHOLOGIST_ONBOARDING_PATHS.plans;
   if (!isAdministrativeCourtesySubscription(subscription) && billingAddressComplete !== true) {
     return PSYCHOLOGIST_ONBOARDING_PATHS.billingAddress;
   }
@@ -95,7 +104,9 @@ export const getPaidSubscriptionNextPath = (
   if (!isPaidRegistryVerificationComplete(data.psychologist_profile, subscription)) {
     return PSYCHOLOGIST_ONBOARDING_PATHS.cfp;
   }
-  return PSYCHOLOGIST_ONBOARDING_PATHS.completion;
+  return referralRegistrationPending
+    ? PSYCHOLOGIST_ONBOARDING_PATHS.profileSetup
+    : PSYCHOLOGIST_ONBOARDING_PATHS.completion;
 };
 
 const hasBillingAddress = (profile: PsychologistProfileLike) =>
@@ -107,6 +118,29 @@ const hasBillingAddress = (profile: PsychologistProfileLike) =>
       profile.professional_address_city?.trim() &&
       profile.professional_address_state?.trim(),
   );
+
+// A complete profile is optional; only fiscal address, contact and registry gate navigation.
+export const getProfessionalRegistrationRequirementPath = (
+  data: Partial<Pick<user, "role" | "psychologist_profile">> | null | undefined,
+  billing: BillingCurrentResponse,
+) => {
+  if (
+    data?.role !== "psicologo" ||
+    (!billing.referral_registration_pending && !isProfessionalSubscriptionActive(billing.current))
+  )
+    return null;
+  const next = getPaidSubscriptionNextPath(
+    data,
+    billing.current,
+    billing.billing_address_complete,
+    billing.referral_registration_pending === true,
+  );
+  return next === PSYCHOLOGIST_ONBOARDING_PATHS.completion ||
+    next === PSYCHOLOGIST_ONBOARDING_PATHS.profileSetup ||
+    next === PSYCHOLOGIST_ONBOARDING_PATHS.plans
+    ? null
+    : next;
+};
 
 export const getPsychologistPaidOnboardingRequirementPath = (
   data: Partial<Pick<user, "role" | "psychologist_profile">> | null | undefined,

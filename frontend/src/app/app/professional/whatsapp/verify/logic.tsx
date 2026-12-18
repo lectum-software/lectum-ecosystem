@@ -1,12 +1,15 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, CheckCircle2, Loader2, UserRound } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import keys from "@/api/cache/keys";
 import { usePsychologistWhatsappVerification } from "@/api/callers/psychologist-whatsapp-verification";
 import { getSafeApiErrorMessage } from "@/api/errors";
+import { getPsychologistBillingCurrent } from "@/api/req/psychologist-billing";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LoadingState } from "@/components/ui/loading-state";
 import { WhatsAppIcon } from "@/components/ui/whatsapp-icon";
@@ -16,6 +19,7 @@ import { PrivateTemplate } from "@/templates/private";
 import {
   getActiveProfessionalSubscription,
   getAfterPhoneVerificationPath,
+  isProfessionalSubscriptionActive,
   PSYCHOLOGIST_ONBOARDING_PATHS,
 } from "@/utils/psychologist-onboarding";
 import { toWhatsappPhoneE164, usePhoneForm, type WhatsappPhoneForm } from "./use-form";
@@ -104,6 +108,12 @@ const SavedConfirmation = ({ nextHref, phone }: { nextHref: string; phone: strin
 export const WhatsappVerificationLogic = () => {
   const router = useRouter();
   const user = useAppSelector((state) => state.user);
+  const billing = useQuery({
+    queryKey: keys.psychologistBilling.current(),
+    queryFn: getPsychologistBillingCurrent,
+    enabled: user?.role === "psicologo",
+    retry: false,
+  });
   const [apiError, setApiError] = useState<string | null>(null);
   const [savedPhone, setSavedPhone] = useState<string | null>(null);
   const phoneForm = usePhoneForm(user?.psychologist_profile?.whatsapp);
@@ -112,6 +122,10 @@ export const WhatsappVerificationLogic = () => {
   const activeProfessionalSubscription = getActiveProfessionalSubscription(
     user?.psychologist_profile,
   );
+  const continuingProfessionalRegistration =
+    activeProfessionalSubscription ||
+    isProfessionalSubscriptionActive(billing.data?.current) ||
+    billing.data?.referral_registration_pending === true;
 
   const isPsychologist = user?.role === "psicologo";
 
@@ -122,7 +136,7 @@ export const WhatsappVerificationLogic = () => {
           setApiError(null);
           setSavedPhone(data.phone);
           toast.success("WhatsApp salvo com sucesso");
-          if (activeProfessionalSubscription)
+          if (continuingProfessionalRegistration)
             router.replace(PSYCHOLOGIST_ONBOARDING_PATHS.completion);
         },
         onError: (error) => setApiError(resolveApiError(error)),
@@ -159,7 +173,7 @@ export const WhatsappVerificationLogic = () => {
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             Voltar para configuração de WhatsApp
           </button>
-        ) : !activeProfessionalSubscription ? (
+        ) : !continuingProfessionalRegistration ? (
           <Link
             className="inline-flex items-center gap-2 text-sm font-semibold text-muted"
             href="/app/profissional/assinatura/planos"
@@ -175,6 +189,18 @@ export const WhatsappVerificationLogic = () => {
           ) : (
             <>
               <FormHeader />
+
+              {billing.isError ? (
+                <InlineAlert
+                  className="mt-6"
+                  title="Não foi possível conferir a próxima etapa"
+                  variant="error"
+                >
+                  <Button variant="outline" onClick={() => void billing.refetch()}>
+                    Tentar novamente
+                  </Button>
+                </InlineAlert>
+              ) : null}
 
               {!isPsychologist ? (
                 <InlineAlert className="mt-6" title="Perfil não autorizado" variant="warning">
@@ -195,7 +221,13 @@ export const WhatsappVerificationLogic = () => {
               >
                 <Button
                   className="h-14 w-full rounded-full text-base"
-                  disabled={!isPsychologist || request.isPending}
+                  disabled={
+                    !isPsychologist ||
+                    request.isPending ||
+                    billing.isPending ||
+                    billing.isFetching ||
+                    billing.isError
+                  }
                   type="submit"
                 >
                   {request.isPending ? (

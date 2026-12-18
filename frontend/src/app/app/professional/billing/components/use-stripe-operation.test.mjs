@@ -78,14 +78,14 @@ function harness({
   return { hook, navigations, counters };
 }
 
-test("confirmed referral advances to address, then registry, without marking payment complete", async () => {
+test("confirmed referral delegates next step without skipping phone or marking payment complete", async () => {
   for (const complete of [false, true]) {
     const h = harness({
       billing: { referral_registration_pending: true, billing_address_complete: complete },
     });
     await h.hook.verify(true);
     await h.hook.verify();
-    assert.deepEqual(h.navigations, [complete ? "/cfp" : "/address"]);
+    assert.deepEqual(h.navigations, ["/complete"]);
     assert.equal(h.counters.completed, 0);
     assert.equal(h.counters.billing, 1);
   }

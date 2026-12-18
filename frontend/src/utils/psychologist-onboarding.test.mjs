@@ -1,9 +1,11 @@
 import "../../scripts/register-source-modules.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const {
   getPaidSubscriptionNextPath,
+  getProfessionalRegistrationRequirementPath,
   getPsychologistPaidOnboardingRequirementPath,
   getPsychologistRegistrationEntryPath,
   getAfterPhoneVerificationPath,
@@ -11,6 +13,21 @@ const {
   PSYCHOLOGIST_ONBOARDING_PATHS: paths,
 } = await import("./psychologist-onboarding.ts");
 const { getProfileBillingAddress } = await import("./upgrade-address.ts");
+
+test("etapas de endereco e registro retomam resolvedor comum, nunca checkout", () => {
+  const address = readFileSync(
+    new URL("../app/app/professional/billing/address/logic.tsx", import.meta.url),
+    "utf8",
+  );
+  const registry = readFileSync(
+    new URL("../app/psychologist/cfp/logic.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.doesNotMatch(address, /data\.next_path === "\/app\/profissional\/cfp"/);
+  assert.match(address, /PSYCHOLOGIST_ONBOARDING_PATHS\.completion/);
+  assert.match(registry, /router\.replace\(nextStepHref\)/);
+  assert.doesNotMatch(registry, /assinatura\/pagamento/);
+});
 const { rememberBillingCompletion, readBillingCompletion } = await import(
   "./billing-completion-intent.ts"
 );
@@ -64,6 +81,108 @@ test("dados faltantes seguem endereco, WhatsApp e registro nesta ordem", () => {
       true,
     ),
     paths.cfp,
+  );
+});
+
+test("indicacao confirmada segue endereco, WhatsApp, registro e perfil sem assinatura ativa", () => {
+  for (const current of [
+    null,
+    { ...subscription, status: "inativa" },
+    {
+      ...subscription,
+      plan: { slug: "gratuito", active: true },
+    },
+  ]) {
+    const pending = { role: "psicologo", psychologist_profile: {} };
+    assert.equal(getPaidSubscriptionNextPath(pending, current, false, true), paths.billingAddress);
+    assert.equal(getPaidSubscriptionNextPath(pending, current, true, true), paths.phone);
+    pending.psychologist_profile.whatsapp = "5511999999999";
+    assert.equal(getPaidSubscriptionNextPath(pending, current, true, true), paths.cfp);
+    pending.psychologist_profile.crp_status = "aprovado";
+    assert.equal(getPaidSubscriptionNextPath(pending, current, true, true), paths.profileSetup);
+  }
+});
+
+test("retomada exige capacidade do servidor e nao concede beneficios", () => {
+  assert.equal(getPaidSubscriptionNextPath(user, null, true), paths.plans);
+  assert.equal(getPaidSubscriptionNextPath(user, null, true, false), paths.plans);
+  assert.equal(getPaidSubscriptionNextPath({ role: "paciente" }, null, true, true), paths.plans);
+  assert.equal(getPaidSubscriptionNextPath(null, null, true, true), paths.plans);
+  assert.equal(getPaidSubscriptionNextPath(user, null, undefined, true), paths.billingAddress);
+  assert.equal(
+    getPaidSubscriptionNextPath(
+      {
+        ...user,
+        psychologist_profile: {
+          whatsapp: " ",
+          crp_status: "aprovado",
+        },
+      },
+      null,
+      true,
+      true,
+    ),
+    paths.phone,
+  );
+  assert.equal(
+    getPaidSubscriptionNextPath(
+      {
+        ...user,
+        psychologist_profile: {
+          whatsapp: "5511999999999",
+          crp_status: "rejeitado",
+          cfp_verified_at: "2026-01-01",
+        },
+      },
+      null,
+      true,
+      true,
+    ),
+    paths.cfp,
+  );
+});
+
+test("navegacao fica bloqueada por endereco, WhatsApp e registro, nunca por perfil incompleto", () => {
+  for (const current of [null, subscription]) {
+    const account = { role: "psicologo", psychologist_profile: {} };
+    const billing = {
+      current,
+      referral_registration_pending: !current,
+      billing_address_complete: false,
+    };
+    assert.equal(
+      getProfessionalRegistrationRequirementPath(account, billing),
+      paths.billingAddress,
+    );
+    billing.billing_address_complete = true;
+    assert.equal(getProfessionalRegistrationRequirementPath(account, billing), paths.phone);
+    account.psychologist_profile.whatsapp = "5511999999999";
+    assert.equal(getProfessionalRegistrationRequirementPath(account, billing), paths.cfp);
+    account.psychologist_profile.crp_status = "aprovado";
+    assert.equal(getProfessionalRegistrationRequirementPath(account, billing), null);
+  }
+});
+
+test("bloqueio de cadastro nao transforma plano gratuito, paciente ou tentativa cancelada em assinatura", () => {
+  const pending = { role: "psicologo", psychologist_profile: {} };
+  for (const current of [
+    null,
+    { ...subscription, status: "cancelada" },
+    {
+      ...subscription,
+      plan: { slug: "gratuito" },
+    },
+  ])
+    assert.equal(getProfessionalRegistrationRequirementPath(pending, { current }), null);
+  assert.equal(
+    getProfessionalRegistrationRequirementPath(
+      { role: "paciente" },
+      {
+        current: subscription,
+        referral_registration_pending: true,
+      },
+    ),
+    null,
   );
 });
 test("aprovacao automatica, manual ou cortesia ativa dispensa nova consulta", () => {

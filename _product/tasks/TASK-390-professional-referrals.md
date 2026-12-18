@@ -733,3 +733,18 @@ quando recebe a capacidade aditiva. Rollback de interface nao desfaz encerrament
 - [ ] Publicar este ajuste apos autorizacao.
 
 Referencia visual: captura WhatsApp de 18/12/2026 as 17:48 enviada pelo usuario.
+
+### 18/12/2026 - Ordem unica de retomada do cadastro
+
+- [x] Encaminhar checkout confirmado e Continuar cadastro ao resolvedor comum, sem pular WhatsApp.
+- [x] Reconhecer capacidade autenticada de indicacao pendente sem exigir assinatura ativa para concluir dados.
+- [x] Seguir endereco fiscal, WhatsApp, registro e configurar perfil, reaproveitando etapas ja concluidas.
+- [x] Apos confirmar registro, nao retornar ao checkout nem selecionar planos novamente.
+- [x] Preservar manutencao fiscal, tela de beneficios do upgrade e validacoes financeiras no backend.
+- [x] Cobrir retomadas com assinatura nula/inativa/gratuita, ativacao pendente, rede indisponivel e navegacao mobile/desktop.
+- [x] Bloquear outras telas enquanto endereco, WhatsApp ou registro estiverem pendentes, inclusive com indicacao confirmada.
+- [x] Liberar navegacao depois das tres etapas, sem exigir preenchimento completo do perfil; preservar acesso a gestao da assinatura/conta.
+- [ ] Publicar apos autorizacao.
+
+Sem migracao, variavel ou chamada financeira nova. Rollback: reverter o frontend.
+Builder indisponivel; controles existentes preservados, sem redesenho visual.

@@ -101,11 +101,7 @@ export const useStripeOperation = ({
           router.replace(PSYCHOLOGIST_ONBOARDING_PATHS.completion);
         } else if (billing.referral_registration_pending === true) {
           forwardedRef.current = id;
-          router.replace(
-            billing.billing_address_complete === true
-              ? PSYCHOLOGIST_ONBOARDING_PATHS.cfp
-              : PSYCHOLOGIST_ONBOARDING_PATHS.billingAddress,
-          );
+          router.replace(PSYCHOLOGIST_ONBOARDING_PATHS.completion);
         } else {
           throw new Error("Onboarding capability unavailable");
         }

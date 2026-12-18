@@ -1,15 +1,12 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import keys from "@/api/cache/keys";
 import { useAuth } from "@/api/callers/auth";
 import { usePsychologistCfp } from "@/api/callers/psychologist-cfp";
 import type { CfpSearchResponse, user } from "@/api/generator/types";
-import { getPsychologistBillingCurrent } from "@/api/req/psychologist-billing";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { getToken } from "@/hooks/cookies/token";
 import { useAppSelector } from "@/hooks/redux";
@@ -40,13 +37,6 @@ export const PsychologistCfpLogic = () => {
   const [apiError, setApiError] = useState<ResolvedApiError | null>(null);
   const [searchResult, setSearchResult] = useState<CfpSearchResponse | null>(null);
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
-  const billing = useQuery({
-    queryKey: keys.psychologistBilling.current(),
-    queryFn: getPsychologistBillingCurrent,
-    enabled: Boolean(token),
-    retry: false,
-  });
-  const referralPending = billing.data?.referral_registration_pending === true;
 
   const { hidrate } = useAuth({
     enableHidrate: Boolean(token),
@@ -79,7 +69,7 @@ export const PsychologistCfpLogic = () => {
         onSuccess: () => {
           setApiError(null);
           toast.success("Verificação profissional concluída");
-          router.replace(referralPending ? "/app/profissional/assinatura/pagamento" : nextStepHref);
+          router.replace(nextStepHref);
         },
         onError: (error) => setApiError(resolveApiError(error)),
       },
