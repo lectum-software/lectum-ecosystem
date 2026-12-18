@@ -3,8 +3,9 @@
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import { useStripeBillingConfig } from "@/api/callers/psychologist-billing/stripe";
-import { isStripePublishableKey } from "@/utils/stripe-billing";
+import { isStripePublishableKey, isStripeReferralOnboardingPending } from "@/utils/stripe-billing";
 import { BillingProviderState } from "../components/provider-state";
+import { ResumeReferral } from "../components/resume-referral";
 
 const MercadoPagoCheckout = dynamic(
   () => import("./mercado-pago-logic").then((module) => module.MercadoPagoCheckoutLogic),
@@ -19,6 +20,7 @@ export const ProfessionalBillingCheckoutLogic = () => {
   const search = useSearchParams();
   const config = useStripeBillingConfig(search.get("intent") === "courtesy-renewal");
   if (config.isPending) return <BillingProviderState loading />;
+  if (isStripeReferralOnboardingPending(config.data?.pending_operation)) return <ResumeReferral />;
   if (config.data?.checkout_provider === "mercadopago") return <MercadoPagoCheckout />;
   if (
     config.data?.checkout_provider === "stripe" &&

@@ -3,6 +3,7 @@ import type { Resolve } from "@/helpers/return";
 import { error, msg } from "@/helpers/translate";
 import { confirmEmailSend } from "@/modules/api/config/nodemailer/messages/confirm";
 import { recoveryEmailSend } from "@/modules/api/config/nodemailer/messages/recovery";
+import { hasOpenBillingOperation } from "@/modules/api/private/account/repositories/support/account-billing";
 import { isSuspensionExpired } from "@/utils/account-status";
 import { isAdminViewAsDeviceId } from "@/utils/admin-view-as";
 import { encrypt as encryptBcrypt } from "@/utils/crypt/bcrypt";
@@ -146,6 +147,7 @@ export const deleteBlockedReason = (profile: AdminPsychologistAccountRecord) =>
 
 export const buildAccountDto = (
   profile: AdminPsychologistAccountRecord,
+  openBillingOperation = false,
 ): AdminPsychologistAccountDTO => {
   const user = profile.user;
   const hasPassword = Boolean(user.password);
@@ -154,7 +156,9 @@ export const buildAccountDto = (
   const lastAccess = latestAccessAt(activeTokens);
   const accountStatus = normalizeAccountStatus(user);
   const deleted = accountStatus === "deleted";
-  const blockedReason = deleteBlockedReason(profile);
+  const blockedReason = openBillingOperation
+    ? "Há um cadastro de assinatura ou uma operação de pagamento pendente. Encerre a pendência em Minha assinatura antes de excluir a conta."
+    : deleteBlockedReason(profile);
   const canViewAsUser = !deleted && accountStatus === "active" && Boolean(user.active);
 
   return {
@@ -324,7 +328,7 @@ export const showAdminPsychologistAccount = async (
   return {
     status: 200,
     ...msg("show", {}),
-    data: buildAccountDto(profile),
+    data: buildAccountDto(profile, await hasOpenBillingOperation(profile.user.id)),
   };
 };
 
@@ -335,6 +339,6 @@ export const accountResponse = async (id: string, messageKey: string): Promise<R
   return {
     status: 200,
     ...msg(messageKey, {}),
-    data: buildAccountDto(profile),
+    data: buildAccountDto(profile, await hasOpenBillingOperation(profile.user.id)),
   };
 };

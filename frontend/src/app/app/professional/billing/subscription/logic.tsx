@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePsychologistBilling } from "@/api/callers/psychologist-billing";
+import { useStripeBillingConfig } from "@/api/callers/psychologist-billing/stripe";
 import { getSafeApiErrorMessage } from "@/api/errors";
 import type { ProfessionalSubscription } from "@/api/generator/types/billing";
 import { ReferralEntry } from "@/components/billing/referral-entry";
@@ -25,6 +26,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { PrivateTemplate } from "@/templates/private";
 import { PSYCHOLOGIST_ONBOARDING_PATHS } from "@/utils/psychologist-onboarding";
+import { StripeRecoveryAction } from "../components/stripe-recovery-action";
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
@@ -143,7 +145,11 @@ export const ProfessionalBillingSubscriptionView = ({
   const shouldShowPlanDetails = Boolean(subscription) && !isFreePlan;
   const shouldShowExpiration =
     shouldShowPlanDetails && (isCourtesy || Boolean(subscription?.current_period_end));
-  const shouldShowUpgradeCta = !isLoading && !isError && !isCourtesy;
+  const config = useStripeBillingConfig();
+  const pending = config.data?.pending_operation;
+  const hasPendingCheckout = Boolean(pending && !["complete", "failed"].includes(pending.state));
+  const shouldShowUpgradeCta =
+    !isLoading && !isError && !isCourtesy && config.isSuccess && !hasPendingCheckout;
   const heroTitle = isCourtesy ? "Plano Profissional de cortesia" : planName;
   const heroDescription = isCourtesy
     ? "Você está com todos os benefícios de um psicólogo assinante liberados durante o período da cortesia."
@@ -165,6 +171,7 @@ export const ProfessionalBillingSubscriptionView = ({
         />
 
         {isLoading ? <LoadingState label="Carregando sua assinatura" /> : null}
+        <StripeRecoveryAction />
 
         {isError ? (
           <InlineAlert title="Não foi possível carregar sua assinatura" variant="error">
@@ -285,7 +292,7 @@ export const ProfessionalBillingSubscriptionView = ({
             )}
           </div>
         ) : null}
-        <ReferralEntry />
+        {!isFreePlan ? <ReferralEntry /> : null}
         {paymentHistory}
       </section>
 

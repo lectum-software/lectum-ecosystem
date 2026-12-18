@@ -4,7 +4,12 @@ import Link from "next/link";
 import { useStripeBillingConfig } from "@/api/callers/psychologist-billing/stripe";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Button } from "@/registry/new-york-v4/ui/button";
-import { canReplaceStripePendingCard, isStripeBillingActionPending } from "@/utils/stripe-billing";
+import {
+  canReplaceStripePendingCard,
+  isStripeBillingActionPending,
+  isStripeReferralOnboardingPending,
+} from "@/utils/stripe-billing";
+import { PendingReferralAction } from "./pending-referral-action";
 
 /** Navigation and GET configuration only: mounting this card never confirms a payment. */
 export const StripeRecoveryAction = () => {
@@ -20,6 +25,13 @@ export const StripeRecoveryAction = () => {
       </InlineAlert>
     );
   if (!pending || pending.state === "complete" || pending.state === "failed") return null;
+  if (isStripeReferralOnboardingPending(pending))
+    return (
+      <PendingReferralAction
+        operationId={pending.id}
+        canCancel={config.data?.referral_checkout_cancellation_available === true}
+      />
+    );
   const financial = isStripeBillingActionPending(pending);
   const cardChange = pending.kind === "payment_method";
   const replaceCard = financial && canReplaceStripePendingCard(pending);

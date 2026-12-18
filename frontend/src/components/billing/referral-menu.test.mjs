@@ -34,7 +34,7 @@ test("subscription entry uses approved surface, gift and real benefit summary", 
   assert.match(source, /queryKey: \["professional-referrals", user\?\.id, "overview"\]/);
   assert.match(
     read("../../app/app/professional/billing/subscription/logic.tsx"),
-    /<ReferralEntry \/>\s*\{paymentHistory\}/,
+    /\{!isFreePlan \? <ReferralEntry \/> : null\}\s*\{paymentHistory\}/,
   );
   const billing = read("../../app/app/professional/billing/logic.tsx");
   assert.match(billing, /<ReferralEntry \/>\s*<PaymentHistoryCard/);

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
+import keys from "@/api/cache/keys";
+import { getPsychologistBillingCurrent } from "@/api/req/psychologist-billing";
 import {
   getReferralDashboard,
   getReferralHistory,
@@ -59,7 +61,15 @@ export function ReferralDashboardLogic() {
       toast.error("Não foi possível gerar seu código. Confira sua assinatura e tente novamente."),
   });
   const data = query.data;
-  const ineligibilityCopy = referralIneligibilityCopy(user?.psychologist_profile?.subscriptions);
+  const current = useQuery({
+    queryKey: keys.psychologistBilling.current(),
+    queryFn: getPsychologistBillingCurrent,
+    enabled: hasToken && user?.role === "psicologo",
+    retry: false,
+  });
+  const ineligibilityCopy = referralIneligibilityCopy(
+    current.isSuccess ? (current.data.current ? [current.data.current] : []) : undefined,
+  );
   const historyQuery = useQuery({
     queryKey: ["professional-referrals", user?.id, "history", page, filter],
     queryFn: () => getReferralHistory(page, filter),

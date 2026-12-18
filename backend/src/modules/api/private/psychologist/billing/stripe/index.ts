@@ -13,6 +13,7 @@ routes.get("/checkout/:id/measurement", measurementValidator, controller.measure
 routes.get("/config", configValidator, controller.config);
 routes.post("/checkout", checkoutValidator, controller.checkout);
 routes.post("/checkout/:id/confirm", confirmValidator, controller.checkoutConfirm);
+routes.post("/checkout/:id/cancel", measurementValidator, controller.checkoutCancel);
 routes.post("/payment-method", cardValidator, controller.paymentMethod);
 routes.post("/payment-method/:id/confirm", confirmValidator, controller.paymentMethodConfirm);
 export default routes;

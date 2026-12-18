@@ -75,6 +75,7 @@ export const stripeBillingConfig = async (userId: string, intent: CheckoutIntent
     intent === "subscription";
   const preserved = {
     ...base,
+    referral_checkout_cancellation_available: true,
     pending_operation: stripeConfigPendingOperation(pending),
     ...(referralEnabled || referralSelection
       ? {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import "../api/errors.test.mjs";
 import { buildDonutCircleSegments, buildPieSlicePath, getPiePoint } from "./chart-geometry.ts";
 import { startOfCurrentWeek } from "./date-period.ts";
 import { isConfirmedAdminSessionRejection } from "./session-rejection.ts";

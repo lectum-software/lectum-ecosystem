@@ -16,6 +16,15 @@ import { googleActionScope } from "@/components/analytics/google-runtime";
 const route = "/api/private/psychologist/billing/stripe";
 const flowVersion = "credit_only_v1";
 
+export const cancelStripeReferralCheckout = (id: string) =>
+  handleReq<{ cancelled: boolean }>({
+    ...callEndpoint({
+      route: `${route}/checkout/${encodeURIComponent(id)}/cancel`,
+      method: "POST",
+    }),
+    hideError: true,
+  });
+
 export const getStripeBillingConfig = async (courtesyRenewal: boolean) => {
   try {
     return await handleReq<StripeBillingConfig>(

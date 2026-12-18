@@ -34,6 +34,7 @@ export type StripeBillingOperationSummary = {
 };
 
 export type StripeBillingConfig = {
+  referral_checkout_cancellation_available?: boolean;
   referral?: {
     enabled: boolean;
     terms_version: string;
