@@ -1,0 +1,188 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+
+test("isolated PostgreSQL fences pre-activation cancellation, preserves history and releases deletion", {
+  skip: process.env.LECTUM_REFERRAL_DB_TESTS !== "true",
+}, async () => {
+  const url = new URL(process.env.DATABASE_URL ?? "");
+  assert.equal(url.hostname, "127.0.0.1");
+  assert.equal(url.pathname, "/lectum_referral_test");
+  const { default: prisma } = await import("@/infra/database/prisma");
+  const { cancelPendingReferralCheckout } = await import("./referral-checkout-cancellation");
+  const { hasOpenBillingOperation, assertNoBlockingAccountBilling } = await import(
+    "@/modules/api/private/account/repositories/support/account-billing"
+  );
+  const { StripeBillingRepository } = await import("./repository");
+  const { AdminPsychologistAccountRepository } = await import(
+    "@/modules/api/admin/private/psychologists/account/repositories/AdminPsychologistAccountRepository"
+  );
+  const { buildAccountDto } = await import(
+    "@/modules/api/admin/private/psychologists/account/use-cases/services/account-support"
+  );
+  const tag = randomUUID().replaceAll("-", "");
+  const identity = { mode: "test" as const, accountId: `acct_cancel_${tag}` };
+  const user = await prisma.user.create({
+    data: {
+      name: "Local cancellation fixture",
+      email: `${tag}@example.invalid`,
+      role: "psicologo",
+    },
+  });
+  const profile = await prisma.psychologist_profile.create({ data: { user_id: user.id } });
+  const plan = await prisma.subscription_plan.findFirstOrThrow({
+    where: { slug: "profissional", deleted: false },
+  });
+  const local = await prisma.professional_subscription.create({
+    data: {
+      psychologist_id: profile.id,
+      plan_id: plan.id,
+      status: "inativa",
+      source: "stripe",
+      gateway: "stripe",
+      gateway_mode: identity.mode,
+      gateway_account_id: identity.accountId,
+    },
+  });
+  const operation = await prisma.billing_operation.create({
+    data: {
+      user_id: user.id,
+      psychologist_id: profile.id,
+      subscription_id: local.id,
+      gateway: "stripe",
+      mode: identity.mode,
+      account_id: identity.accountId,
+      kind: "checkout",
+      intent: "subscription",
+      request_key: randomUUID(),
+      state: "processing",
+      last_error_code: "referral_pending_validation",
+      provider_setup_intent_id: `seti_${tag}`,
+      provider_payment_method_id: `pm_${tag}`,
+      referral_selection: {
+        create: { code: "LOCAL2TST", terms_version: "professional-referrals-v1" },
+      },
+    },
+  });
+  let codeId: string | undefined;
+  try {
+    const cancel = () => cancelPendingReferralCheckout(user.id, operation.id, identity);
+    const unchanged = async () =>
+      assert.equal(
+        (await prisma.billing_operation.findUniqueOrThrow({ where: { id: operation.id } })).state,
+        "processing",
+      );
+    assert.equal(await hasOpenBillingOperation(user.id), true);
+    const record = await new AdminPsychologistAccountRepository().findPsychologist(profile.id);
+    assert.ok(record);
+    const dto = buildAccountDto(record, await hasOpenBillingOperation(user.id));
+    assert.equal(dto.capabilities.can_delete_account, false);
+    assert.match(dto.delete_blocked_reason ?? "", /pendente/);
+    await assert.rejects(prisma.$transaction((tx) => assertNoBlockingAccountBilling(tx, user.id)));
+    await assert.rejects(cancelPendingReferralCheckout("another-user", operation.id, identity));
+    await assert.rejects(
+      cancelPendingReferralCheckout(user.id, operation.id, { ...identity, mode: "live" }),
+    );
+    await assert.rejects(
+      cancelPendingReferralCheckout(user.id, operation.id, { ...identity, accountId: "other" }),
+    );
+    for (const field of [
+      "provider_subscription_id",
+      "provider_intent_id",
+      "provider_invoice_id",
+    ] as const) {
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { [field]: "external-reference" },
+      });
+      await assert.rejects(cancel());
+      await unchanged();
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { [field]: null },
+      });
+    }
+    const repository = new StripeBillingRepository();
+    const claimed = await repository.claimOperation(
+      await prisma.billing_operation.findUniqueOrThrow({ where: { id: operation.id } }),
+    );
+    assert.ok(claimed);
+    await assert.rejects(cancel());
+    await repository.finishOperation(operation.id, claimed.lease_token, {});
+    const code = await prisma.professional_referral_code.create({
+      data: { owner_id: `owner_${tag}`, code: tag.slice(0, 16).toUpperCase() },
+    });
+    codeId = code.id;
+    const registration = await prisma.professional_referral_registration.create({
+      data: {
+        code_id: code.id,
+        referrer_id: code.owner_id,
+        recipient_id: profile.id,
+        recipient_cpf_hash: tag.repeat(2),
+        recipient_crp_hash: tag.repeat(2),
+        subscription_id: local.id,
+        gateway: "stripe",
+        mode: identity.mode,
+        account_id: identity.accountId,
+        terms_version: "professional-referrals-v1",
+        accepted_at: new Date(),
+        state: "activating",
+      },
+    });
+    await assert.rejects(cancel());
+    await prisma.professional_referral_registration.update({
+      where: { id: registration.id },
+      data: { state: "pending_validation" },
+    });
+    assert.deepEqual(await Promise.all([cancel(), cancel()]), [
+      { cancelled: true },
+      { cancelled: true },
+    ]);
+    assert.equal(await hasOpenBillingOperation(user.id), false);
+    await prisma.$transaction((tx) => assertNoBlockingAccountBilling(tx, user.id));
+    assert.equal(await repository.claimOperation(operation), null);
+    assert.equal(
+      (await prisma.professional_subscription.findUniqueOrThrow({ where: { id: local.id } }))
+        .status,
+      "cancelada",
+    );
+    const retained = await prisma.professional_referral_registration.findUniqueOrThrow({
+      where: { id: registration.id },
+    });
+    assert.equal(retained.state, "cancelled");
+    assert.equal(retained.recipient_cpf_hash, tag.repeat(2));
+    assert.ok(
+      await prisma.professional_referral_checkout.findUnique({
+        where: { operation_id: operation.id },
+      }),
+    );
+    // Also cover the pre-CPF/CRP case, which has consent but no registration yet.
+    await prisma.professional_referral_registration.delete({ where: { id: registration.id } });
+    await prisma.professional_subscription.update({
+      where: { id: local.id },
+      data: { status: "inativa" },
+    });
+    await prisma.billing_operation.update({
+      where: { id: operation.id },
+      data: {
+        state: "processing",
+        last_error_code: "referral_pending_validation",
+        completed_at: null,
+      },
+    });
+    assert.deepEqual(await cancel(), { cancelled: true });
+  } finally {
+    await prisma.professional_referral_registration.deleteMany({
+      where: { subscription_id: local.id },
+    });
+    if (codeId) await prisma.professional_referral_code.delete({ where: { id: codeId } });
+    await prisma.professional_referral_checkout.deleteMany({
+      where: { operation_id: operation.id },
+    });
+    await prisma.billing_operation.delete({ where: { id: operation.id } });
+    await prisma.professional_subscription.delete({ where: { id: local.id } });
+    await prisma.psychologist_profile.delete({ where: { id: profile.id } });
+    await prisma.user.delete({ where: { id: user.id } });
+    await prisma.$disconnect();
+  }
+});

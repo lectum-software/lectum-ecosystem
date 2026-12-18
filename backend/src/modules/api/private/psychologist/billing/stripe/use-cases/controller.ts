@@ -29,3 +29,4 @@ export const paymentMethod = controller(services.paymentMethod, true);
 export const paymentMethodConfirm = controller(services.paymentMethodConfirm, true);
 
 export const measurement = controller(services.measurement);
+export const checkoutCancel = controller(services.checkoutCancel);

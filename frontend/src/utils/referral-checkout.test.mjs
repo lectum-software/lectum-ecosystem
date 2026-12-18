@@ -3,6 +3,23 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import "../app/app/professional/billing/components/use-stripe-operation.test.mjs";
 
+test("pending enrollment recovery precedes SDK availability and requires explicit cancellation", () => {
+  const read = (file) => readFileSync(new URL(file, import.meta.url), "utf8");
+  const route = read("../app/app/professional/billing/checkout/logic.tsx");
+  assert.ok(
+    route.indexOf("isStripeReferralOnboardingPending(config.data") <
+      route.indexOf("config.data.enabled"),
+  );
+  const action = read("../app/app/professional/billing/components/pending-referral-action.tsx");
+  assert.match(action, /useState\(false\)/);
+  assert.match(action, /onClick=\{\(\) => cancel.mutate\(\)\}/);
+  assert.match(action, /Confirmar encerramento/);
+  assert.match(action, /invalidateQueries/);
+  const resume = read("../app/app/professional/billing/components/resume-referral.tsx");
+  assert.match(resume, /current.isFetchedAfterMount/);
+  assert.match(resume, /router.replace\(destination\)/);
+});
+
 test("pending referral continues registration without a menu of onboarding steps", () => {
   const form = readFileSync(
     new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),

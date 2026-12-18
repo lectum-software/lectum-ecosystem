@@ -707,3 +707,20 @@ ADR-0753 documenta a continuacao duravel e seus limites de seguranca.
 - [x] Ausencia de capacidade ou falha de rede preserva tentativa segura; nao ativa beneficios nem cria cobranca.
 - [x] Fluxo comum sem indicacao permanece inalterado.
 - Referencia visual: captura do usuario nesta conversa; Builder indisponivel nesta sessao.
+
+## Recuperacao de cadastro pendente e plano gratuito (2026-12-17)
+
+- [x] Usar a assinatura atual consultada no backend para o aviso vermelho, inclusive sem linha de plano gratuito.
+- [x] Ocultar o bloco de indicacoes da tela de assinatura gratuita, preservando acesso direto ao historico e aviso.
+- [x] Mostrar cadastro com cartao confirmado e validacao pendente em Minha assinatura, sem novo upgrade concorrente.
+- [x] Retomar cadastro automaticamente antes de depender do SDK/catalogo do checkout.
+- [x] Exigir confirmacao explicita para encerrar somente indicacao anterior a ativacao, sem cobranca, estorno ou exclusao.
+- [x] Preservar identidade, consentimento e historico; rejeitar ativacao em andamento e referencias financeiras.
+- [x] Exibir bloqueio real no admin e mensagem segura especifica para conflito de exclusao.
+- [x] Validar concorrencia/idempotencia no PostgreSQL local e estados visuais em 390/1280px.
+- [ ] Publicar backend, frontend e admin apos autorizacao e confirmar a conta afetada em producao.
+
+Referencia: capturas desta conversa; Builder indisponivel. Nenhum dado produtivo
+foi consultado ou alterado. Cancelar a tentativa nao redefine elegibilidade por CPF/CRP.
+Sem migracao ou variavel nova. Backend primeiro; o frontend so oferece encerramento
+quando recebe a capacidade aditiva. Rollback de interface nao desfaz encerramentos.

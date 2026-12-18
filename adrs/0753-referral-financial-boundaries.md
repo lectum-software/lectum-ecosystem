@@ -407,3 +407,27 @@ Se os beneficios ja estiverem ativos, retoma a conclusao normal. O hook comparti
 cobre confirmacao, recarga e retorno bancario, sem classificar a operacao financeira
 como complete nem antecipar trial. Falhas mantem verificacao repetivel com a mesma
 operacao. Nao ha alteracao de schema, cobranca ou regras de elegibilidade.
+
+## Encerramento anterior a ativacao (2026-12-17)
+
+Um SetupIntent confirmado sem assinatura remota nao pode usar o cancelamento
+normal de assinatura. O endpoint autenticado POST checkout/:id/cancel encerra
+apenas a tentativa do titular, no escopo Stripe configurado, em processing com
+referral_pending_validation, aceite duravel, setup/cartao confirmados e contrato
+local inativo sem periodo. Nega referencias de assinatura, fatura ou pagamento,
+lease vigente e registro de indicacao que ja saiu de pending_validation.
+
+O lock de perfil seguido do lock da operacao segue a ordem da ativacao. No mesmo
+commit transacional invalida o lease, termina a operacao como failed com motivo
+de cancelamento, cancela o contrato local e eventual registro pre-trial. Repetir
+o pedido retorna sucesso sem novos efeitos. Workers antigos nao podem retomar
+uma operacao terminal. O SetupIntent ja confirmado, aceite e hashes existentes
+permanecem; nao ha chamada remota, cobranca, estorno, exclusao ou reset de elegibilidade.
+
+Minha assinatura mostra esta pendencia mesmo sem beneficios profissionais.
+O checkout retoma automaticamente usando resposta atual, sem depender do SDK.
+O admin inclui operacoes abertas na capacidade de exclusao e o cliente mapeia
+apenas o codigo conhecido de conflito para mensagem segura, nunca texto bruto.
+Nao ha migracao/configuracao nova. Publicacao backend antes dos consumidores;
+capacidade opcional protege rollout com backend antigo. Validacao usa banco local
+real e fronteiras de API isoladas somente no harness visual.

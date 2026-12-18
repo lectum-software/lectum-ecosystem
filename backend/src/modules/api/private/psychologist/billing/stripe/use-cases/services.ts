@@ -8,6 +8,7 @@ import {
 } from "@/modules/billing/stripe/checkout-service";
 import { stripeBillingConfig } from "@/modules/billing/stripe/config-service";
 import { StripeBillingError } from "@/modules/billing/stripe/policy";
+import { cancelPendingReferralCheckout } from "@/modules/billing/stripe/referral-checkout-cancellation";
 import { googleSubscriptionEvidence } from "@/modules/marketing/google-subscription-evidence";
 import type { IStripeBillingDTO } from "../DTOs/IStripeBillingDTO";
 
@@ -48,3 +49,6 @@ export const paymentMethodConfirm = (data: IStripeBillingDTO) =>
 
 export const measurement = (data: IStripeBillingDTO) =>
   googleSubscriptionEvidence(userId(data), data.p.id!);
+
+export const checkoutCancel = (data: IStripeBillingDTO) =>
+  cancelPendingReferralCheckout(userId(data), data.p.id!);

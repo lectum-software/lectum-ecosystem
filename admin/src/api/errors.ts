@@ -41,4 +41,12 @@ export const isRetryableAdminApiError = (error: unknown) => {
 export const getSafeAdminApiError = (
   error: unknown,
   fallback = "Não foi possível concluir a operação.",
-) => statusMessage(readStatus(error), fallback);
+) => {
+  const record = asRecord(error);
+  const response = asRecord(record?.response);
+  const payload = asRecord(response?.data) ?? asRecord(record?.data) ?? record;
+  if (readStatus(error) === 409 && payload?.code === "account_delete_active_subscription") {
+    return "Há uma assinatura ou operação de pagamento pendente. Confira Minha assinatura e encerre a pendência antes de excluir a conta.";
+  }
+  return statusMessage(readStatus(error), fallback);
+};

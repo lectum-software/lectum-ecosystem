@@ -23,16 +23,18 @@ test("courtesy and free plans show the approved paid-plan requirement", () => {
   assert.equal(referralIneligibilityCopy([free, courtesy]), referralIneligibilityCopy([courtesy]));
 });
 
-test("unknown, expired and paid plans retain the generic restriction", () => {
-  for (const subscriptions of [
-    undefined,
-    [],
-    [paid],
-    [free, paid],
-    [courtesy, paid],
-    [{ ...courtesy, status: "cancelada" }],
-    [{ ...courtesy, current_period_end: "2000-01-01T00:00:00Z" }],
-  ]) {
+test("missing data and active paid plans retain the generic restriction", () => {
+  for (const subscriptions of [undefined, [paid], [free, paid], [courtesy, paid]]) {
     assert.equal(referralIneligibilityCopy(subscriptions), null);
   }
+});
+
+test("loaded accounts without active professional benefits receive the free-plan message", () => {
+  for (const subscriptions of [
+    [],
+    [{ ...paid, status: "inativa" }],
+    [{ ...courtesy, status: "cancelada" }],
+    [{ ...courtesy, current_period_end: "2000-01-01T00:00:00Z" }],
+  ])
+    assert.equal(referralIneligibilityCopy(subscriptions), referralIneligibilityCopy([free]));
 });
