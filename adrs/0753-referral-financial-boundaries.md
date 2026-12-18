@@ -12,6 +12,13 @@ zerada como pagamento confirmado criaria receita ficticia e recompensas em cadei
 
 ## Decisoes
 
+- Revisao editorial de 17/12/2026: regras publicas e modal do checkout usam o
+  mesmo componente. Prazo de qualificacao descrito como 60 dias apos os 30 dias
+  gratis, exigindo pagamento confirmado (nao apenas retorno). Beneficio em
+  assinatura renovavel cobre ciclo mensal, nao promete exatamente 30 dias nem
+  meses de calendario fixos; a cobertura apos cancelamento mantem seus 30 dias.
+  Texto preserva beneficios/vinculos anteriores e nao modifica a implementacao.
+
 - Novos codigos personalizados mantem o prefixo de nome e quatro caracteres de
   sufixo, mas o primeiro caractere do sufixo deve ser numerico (2-9). Os demais
   continuam aleatorios no alfabeto sem caracteres ambiguos. Codigos ja emitidos
@@ -366,3 +373,28 @@ a cobertura profissional enquanto o beneficio estiver vigente.
 
 Regressao em PostgreSQL isolado falhou antes e passou depois da correcao,
 incluindo restauracao pelo fluxo existente, concorrencia e leitura da assinatura.
+
+## Cartao antes da identidade do indicado (2026-12-17)
+
+O checkout nao exige CPF/CRP antes de confirmar o SetupIntent. A selecao duravel
+do codigo e o aceite ja existentes preservam o vinculo enquanto o indicado
+conclui o cadastro. Depois da leitura canonica de setup e cartao de credito,
+o backend fixa o payment method e retorna pending_validation se faltar um dos
+documentos. Nao cria registro com hashes vazios, assinatura remota, fatura,
+cobranca, credito ou inicio de trial nessa etapa.
+
+O worker existente retoma a mesma operacao. Com os documentos preenchidos,
+o repositorio original verifica identidade, unicidade e autoindicacao; a
+ativacao continua exigindo aprovacao profissional e cadastro completo.
+Erros de identidade preenchida ou de admissao nao sao convertidos em sucesso.
+O caminho sem indicacao permanece separado e inalterado.
+
+A capacidade de concluir endereco/validacao aceita tambem essa selecao
+pre-identidade, mas exige operacao do titular no escopo Stripe configurado,
+setup e cartao confirmados, termos atuais, contrato local inativo e ausencia
+de registro anterior. Essa capacidade nao concede acesso ao Plano Profissional.
+
+Sem migracao ou variavel nova. Publicar backend antes do frontend: o backend
+antigo ainda recusaria a admissao sem documentos. Regressao local cobre servico
+com provider isolado, consultas em PostgreSQL e formulario real em 390/1280px.
+Esses testes nao equivalem a uma transacao real no Stripe.

@@ -98,13 +98,6 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
           setReferralExpanded(true);
           return;
         }
-        if (referralCode && !config.referral?.identity_ready) {
-          setReferralExpanded(true);
-          referralForm.hook.setError("code", {
-            message: "Complete seu CPF e CRP no cadastro antes de continuar.",
-          });
-          return;
-        }
       }
       if (!actionOnly && elements) {
         const validation = await elements.submit();
@@ -267,14 +260,6 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
                 />
                 {requiresAcceptance ? (
                   <>
-                    {showReferral && referralCode && !config.referral?.identity_ready ? (
-                      <Link
-                        className="text-sm font-medium text-primary underline"
-                        href="/app/profissional/perfil/configurar"
-                      >
-                        Completar CPF e CRP no cadastro
-                      </Link>
-                    ) : null}
                     <CheckboxController
                       field="checkbox"
                       control={referralForm.hook.control}

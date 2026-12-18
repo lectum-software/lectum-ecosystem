@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import type { PrismaClient, professional_subscription } from "@/external/generated/prisma/client";
 import type { ReferralCodeRepository } from "./code-repository";
 import { hasReferralCollectionHold } from "./collection-guard";
+import { pendingReferralRegistration } from "./pending-registration";
 import { ReferralConflictError } from "./repository";
 export async function verifyRegistrationCases(context: {
   db: PrismaClient;
@@ -38,6 +39,8 @@ export async function verifyRegistrationCases(context: {
   const savedIdentityKey = process.env.BILLING_REFERRAL_IDENTITY_KEY;
   const savedReferralsFlag = process.env.BILLING_REFERRALS_ENABLED;
   const savedCheckoutFlag = process.env.BILLING_REFERRAL_CHECKOUT_ENABLED;
+  const savedMode = process.env.STRIPE_ENV;
+  const savedAccount = process.env.STRIPE_ACCOUNT_ID;
   try {
     process.env.BILLING_REFERRAL_IDENTITY_KEY = "a1".repeat(32);
     process.env.BILLING_REFERRALS_ENABLED = "true";
@@ -155,6 +158,43 @@ export async function verifyRegistrationCases(context: {
     });
     await assert.rejects(select(null));
     await select(selection); // Identical consent remains idempotent after pinning.
+    process.env.STRIPE_ENV = scope.mode;
+    process.env.STRIPE_ACCOUNT_ID = scope.account_id;
+    await db.psychologist_profile.update({
+      where: { id: newProfile.id },
+      data: { cpf: null, crp: null },
+    });
+    await db.billing_operation.update({
+      where: { id: checkout.id },
+      data: { state: "processing", last_error_code: "referral_pending_validation" },
+    });
+    assert.equal(await pendingReferralRegistration(newUser.id, newProfile.id, db), true);
+    assert.equal(await pendingReferralRegistration(users[0], newProfile.id, db), false);
+    assert.equal(await pendingReferralRegistration(newUser.id, profiles[0], db), false);
+    for (const field of ["provider_setup_intent_id", "provider_payment_method_id"] as const) {
+      await db.billing_operation.update({ where: { id: checkout.id }, data: { [field]: null } });
+      assert.equal(await pendingReferralRegistration(newUser.id, newProfile.id, db), false);
+      await db.billing_operation.update({
+        where: { id: checkout.id },
+        data: { [field]: checkout[field] },
+      });
+    }
+    process.env.STRIPE_ACCOUNT_ID = "acct_other";
+    assert.equal(await pendingReferralRegistration(newUser.id, newProfile.id, db), false);
+    process.env.STRIPE_ACCOUNT_ID = scope.account_id;
+    assert.equal(
+      await db.professional_referral_registration.count({ where: { recipient_id: newProfile.id } }),
+      0,
+    );
+    assert.equal(
+      (await db.professional_subscription.findUniqueOrThrow({ where: { id: newContract.id } }))
+        .status,
+      "inativa",
+    );
+    await db.psychologist_profile.update({
+      where: { id: newProfile.id },
+      data: { cpf: "11144477735", crp: "21/03324" },
+    });
     // Canonical gateway evidence is an explicit fixture here, not a live Stripe checkout.
     const registrationInput = {
       userId: newUser.id,
@@ -296,5 +336,9 @@ export async function verifyRegistrationCases(context: {
     else process.env.BILLING_REFERRALS_ENABLED = savedReferralsFlag;
     if (savedCheckoutFlag === undefined) delete process.env.BILLING_REFERRAL_CHECKOUT_ENABLED;
     else process.env.BILLING_REFERRAL_CHECKOUT_ENABLED = savedCheckoutFlag;
+    if (savedMode === undefined) delete process.env.STRIPE_ENV;
+    else process.env.STRIPE_ENV = savedMode;
+    if (savedAccount === undefined) delete process.env.STRIPE_ACCOUNT_ID;
+    else process.env.STRIPE_ACCOUNT_ID = savedAccount;
   }
 }

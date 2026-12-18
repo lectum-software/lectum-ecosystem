@@ -36,3 +36,14 @@ embutido nem composer inline, que nao usam esta correcao de rodape.
 Testes cobrem janela reduzida, pan, fechamento e medidas repetidas; Chrome
 confere CSS real em 320/390/844/1440px. Isto nao reproduz o teclado nativo:
 confirmacao final exige iPhone real. Sem publicacao automatica.
+
+## Excecao visual dos perfis (2026-12-17)
+
+A pedido do usuario, os formularios de perfil pessoal e profissional passam a
+exibir tambem valores preenchidos e seletores nativos em text-sm quando fora de
+foco, igual aos seletores menores. O escopo lectum-profile-fields substitui a
+decisao de tamanho constante somente nesses formularios. A fonte de 16px durante
+o foco mobile permanece; ha variacao de tamanho ao editar, sem mudar peso, cor,
+texto, dimensoes dos controles ou dados. Sem transform, bloqueio de gestos ou
+mudanca de viewport. Chrome verifica repouso/foco em 390/1280; Safari e teclado
+no iPhone ainda exigem validacao no aparelho. Demais telas e admin inalterados.

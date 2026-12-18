@@ -4,6 +4,18 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
 
 ## Estado atual (2026-12-15)
 
+### Revisao das regras publicas (2026-12-17)
+
+- [x] Revisados portugues e clareza dos oito topicos para indicador e indicado;
+  pagina publica e modal do checkout compartilham o mesmo conteudo.
+- [x] Descricoes das regras e do painel usam text-foreground, preservando avisos
+  de bloqueio em vermelho e contraste no tema escuro.
+- [x] Texto esclarece assinatura paga/em dia/com renovacao ativa, primeiro pagamento
+  confirmado ate 60 dias apos o trial (90 dias desde o inicio), creditos em ciclos
+  consecutivos sem sobreposicao e preservacao de beneficios apos cancelamento.
+- [x] Cinco testes de checkout/regras e browser 390/1280: oito secoes, cor principal
+  nos paragrafos, sem overflow. Nenhuma regra financeira ou dado foi alterado.
+
 ### Navegacao e formato de novos codigos (2026-12-17)
 
 - Link inicial das regras rola ate o titulo na propria tela, transfere o foco e
@@ -17,6 +29,14 @@ Status: implementacao local em validacao final; configuracao e rollout produtivo
   planos cortesia/gratuito/pago. Sem publicacao ou alteracao no banco.
 
 ### Sugestoes dos campos de cadastro e perfil (2026-12-17)
+
+- [x] Complemento apos a publicacao 0.1.922: perfil profissional e pessoal usam
+  text-sm nos controles nativos em repouso, inclusive valores preenchidos,
+  seletores, telefone, data e campos de formacao. Somente font-size foi alterado;
+  textos, cores, pesos, espacamentos, mascaras e dados permanecem iguais.
+- [x] A protecao mobile de 16px continua durante o foco. Fora do perfil, a regra
+  anterior permanece integralmente. Testes em Chrome 390/1280 verificam tamanho
+  computado e foco; o zoom automatico do Safari real ainda requer teste no iPhone.
 
 - Input compartilhado e TextareaController alinham placeholders ao seletor de
   Cidade/Estado: text-sm, font-semibold e text-subtle. Aplica-se tambem a CEP,
@@ -666,3 +686,17 @@ Flag desligada deve impedir novas adesoes sem abandonar direitos ja concedidos.
 Nao remover tabelas ou apagar creditos no rollback. Nao alterar contratos legados
 Mercado Pago. Validar elegibilidade e consumo tambem em assinaturas Stripe
 preexistentes, sem substituir contrato nem reativar renovacao cancelada.
+
+### Correcao: confirmar cartao antes de CPF/CRP (2026-12-17)
+
+- [x] Remover bloqueio e link de preenchimento de CPF/CRP antes do cartao.
+- [x] Preservar codigo/aceite e cartao confirmado enquanto faltam documentos.
+- [x] Nao criar trial nem cobranca enquanto a admissao estiver pendente.
+- [x] Permitir apenas ao titular concluir as etapas de cadastro pendentes.
+- [x] Retomar as validacoes originais de identidade antes de liberar o beneficio.
+- [x] Validar consultas em PostgreSQL local e formulario em 390/1280px.
+- [ ] Publicar backend antes do frontend e verificar versoes em producao.
+
+Referencia visual: captura fornecida pelo usuario. Builder nao foi utilizado;
+o ajuste remove controles indevidos do componente existente, sem redesenho.
+ADR-0753 documenta a continuacao duravel e seus limites de seguranca.

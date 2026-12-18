@@ -119,12 +119,12 @@ export const confirmStripeCheckout = async (
     // A selected referral never falls through to ordinary enrollment/collection,
     // including when admission is disabled or validation cannot be completed.
     if (referral) {
-      await registerStripeReferralCheckout({
+      const registration = await registerStripeReferralCheckout({
         userId,
         operationId: claim.id,
         leaseToken: claim.lease_token,
       });
-      const trial = await activateReferralTrial(claim, enrollment);
+      const trial = registration ? await activateReferralTrial(claim, enrollment) : null;
       if (trial?.state === "trial") return currentOperationResponse(operation, repository);
       await repository.finishOperation(claim.id, claim.lease_token, {
         state: "processing",

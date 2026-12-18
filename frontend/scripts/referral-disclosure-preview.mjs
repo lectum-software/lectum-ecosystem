@@ -111,7 +111,7 @@ const factories = Object.entries(modules)
 const script = `const factories={${factories}},cache={};
   function require(name){if(cache[name])return cache[name].exports;const m=cache[name]={exports:{}};factories[name](require,m,m.exports);return m.exports;}
   const R=require('react');
-  const config={publishable_key:'fixture',quote:{intent:'subscribe'},referral:{enabled:true,identity_ready:true,terms_version:'fixture'}};
+  const config={publishable_key:'fixture',quote:{intent:'subscribe'},referral:{enabled:true,identity_ready:false,terms_version:'fixture'}};
   require('react-dom/client').createRoot(document.getElementById('root')).render(R.createElement(require('form').StripePaymentForm,{config,kind:'checkout',onComplete:async()=>true,cardHeader:R.createElement('h2',{className:'text-xl font-semibold'},'Dados do cartao')}));`;
 const postcss = createRequire(import.meta.resolve("@tailwindcss/postcss"))("postcss");
 const css = (
@@ -156,6 +156,12 @@ try {
       1,
     );
     await page.locator('input[name="accepted"]').check();
+    assert.equal(await page.getByText("Completar CPF e CRP no cadastro").count(), 0);
+    await page.getByRole("button", { name: "Cadastrar cartão", exact: true }).click();
+    await page.waitForFunction(() => window.submitted?.code === "TULIOAB23");
+    await page.evaluate(() => {
+      delete window.submitted;
+    });
     await summary.click();
     await summary.focus();
     await page.keyboard.press("Enter");

@@ -2,6 +2,27 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+test("shared referral rules explain qualification, sequential credits and cancellation", () => {
+  const rules = readFileSync(
+    new URL("../components/billing/referral-rules-content.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(rules, /text-sm leading-7 text-foreground/);
+  assert.doesNotMatch(rules, /text-muted|única ver|chekcout/);
+  assert.match(rules, /em dia e com renovação ativa/);
+  assert.match(rules, /primeiro pagamento precisa ser confirmado até 60 dias/);
+  assert.match(rules, /90 dias contados do início/);
+  assert.match(rules, /um crédito por ciclo, sem sobreposição/);
+  assert.match(rules, /dois créditos liberados cobrem dois ciclos mensais consecutivos/);
+  assert.match(rules, /benefícios já conquistados serão preservados/);
+  for (const consumer of [
+    "../components/billing/referral-rules-modal.tsx",
+    "../app/indicacoes/regras/page.tsx",
+  ]) {
+    assert.match(readFileSync(new URL(consumer, import.meta.url), "utf8"), /<ReferralRulesContent/);
+  }
+});
+
 test("referral status collapses when empty and explains the available benefit", () => {
   const form = readFileSync(
     new URL("../app/app/professional/billing/components/stripe-payment-form.tsx", import.meta.url),
@@ -39,10 +60,7 @@ test("collapsed referral preserves consent and exposes validation errors", () =>
     form,
     /if \(!\(await referralForm.hook.trigger\("code"\)\)\) \{\s*setReferralExpanded\(true\)/,
   );
-  assert.match(
-    form,
-    /if \(referralCode && !config.referral\?\.identity_ready\) \{\s*setReferralExpanded\(true\)/,
-  );
+  assert.doesNotMatch(form, /identity_ready|Completar CPF e CRP|Complete seu CPF e CRP/);
   assert.doesNotMatch(form, /referralExpanded\s*\?\s*\(/);
   assert.doesNotMatch(form, /onToggle=[\s\S]*?reset\(/);
   assert.match(form, /name="accepted"/);
