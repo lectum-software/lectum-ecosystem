@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useStripeBillingOperations } from "@/api/callers/psychologist-billing/stripe";
 import type {
@@ -10,6 +11,7 @@ import type {
   StripeBillingQuote,
 } from "@/api/generator/types/stripe-billing";
 import { capturePrivacyCheckout } from "@/api/req/privacy";
+import { getPsychologistBillingCurrent } from "@/api/req/psychologist-billing";
 import { useAppSelector } from "@/hooks/redux";
 import { isAdminViewAsReadOnlyError } from "@/utils/admin-view-as";
 import {
@@ -17,7 +19,12 @@ import {
   getBillingPublicErrorMessage,
 } from "@/utils/billing-error";
 import {
+  isProfessionalSubscriptionActive,
+  PSYCHOLOGIST_ONBOARDING_PATHS,
+} from "@/utils/psychologist-onboarding";
+import {
   canRetryStripeBillingOperation,
+  isStripeReferralOnboardingPending,
   stripeBillingConfirmationKind,
   stripeBillingOperationErrorCode,
 } from "@/utils/stripe-billing";
@@ -33,6 +40,8 @@ export const useStripeOperation = ({
   quote?: StripeBillingQuote;
   onComplete: () => Promise<boolean>;
 }) => {
+  const router = useRouter();
+  const forwardedRef = useRef<string | null>(null);
   const requests = useStripeBillingOperations();
   const userId = useAppSelector((state) => state.user?.id ?? null);
   const requestsRef = useRef(requests);
@@ -82,6 +91,26 @@ export const useStripeOperation = ({
       operationRef.current = summary;
       setOperation(summary);
       setError(getBillingPublicErrorMessage(summary.error_code) ?? "");
+      if (isStripeReferralOnboardingPending(summary)) {
+        if (forwardedRef.current === id) return;
+        // Only the server-confirmed card and current onboarding capability allow advancing.
+        const billing = await getPsychologistBillingCurrent();
+        if (!mountedRef.current) return;
+        if (isProfessionalSubscriptionActive(billing.current)) {
+          forwardedRef.current = id;
+          router.replace(PSYCHOLOGIST_ONBOARDING_PATHS.completion);
+        } else if (billing.referral_registration_pending === true) {
+          forwardedRef.current = id;
+          router.replace(
+            billing.billing_address_complete === true
+              ? PSYCHOLOGIST_ONBOARDING_PATHS.cfp
+              : PSYCHOLOGIST_ONBOARDING_PATHS.billingAddress,
+          );
+        } else {
+          throw new Error("Onboarding capability unavailable");
+        }
+        return;
+      }
       if (state === "complete") {
         const completed = await completionRef.current();
         if (!completed && mountedRef.current) {
@@ -91,7 +120,7 @@ export const useStripeOperation = ({
         }
       }
     },
-    [kind, userId],
+    [kind, userId, router],
   );
 
   const verify = useCallback(
@@ -190,7 +219,14 @@ export const useStripeOperation = ({
   }, [initialId, initialOperation, kind, verify]);
 
   useEffect(() => {
-    if (operation?.state !== "processing" || error || busy || pollCountRef.current >= 20) return;
+    if (
+      operation?.state !== "processing" ||
+      forwardedRef.current === operation.id ||
+      error ||
+      busy ||
+      pollCountRef.current >= 20
+    )
+      return;
     const timer = setTimeout(() => {
       pollCountRef.current += 1;
       void verify();

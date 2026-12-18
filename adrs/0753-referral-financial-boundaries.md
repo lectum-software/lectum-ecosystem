@@ -398,3 +398,12 @@ Sem migracao ou variavel nova. Publicar backend antes do frontend: o backend
 antigo ainda recusaria a admissao sem documentos. Regressao local cobre servico
 com provider isolado, consultas em PostgreSQL e formulario real em 390/1280px.
 Esses testes nao equivalem a uma transacao real no Stripe.
+## Continuidade do cadastro apos SetupIntent (2026-12-17)
+
+O frontend encaminha automaticamente um checkout em processing/pending_validation
+apos consultar a capacidade referral_registration_pending atual. Endereco incompleto
+leva ao endereco de faturamento; endereco completo leva a validacao profissional.
+Se os beneficios ja estiverem ativos, retoma a conclusao normal. O hook compartilhado
+cobre confirmacao, recarga e retorno bancario, sem classificar a operacao financeira
+como complete nem antecipar trial. Falhas mantem verificacao repetivel com a mesma
+operacao. Nao ha alteracao de schema, cobranca ou regras de elegibilidade.

@@ -18,6 +18,7 @@ import {
   getStripeElementErrorMessage,
   isStripeBillingQuoteValid,
   isStripePublishableKey,
+  isStripeReferralOnboardingPending,
   readStripeBillingConfirmation,
 } from "@/utils/stripe-billing";
 import { useReferralAvailability } from "./use-referral-availability";
@@ -72,7 +73,7 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
     kind === "checkout" &&
     !courtesy &&
     Boolean(config.referral?.enabled || config.referral?.selected_code);
-  const referralPending = operation.operation?.referral_status === "pending_validation";
+  const referralPending = isStripeReferralOnboardingPending(operation.operation);
   const availability = useReferralAvailability(
     referralCode,
     canConfirm && !actionOnly && showReferral && Boolean(config.referral?.enabled),
@@ -324,51 +325,41 @@ const PaymentForm = ({ config, kind, onComplete, cardHeader }: Props) => {
           </>
         ) : (
           <>
-            <InlineAlert
-              title={
-                referralPending
-                  ? "Indicação registrada"
-                  : state === "failed" || state === "review_required"
+            {referralPending ? (
+              <LoadingState label="Continuando seu cadastro" />
+            ) : (
+              <InlineAlert
+                title={
+                  state === "failed" || state === "review_required"
                     ? "Confira sua assinatura"
                     : "Verificando confirmação"
-              }
-            >
-              {referralPending
-                ? "Seu cartão foi confirmado, sem cobrança. Conclua o cadastro e a validação profissional para iniciar os 30 dias gratuitos."
-                : retryable
+                }
+              >
+                {retryable
                   ? "Esta tentativa foi encerrada. Você pode informar outro cartão de crédito para continuar."
                   : "A confirmação ainda precisa ser conferida. Verifique o status e se houve cobrança antes de tentar novamente."}
-            </InlineAlert>
-            {referralPending ? (
-              <div className="grid gap-3">
-                <Button asChild variant="outline">
-                  <Link href="/app/profissional/assinatura/endereco">
-                    Concluir endereço de cobrança
-                  </Link>
-                </Button>
-                <Button asChild variant="outline">
-                  <Link href="/app/profissional/cfp">Validar registro profissional</Link>
-                </Button>
-              </div>
-            ) : null}
-            <Button
-              className="h-12 w-full"
-              disabled={busy}
-              onClick={() => {
-                if (retryable) {
-                  if (operation.retryFailed()) {
-                    setElementError("");
-                    setReady(false);
+              </InlineAlert>
+            )}
+            {!referralPending || operation.error ? (
+              <Button
+                className="h-12 w-full"
+                disabled={busy}
+                onClick={() => {
+                  if (retryable) {
+                    if (operation.retryFailed()) {
+                      setElementError("");
+                      setReady(false);
+                    }
+                  } else {
+                    void operation.verify();
                   }
-                } else {
-                  void operation.verify();
-                }
-              }}
-              type="button"
-              variant="outline"
-            >
-              {busy ? "Conferindo..." : retryable ? "Informar outro cartão" : "Verificar status"}
-            </Button>
+                }}
+                type="button"
+                variant="outline"
+              >
+                {busy ? "Conferindo..." : retryable ? "Informar outro cartão" : "Verificar status"}
+              </Button>
+            ) : null}
           </>
         )}
         <div className="min-h-6" aria-live="polite">
