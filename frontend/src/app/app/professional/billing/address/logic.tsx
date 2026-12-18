@@ -129,11 +129,9 @@ export const ProfessionalBillingAddressLogic = () => {
         onSuccess: (data) => {
           toast.success("Endereço de faturamento salvo");
           router.replace(
-            data.next_path === "/app/profissional/cfp"
-              ? "/app/profissional/cfp"
-              : maintenanceOnly || data.next_path === "/app/profissional/assinatura"
-                ? "/app/profissional/assinatura"
-                : PSYCHOLOGIST_ONBOARDING_PATHS.completion,
+            maintenanceOnly || data.next_path === "/app/profissional/assinatura"
+              ? "/app/profissional/assinatura"
+              : PSYCHOLOGIST_ONBOARDING_PATHS.completion,
           );
         },
         onError: (error) => toast.error(resolveApiError(error)),
@@ -326,7 +324,7 @@ export const ProfessionalBillingAddressLogic = () => {
               </div>
             ) : (
               <AddressForm
-                className="mt-6 grid gap-1 md:grid-cols-2 md:gap-x-4"
+                className="lectum-profile-fields mt-6 grid gap-1 md:grid-cols-2 md:gap-x-4"
                 {...billingAddressForm.formProps}
                 onSubmit={submitAddress}
               >

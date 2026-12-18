@@ -431,3 +431,35 @@ apenas o codigo conhecido de conflito para mensagem segura, nunca texto bruto.
 Nao ha migracao/configuracao nova. Publicacao backend antes dos consumidores;
 capacidade opcional protege rollout com backend antigo. Validacao usa banco local
 real e fronteiras de API isoladas somente no harness visual.
+
+### 18/12/2026 - Tipografia do endereco de faturamento
+
+O formulario de faturamento reutiliza o escopo `lectum-profile-fields` do perfil.
+Assim, valores preenchidos seguem o tamanho dos seletores em repouso, sem alterar
+o tamanho minimo de foco no celular ou desabilitar zoom. A mudanca e apenas visual,
+sem novos estilos globais, regras financeiras, payloads ou validacoes.
+
+### 18/12/2026 - Resolvedor unico de continuidade
+
+Substitui o atalho endereco -> CFP descrito acima. Checkout, retomada de indicacao,
+salvamento de endereco e confirmacao de registro usam a rota de conclusao como
+resolvedor. Ela consulta sessao e billing atuais e escolhe endereco -> WhatsApp ->
+registro -> configurar perfil, sem exigir beneficios ativos quando o servidor
+confirma `referral_registration_pending`. Esta capacidade nao concede entitlement,
+nao aceita identidade enviada pelo cliente e nao altera cobrancas ou elegibilidade.
+
+Etapas completas sao reaproveitadas; cadastro concluido segue direto ao perfil.
+Upgrade ja identificado conserva sua tela de beneficios quando a assinatura esta
+ativa. Manutencao fiscal continua retornando a Minha assinatura. Falhas de consulta
+mantem tentativa segura, sem escolher planos por ausencia de resposta. O worker
+existente continua responsavel pela ativacao de trials pendentes; navegar ao perfil
+nao antecipa trial nem pagamento. Sem schema/configuracao nova, rollback de frontend.
+
+O PrivateTemplate consulta billing para psicologos autenticados, incluindo quem
+ainda nao tem beneficios ativos. A primeira resposta atual e obrigatoria antes
+de renderizar telas comuns; cache anterior nao comprova ausencia de pendencias.
+Endereco, WhatsApp e registro bloqueiam navegacao e direcionam a primeira etapa
+faltante. Perfil incompleto nao bloqueia. Gestao de assinatura/conta e retorno
+bancario permanecem acessiveis. Falha na consulta mostra tentativa novamente,
+sem liberar telas comuns por falta de dados. Pacientes e visitantes nao consultam
+este contrato. Atualizacoes em segundo plano nao desmontam formularios validos.

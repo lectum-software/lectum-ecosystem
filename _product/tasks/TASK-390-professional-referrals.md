@@ -724,3 +724,27 @@ Referencia: capturas desta conversa; Builder indisponivel. Nenhum dado produtivo
 foi consultado ou alterado. Cancelar a tentativa nao redefine elegibilidade por CPF/CRP.
 Sem migracao ou variavel nova. Backend primeiro; o frontend so oferece encerramento
 quando recebe a capacidade aditiva. Rollback de interface nao desfaz encerramentos.
+
+### Ajuste visual de 18/12/2026: endereco de faturamento
+
+- [x] Aplicar ao AddressForm a tipografia menor ja usada no perfil para valores preenchidos em repouso, incluindo CEP, logradouro, numero e bairro.
+- [x] Manter protecao de foco no celular, zoom manual, labels, layout e regras de cadastro inalterados.
+- [x] Testar valores preenchidos e placeholders no navegador em celular e desktop, com regressao que exige o escopo no formulario real.
+- [ ] Publicar este ajuste apos autorizacao.
+
+Referencia visual: captura WhatsApp de 18/12/2026 as 17:48 enviada pelo usuario.
+
+### 18/12/2026 - Ordem unica de retomada do cadastro
+
+- [x] Encaminhar checkout confirmado e Continuar cadastro ao resolvedor comum, sem pular WhatsApp.
+- [x] Reconhecer capacidade autenticada de indicacao pendente sem exigir assinatura ativa para concluir dados.
+- [x] Seguir endereco fiscal, WhatsApp, registro e configurar perfil, reaproveitando etapas ja concluidas.
+- [x] Apos confirmar registro, nao retornar ao checkout nem selecionar planos novamente.
+- [x] Preservar manutencao fiscal, tela de beneficios do upgrade e validacoes financeiras no backend.
+- [x] Cobrir retomadas com assinatura nula/inativa/gratuita, ativacao pendente, rede indisponivel e navegacao mobile/desktop.
+- [x] Bloquear outras telas enquanto endereco, WhatsApp ou registro estiverem pendentes, inclusive com indicacao confirmada.
+- [x] Liberar navegacao depois das tres etapas, sem exigir preenchimento completo do perfil; preservar acesso a gestao da assinatura/conta.
+- [ ] Publicar apos autorizacao.
+
+Sem migracao, variavel ou chamada financeira nova. Rollback: reverter o frontend.
+Builder indisponivel; controles existentes preservados, sem redesenho visual.

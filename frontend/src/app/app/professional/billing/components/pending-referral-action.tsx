@@ -35,9 +35,6 @@ export function PendingReferralAction({
     },
     retry: false,
   });
-  const href = current.data?.billing_address_complete
-    ? PSYCHOLOGIST_ONBOARDING_PATHS.cfp
-    : PSYCHOLOGIST_ONBOARDING_PATHS.billingAddress;
   return (
     <InlineAlert title="Cadastro de assinatura pendente" variant="info">
       <div className="grid gap-3">
@@ -47,7 +44,7 @@ export function PendingReferralAction({
         </p>
         {current.data?.referral_registration_pending && !cancel.isPending ? (
           <Button asChild>
-            <Link href={href}>Continuar cadastro</Link>
+            <Link href={PSYCHOLOGIST_ONBOARDING_PATHS.completion}>Continuar cadastro</Link>
           </Button>
         ) : (
           <Button

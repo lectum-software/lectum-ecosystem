@@ -60,6 +60,7 @@ export const SubscriptionCompletionLogic = () => {
           user,
           billing.current,
           billing.billing_address_complete,
+          billing.referral_registration_pending === true,
         );
         if (next === paths.billingAddress) {
           const address = billingAddressSchema.safeParse(
@@ -69,7 +70,12 @@ export const SubscriptionCompletionLogic = () => {
             await savePsychologistBillingAddress(address.data);
             if (cancelled) return;
             billing.billing_address_complete = true;
-            next = getPaidSubscriptionNextPath(user, billing.current, true);
+            next = getPaidSubscriptionNextPath(
+              user,
+              billing.current,
+              true,
+              billing.referral_registration_pending === true,
+            );
           }
         }
         queryClient.setQueryData(keys.auth.hydrate(user.id), user);
@@ -80,6 +86,10 @@ export const SubscriptionCompletionLogic = () => {
         }
         setFeatures(billing.current?.plan?.features ?? {});
         const intent = user.id ? readBillingCompletion(user.id) : null;
+        if (intent?.mode !== "upgrade") {
+          router.replace(paths.profileSetup);
+          return;
+        }
         setUpgrade(intent?.mode === "upgrade");
         setPreviousFeatures(intent?.previousFeatures ?? {});
         setStatus("ready");
