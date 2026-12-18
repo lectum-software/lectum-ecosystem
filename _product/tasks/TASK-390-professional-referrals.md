@@ -686,3 +686,17 @@ Flag desligada deve impedir novas adesoes sem abandonar direitos ja concedidos.
 Nao remover tabelas ou apagar creditos no rollback. Nao alterar contratos legados
 Mercado Pago. Validar elegibilidade e consumo tambem em assinaturas Stripe
 preexistentes, sem substituir contrato nem reativar renovacao cancelada.
+
+### Correcao: confirmar cartao antes de CPF/CRP (2026-12-17)
+
+- [x] Remover bloqueio e link de preenchimento de CPF/CRP antes do cartao.
+- [x] Preservar codigo/aceite e cartao confirmado enquanto faltam documentos.
+- [x] Nao criar trial nem cobranca enquanto a admissao estiver pendente.
+- [x] Permitir apenas ao titular concluir as etapas de cadastro pendentes.
+- [x] Retomar as validacoes originais de identidade antes de liberar o beneficio.
+- [x] Validar consultas em PostgreSQL local e formulario em 390/1280px.
+- [ ] Publicar backend antes do frontend e verificar versoes em producao.
+
+Referencia visual: captura fornecida pelo usuario. Builder nao foi utilizado;
+o ajuste remove controles indevidos do componente existente, sem redesenho.
+ADR-0753 documenta a continuacao duravel e seus limites de seguranca.

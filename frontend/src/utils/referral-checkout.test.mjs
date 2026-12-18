@@ -60,10 +60,7 @@ test("collapsed referral preserves consent and exposes validation errors", () =>
     form,
     /if \(!\(await referralForm.hook.trigger\("code"\)\)\) \{\s*setReferralExpanded\(true\)/,
   );
-  assert.match(
-    form,
-    /if \(referralCode && !config.referral\?\.identity_ready\) \{\s*setReferralExpanded\(true\)/,
-  );
+  assert.doesNotMatch(form, /identity_ready|Completar CPF e CRP|Complete seu CPF e CRP/);
   assert.doesNotMatch(form, /referralExpanded\s*\?\s*\(/);
   assert.doesNotMatch(form, /onToggle=[\s\S]*?reset\(/);
   assert.match(form, /name="accepted"/);

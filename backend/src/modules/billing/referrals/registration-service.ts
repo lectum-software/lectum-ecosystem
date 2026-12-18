@@ -103,6 +103,19 @@ export async function registerStripeReferralCheckout(input: {
     data: { provider_payment_method_id: card.paymentMethodId },
   });
   if (pinned.count !== 1) throw new ReferralConflictError();
+  const recipient = await prisma.psychologist_profile.findFirst({
+    where: {
+      id: operation.psychologist_id,
+      user_id: input.userId,
+      deleted: false,
+      user: { active: true, deleted: false, confirmed: true, account_status: "active" },
+    },
+    select: { id: true, cpf: true, crp: true },
+  });
+  if (!recipient || recipient.id === owner.id) throw new ReferralConflictError();
+  // The confirmed card and immutable selection survive onboarding. Identity
+  // admission and trial creation resume only after both documents are supplied.
+  if (!recipient.cpf?.trim() || !recipient.crp?.trim()) return null;
   return new ReferralRegistrationRepository(prisma).registerAfterCardSetup({
     ...input,
     code: codeText,
