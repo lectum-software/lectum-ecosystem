@@ -431,3 +431,10 @@ apenas o codigo conhecido de conflito para mensagem segura, nunca texto bruto.
 Nao ha migracao/configuracao nova. Publicacao backend antes dos consumidores;
 capacidade opcional protege rollout com backend antigo. Validacao usa banco local
 real e fronteiras de API isoladas somente no harness visual.
+
+### 18/12/2026 - Tipografia do endereco de faturamento
+
+O formulario de faturamento reutiliza o escopo `lectum-profile-fields` do perfil.
+Assim, valores preenchidos seguem o tamanho dos seletores em repouso, sem alterar
+o tamanho minimo de foco no celular ou desabilitar zoom. A mudanca e apenas visual,
+sem novos estilos globais, regras financeiras, payloads ou validacoes.

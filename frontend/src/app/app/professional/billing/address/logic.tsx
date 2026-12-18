@@ -326,7 +326,7 @@ export const ProfessionalBillingAddressLogic = () => {
               </div>
             ) : (
               <AddressForm
-                className="mt-6 grid gap-1 md:grid-cols-2 md:gap-x-4"
+                className="lectum-profile-fields mt-6 grid gap-1 md:grid-cols-2 md:gap-x-4"
                 {...billingAddressForm.formProps}
                 onSubmit={submitAddress}
               >

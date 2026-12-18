@@ -724,3 +724,12 @@ Referencia: capturas desta conversa; Builder indisponivel. Nenhum dado produtivo
 foi consultado ou alterado. Cancelar a tentativa nao redefine elegibilidade por CPF/CRP.
 Sem migracao ou variavel nova. Backend primeiro; o frontend so oferece encerramento
 quando recebe a capacidade aditiva. Rollback de interface nao desfaz encerramentos.
+
+### Ajuste visual de 18/12/2026: endereco de faturamento
+
+- [x] Aplicar ao AddressForm a tipografia menor ja usada no perfil para valores preenchidos em repouso, incluindo CEP, logradouro, numero e bairro.
+- [x] Manter protecao de foco no celular, zoom manual, labels, layout e regras de cadastro inalterados.
+- [x] Testar valores preenchidos e placeholders no navegador em celular e desktop, com regressao que exige o escopo no formulario real.
+- [ ] Publicar este ajuste apos autorizacao.
+
+Referencia visual: captura WhatsApp de 18/12/2026 as 17:48 enviada pelo usuario.

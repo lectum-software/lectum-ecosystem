@@ -17,6 +17,14 @@ const { SelectController } = await import("./select/index.tsx");
 const { TextareaController } = await import("./textarea/index.tsx");
 const { Input } = await import("../../registry/new-york-v4/ui/input.tsx");
 
+test("billing address uses the same resting field typography as profile forms", () => {
+  const source = readFileSync(
+    new URL("../../app/app/professional/billing/address/logic.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(source, /<AddressForm\s+className="lectum-profile-fields\s/);
+});
+
 function PlaceholderTextarea() {
   const { control } = useForm({ defaultValues: { bio: "" } });
   return createElement(TextareaController, {
@@ -86,6 +94,18 @@ test("shared placeholders match custom select typography without reducing mobile
       await page.locator("main").evaluate((el) => {
         document.activeElement?.blur();
         el.classList.add("lectum-profile-fields");
+        for (const [name, value] of Object.entries({
+          zip: "01001-000",
+          street: "Rua de teste",
+          number: "55",
+          district: "Centro",
+        })) {
+          const input = document.createElement("input");
+          input.name = name;
+          input.value = value;
+          input.className = "text-sm";
+          el.append(input);
+        }
         for (const type of ["tel", "date", "number"]) {
           const input = document.createElement("input");
           input.type = type;
