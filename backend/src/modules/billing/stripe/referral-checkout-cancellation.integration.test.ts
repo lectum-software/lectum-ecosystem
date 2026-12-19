@@ -24,7 +24,14 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
   const actor = await prisma.admin.create({
     data: { name: "Local admin fixture", email: `admin-${tag}@example.invalid` },
   });
-  const identity = { mode: "test" as const, accountId: `acct_cancel_${tag}` };
+  const identity = { mode: "test" as const, accountId: `acct_cancel${tag}` };
+  process.env.NODE_ENV = "test";
+  process.env.BASE = "http://127.0.0.1:3333";
+  process.env.STRIPE_ENV = "test";
+  process.env.STRIPE_ACCOUNT_ID = identity.accountId;
+  process.env.STRIPE_SECRET_KEY = "sk_test_localfixture";
+  process.env.STRIPE_PUBLISHABLE_KEY = "pk_test_localfixture";
+  delete process.env.STRIPE_WEBHOOK_SECRET;
   const user = await prisma.user.create({
     data: {
       name: "Local cancellation fixture",
@@ -45,6 +52,7 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
       gateway: "stripe",
       gateway_mode: identity.mode,
       gateway_account_id: identity.accountId,
+      collection_policy: "manual_credit_v1",
     },
   });
   const operation = await prisma.billing_operation.create({
@@ -148,15 +156,15 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
       where: { id: operation.id },
       data: { state: "review_required", last_error_code: "checkout_resume_unresolved" },
     });
-    await assert.rejects(
-      cancelPendingReferralCheckout(user.id, operation.id, identity, {
-        adminId: actor.id,
-        reason: "Não ignorar tentativa em revisão",
-      }),
-    );
-    await prisma.billing_operation.update({
-      where: { id: operation.id },
-      data: { state: "processing", last_error_code: "referral_pending_validation" },
+    // A failed resume is safe only before the durable activation marker.
+    await prisma.professional_referral_registration.update({
+      where: { id: registration.id },
+      data: { state: "activating" },
+    });
+    await assert.rejects(cancel());
+    await prisma.professional_referral_registration.update({
+      where: { id: registration.id },
+      data: { state: "pending_validation" },
     });
     const adminCancel = () =>
       cancelPendingReferralCheckout(user.id, operation.id, identity, {
@@ -211,12 +219,35 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     await prisma.billing_operation.update({
       where: { id: operation.id },
       data: {
-        state: "processing",
-        last_error_code: "referral_pending_validation",
+        state: "review_required",
+        last_error_code: "checkout_resume_unresolved",
+        provider_payment_method_id: null,
         completed_at: null,
       },
     });
-    assert.deepEqual(await cancel(), { cancelled: true });
+    const { referralDeletionReadiness } = await import("./referral-checkout-cancellation");
+    assert.deepEqual(await referralDeletionReadiness(user.id, profile.id), {
+      hasOpen: true,
+      canClose: true,
+    });
+    const { deleteAdminPsychologistAccount } = await import(
+      "@/modules/api/admin/private/psychologists/account/use-cases/services/status-sessions"
+    );
+    const result = await deleteAdminPsychologistAccount({
+      admin: actor,
+      p: { id: profile.id },
+      b: {
+        confirmation: "EXCLUIR CONTA",
+        reason: "Excluir cadastro local com indicacao nao iniciada",
+      },
+    } as Parameters<typeof deleteAdminPsychologistAccount>[0]);
+    assert.equal(result.status, 200);
+    assert.equal((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).deleted, true);
+    assert.equal(
+      (await prisma.psychologist_profile.findUniqueOrThrow({ where: { id: profile.id } })).deleted,
+      true,
+    );
+    assert.equal(await hasOpenBillingOperation(user.id), false);
   } finally {
     await prisma.professional_referral_registration.deleteMany({
       where: { subscription_id: local.id },

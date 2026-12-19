@@ -66,6 +66,10 @@ test("unstarted referral is closed with audit, without requiring a billing cance
       [
         {
           id: "op-test",
+          gateway: "stripe",
+          kind: "checkout",
+          intent: "subscription",
+          subscription_id: "sub-test",
           psychologist_id: "profile-test",
           state: "processing",
           last_error_code: "referral_pending_validation",

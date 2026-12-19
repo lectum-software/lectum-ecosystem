@@ -1,6 +1,7 @@
 import type { Resolve } from "@/helpers/return";
 import prisma from "@/infra/database/prisma";
 import { OPEN_OPERATION_STATES, StripeBillingError } from "@/modules/billing/stripe/policy";
+import { isUnstartedReferralOperation } from "@/modules/billing/stripe/referral-cancellation-policy";
 import { cancelPendingReferralCheckout } from "@/modules/billing/stripe/referral-checkout-cancellation";
 import type { IAdminPsychologistAccountStatusActionDTO } from "../../DTOs/IAdminPsychologistAccountDTO";
 import type { AdminPsychologistAccountRecord } from "../../repositories/AdminPsychologistAccountRepository";
@@ -18,6 +19,7 @@ const billingDependencies = {
 export const deletionReconciliationRequired = (): Resolve => ({
   status: 409,
   success: false,
+  code: "account_delete_reconciliation_required",
   error:
     "A conta não foi excluída: há uma operação financeira que ainda precisa de conciliação. Nenhuma cobrança foi ignorada. Confira a assinatura no painel antes de tentar novamente.",
 });
@@ -41,10 +43,7 @@ export async function closeBillingForAdminDeletion(
   if (
     operations.some(
       (operation) =>
-        operation.psychologist_id !== profile.id ||
-        operation.state !== "processing" ||
-        operation.last_error_code !== "referral_pending_validation" ||
-        !operation.referral_selection,
+        operation.psychologist_id !== profile.id || !isUnstartedReferralOperation(operation),
     )
   )
     return deletionReconciliationRequired();

@@ -41,6 +41,9 @@ export const BillingLoadingState = () => (
 export const isCurrentCourtesyPlan = (billing: AdminPsychologistBilling) =>
   billing.plan.is_courtesy || billing.plan.source === "admin_grant" || billing.courtesy.can_revoke;
 
+export const isCurrentTrialPlan = (billing: AdminPsychologistBilling) =>
+  billing.plan.access_status === "trial" || billing.plan.can_end_referral_trial === true;
+
 export const isCurrentFreePlan = (billing: AdminPsychologistBilling) => {
   const planSlug = billing.plan.plan_slug?.trim().toLowerCase();
   const planName = billing.plan.plan_name?.trim().toLowerCase();
@@ -64,9 +67,18 @@ export const CurrentPlanCard = ({
   id: string;
 }) => {
   const plan = billing.plan;
+  const isTrial = isCurrentTrialPlan(billing);
   const isCourtesy = isCurrentCourtesyPlan(billing);
-  const planTitle = isCourtesy ? "Plano de cortesia" : plan.plan_name || "Sem plano ativo";
-  const planPrice = isCourtesy ? "R$ 0,00/mês" : formatPlanPrice(plan.price_cents, plan.interval);
+  const planTitle = isTrial
+    ? "Plano Profissional: Teste grátis"
+    : isCourtesy
+      ? "Plano de cortesia"
+      : plan.plan_name || "Plano Gratuito";
+  const planPrice = isTrial
+    ? "Sem cobrança durante o teste grátis"
+    : isCourtesy
+      ? "R$ 0,00/mês"
+      : formatPlanPrice(plan.price_cents, plan.interval);
   const planEndLabel = plan.can_end_referral_trial
     ? "Fim do período grátis"
     : isCourtesy
@@ -95,7 +107,10 @@ export const CurrentPlanCard = ({
       </div>
 
       <dl className="mt-5 divide-y divide-border text-sm">
-        <FieldRow label="Inicio" value={formatDate(plan.started_at)} />
+        <FieldRow
+          label="Início"
+          value={formatDate(isTrial ? (plan.trial_started_at ?? plan.started_at) : plan.started_at)}
+        />
         <FieldRow
           label="Tempo até assinatura"
           value={detail.general.subscription.time_to_first_paid_subscription.label}
@@ -126,12 +141,44 @@ export const CurrentPlanCard = ({
         ) : null}
       </dl>
 
-      {plan.can_cancel || plan.can_terminate_immediately ? (
+      {!isTrial && (plan.can_cancel || plan.can_terminate_immediately) ? (
         <SubscriptionCancelAction billing={billing} id={id} />
       ) : null}
     </CardShell>
   );
 };
+
+export const TrialManagementCard = ({
+  billing,
+  id,
+}: {
+  billing: AdminPsychologistBilling;
+  id: string;
+}) => (
+  <CardShell className="p-5">
+    <div className="flex items-start justify-between gap-4">
+      <h2 className="text-xl font-bold text-foreground">Gerenciar teste grátis</h2>
+      <IconCircle icon={Gift} />
+    </div>
+    <dl className="mt-5 divide-y divide-border text-sm">
+      <FieldRow
+        label="Início do teste"
+        value={formatDate(billing.plan.trial_started_at ?? billing.plan.started_at)}
+      />
+      <FieldRow
+        label="Fim do teste"
+        value={formatDate(billing.plan.trial_ends_at ?? billing.plan.current_period_end)}
+      />
+    </dl>
+    <p className="mt-4 text-sm text-foreground">
+      Encerrar o teste grátis remove o benefício e impede cobranças futuras desta assinatura. A
+      conta permanece no Plano Gratuito e poderá ser excluída depois.
+    </p>
+    {billing.plan.can_end_referral_trial ? (
+      <SubscriptionCancelAction billing={billing} id={id} />
+    ) : null}
+  </CardShell>
+);
 
 const SubscriptionCancelAction = ({
   billing,
@@ -237,9 +284,15 @@ const SubscriptionCancelAction = ({
 
         <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-surface-muted px-4 text-sm">
           <FieldRow label="Plano" value={planTitle} />
-          <FieldRow label="Status atual" value={plan.status || "Não informado"} />
+          <FieldRow
+            label="Status atual"
+            value={isCurrentTrialPlan(billing) ? "Teste grátis" : plan.status || "Não informado"}
+          />
           <FieldRow label="Gateway" value={plan.gateway_label || "Mercado Pago"} />
-          <FieldRow label="Próxima renovação" value={formatDate(plan.current_period_end)} />
+          <FieldRow
+            label={isCurrentTrialPlan(billing) ? "Fim do teste grátis" : "Próxima renovação"}
+            value={formatDate(plan.current_period_end)}
+          />
         </dl>
 
         <FormProvider {...form}>
@@ -295,15 +348,22 @@ const SubscriptionCancelAction = ({
 
   return (
     <>
-      <div className="mt-5 rounded-3xl border border-danger/25 bg-danger/5 p-4">
+      <div
+        className={cn(
+          "mt-5",
+          !isCurrentTrialPlan(billing) && "rounded-3xl border border-danger/25 bg-danger/5 p-4",
+        )}
+      >
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <div className="w-full">
-            <h3 className="text-sm font-black text-danger">Cancelar assinatura</h3>
-            <p className="mt-1 text-sm font-bold leading-6 text-muted">
-              Cancele a renovação ou encerre os benefícios imediatamente.
-            </p>
-          </div>
-          {plan.can_cancel ? (
+          {!isCurrentTrialPlan(billing) ? (
+            <div className="w-full">
+              <h3 className="text-sm font-black text-danger">Cancelar assinatura</h3>
+              <p className="mt-1 text-sm font-bold leading-6 text-muted">
+                Cancele a renovação ou encerre os benefícios imediatamente.
+              </p>
+            </div>
+          ) : null}
+          {plan.can_cancel && !isCurrentTrialPlan(billing) ? (
             <button
               className="inline-flex h-11 items-center justify-center gap-2 rounded-control border border-danger bg-surface px-4 text-sm font-black text-danger transition hover:bg-danger/10 disabled:cursor-not-allowed disabled:border-border disabled:text-muted"
               disabled={mutation.isPending}
@@ -317,7 +377,7 @@ const SubscriptionCancelAction = ({
               Cancelar renovação
             </button>
           ) : null}
-          {plan.can_terminate_immediately ? (
+          {plan.can_end_referral_trial || plan.can_terminate_immediately ? (
             <button
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-danger px-4 text-sm font-bold text-danger"
               disabled={mutation.isPending}
