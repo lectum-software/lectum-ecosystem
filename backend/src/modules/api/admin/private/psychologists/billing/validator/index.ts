@@ -103,6 +103,14 @@ export const cancelSchema: IValidatorRequest = {
 };
 
 export const showValidator = validator(showSchema);
+export const cancelReferralValidator = validator({
+  params: [psychologistParam],
+  body: [
+    { key: "operation_id", custom: z.string().min(1).max(120) },
+    { key: "confirmation", custom: z.string().min(1).max(40) },
+    { key: "reason", custom: z.string().trim().min(10).max(500) },
+  ],
+});
 export const grantValidator = validator(grantSchema);
 export const revokeValidator = validator(showSchema);
 export const cancelValidator = validator(cancelSchema);

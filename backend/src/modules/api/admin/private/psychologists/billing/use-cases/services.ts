@@ -230,6 +230,7 @@ const mapGrantError = (err: unknown): Resolve => {
     crp_registration_date_future: "A data de inscricao no CRP nao pode estar no futuro.",
     crp_registration_date_invalid: "A data de inscricao no CRP e invalida.",
     cpf_invalid: "Informe um CPF valido com 11 digitos.",
+    referral_trial_blocks_admin_grant: "Encerre o teste grátis antes de conceder cortesia.",
     external_billing_subscription_blocks_admin_grant:
       "Existe uma assinatura vinculada ao provedor de pagamento. Concilie ou cancele a cobrança antes de conceder cortesia.",
     professional_plan_not_found: "Plano profissional ativo nao encontrado.",
@@ -239,6 +240,7 @@ const mapGrantError = (err: unknown): Resolve => {
   const knownCode = Object.hasOwn(copy, message) ? message : "admin_courtesy_grant_failed";
   const status =
     knownCode === "external_billing_subscription_blocks_admin_grant" ||
+    knownCode === "referral_trial_blocks_admin_grant" ||
     knownCode === "fiscal_identity_changed"
       ? 409
       : knownCode === "professional_plan_not_found" ||
@@ -310,6 +312,14 @@ export const showAdminPsychologistBilling = async (
         psychologist_id: profile.id,
       }),
   );
+  response.plan.referral_pending = Boolean(
+    referralTrial && ["pending_validation", "activating"].includes(referralTrial.state),
+  );
+  if (response.plan.referral_pending) {
+    response.plan.is_paid = false;
+    response.plan.can_cancel = false;
+    response.plan.can_terminate_immediately = false;
+  }
   response.plan.access_status = response.plan.can_end_referral_trial
     ? "trial"
     : response.courtesy.can_revoke
@@ -323,6 +333,8 @@ export const showAdminPsychologistBilling = async (
     response.plan.trial_started_at = referralTrial!.trial_started_at;
     response.plan.trial_ends_at = referralTrial!.trial_ends_at;
     response.plan.is_paid = false;
+  }
+  if (await repository.hasOngoingReferralTrial(profile.id)) {
     response.courtesy.can_grant = false;
     response.courtesy.blocked_reason = "Encerre o teste grátis antes de conceder cortesia.";
   }

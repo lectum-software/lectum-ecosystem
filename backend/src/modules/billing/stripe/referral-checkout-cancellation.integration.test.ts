@@ -10,6 +10,9 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
   assert.equal(url.pathname, "/lectum_referral_test");
   const { default: prisma } = await import("@/infra/database/prisma");
   const { cancelPendingReferralCheckout } = await import("./referral-checkout-cancellation");
+  const { readReferral } = await import(
+    "@/modules/api/admin/private/psychologists/billing/use-cases/referral"
+  );
   const { hasOpenBillingOperation, assertNoBlockingAccountBilling } = await import(
     "@/modules/api/private/account/repositories/support/account-billing"
   );
@@ -78,6 +81,14 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
   let codeId: string | undefined;
   try {
     const cancel = () => cancelPendingReferralCheckout(user.id, operation.id, identity);
+    const pendingPanel = await readReferral(profile.id);
+    assert.ok(pendingPanel);
+    assert.equal(pendingPanel.code, "LOCAL2TST");
+    assert.equal(pendingPanel.cancel_operation_id, operation.id);
+    assert.equal(pendingPanel.next_step, "Concluir endereço de faturamento");
+    assert.equal(pendingPanel.history[0].label, "Código vinculado ao cadastro");
+    assert.equal(pendingPanel.trial_started_at, null);
+    assert.equal(await readReferral("missing-profile"), null);
     const unchanged = async () =>
       assert.equal(
         (await prisma.billing_operation.findUniqueOrThrow({ where: { id: operation.id } })).state,
@@ -145,6 +156,8 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
       where: { id: registration.id },
       data: { state: "pending_validation" },
     });
+    const beforeActivation = await readReferral(profile.id);
+    assert.equal(beforeActivation?.cancel_operation_id, operation.id);
     await assert.rejects(
       cancelPendingReferralCheckout(user.id, operation.id, identity, {
         adminId: "missing-admin",
@@ -176,6 +189,17 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
       { cancelled: true },
     ]);
     assert.equal(await hasOpenBillingOperation(user.id), false);
+    const cancelledPanel = await readReferral(profile.id);
+    assert.equal(cancelledPanel?.status, "Solicitação cancelada pelo admin antes do início");
+    assert.equal(cancelledPanel?.cancel_operation_id, null);
+    assert.equal(cancelledPanel?.next_step, "Nenhuma pendência desta solicitação");
+    assert.match(cancelledPanel?.history[0].label ?? "", /pelo admin/);
+    assert.equal(cancelledPanel?.history[0].reason, "Remover indicação de cadastro de teste");
+    assert.ok(
+      cancelledPanel?.history.every(
+        (event, index, events) => index === 0 || events[index - 1].at >= event.at,
+      ),
+    );
     assert.equal(
       await prisma.admin_activity_log.count({
         where: {
@@ -249,6 +273,7 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     );
     assert.equal(await hasOpenBillingOperation(user.id), false);
   } finally {
+    await prisma.professional_referral_action.deleteMany({ where: { recipient_id: profile.id } });
     await prisma.professional_referral_registration.deleteMany({
       where: { subscription_id: local.id },
     });

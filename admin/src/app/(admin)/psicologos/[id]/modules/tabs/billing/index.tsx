@@ -41,11 +41,9 @@ import {
   BillingLoadingState,
   CurrentPlanCard,
   isCurrentCourtesyPlan,
-  isCurrentFreePlan,
-  isCurrentTrialPlan,
   PaymentMethodCard,
-  TrialManagementCard,
 } from "./cards";
+import { ReceivedReferralCard } from "./referral";
 
 const CourtesyGrantForm = ({ billing, id }: { billing: AdminPsychologistBilling; id: string }) => {
   const mutation = useAdminPsychologistGrantCourtesy(id);
@@ -369,25 +367,6 @@ const CourtesyGrantForm = ({ billing, id }: { billing: AdminPsychologistBilling;
   );
 };
 
-const isCurrentProfessionalPlan = (billing: AdminPsychologistBilling) => {
-  const planSlug = billing.plan.plan_slug?.trim().toLowerCase();
-  const planName = billing.plan.plan_name?.trim().toLowerCase();
-
-  return Boolean(
-    billing.plan.id &&
-      !billing.plan.is_courtesy &&
-      !billing.courtesy.can_revoke &&
-      (billing.plan.is_paid || planSlug === "profissional" || planName === "plano profissional"),
-  );
-};
-
-const CourtesyActionCard = ({ billing, id }: { billing: AdminPsychologistBilling; id: string }) =>
-  billing.plan.is_courtesy ||
-  billing.courtesy.can_revoke ||
-  isCurrentProfessionalPlan(billing) ? null : (
-    <CourtesyGrantForm billing={billing} id={id} />
-  );
-
 export const PlanBillingTab = ({ detail, id }: { detail: AdminPsychologistDetail; id: string }) => {
   const query = useAdminPsychologistBilling(id);
   const errorMessage = query.error ? resolveApiError(query.error) : null;
@@ -401,26 +380,18 @@ export const PlanBillingTab = ({ detail, id }: { detail: AdminPsychologistDetail
   if (!query.data) return null;
 
   const showActiveCourtesy = isCurrentCourtesyPlan(query.data);
-  const showTrial = isCurrentTrialPlan(query.data);
-  const showCourtesyBesidePlan = showActiveCourtesy || isCurrentFreePlan(query.data);
 
   return (
     <div className="space-y-5" data-psychologist-detail-tab="plano">
       <div className="grid gap-5 xl:grid-cols-2">
         <CurrentPlanCard billing={query.data} detail={detail} id={id} />
-        {showTrial ? (
-          <TrialManagementCard billing={query.data} id={id} />
-        ) : showActiveCourtesy ? (
+        <PaymentMethodCard billing={query.data} />
+        {showActiveCourtesy ? (
           <ActiveCourtesyCard billing={query.data} id={id} />
-        ) : showCourtesyBesidePlan ? (
-          <CourtesyActionCard billing={query.data} id={id} />
         ) : (
-          <PaymentMethodCard billing={query.data} />
+          <CourtesyGrantForm billing={query.data} id={id} />
         )}
-        {!showTrial && !showCourtesyBesidePlan ? (
-          <CourtesyActionCard billing={query.data} id={id} />
-        ) : null}
-        {showTrial ? <PaymentMethodCard billing={query.data} /> : null}
+        <ReceivedReferralCard billing={query.data} id={id} />
       </div>
       <PsychologistFinancialHistory key={detail.header.id} userId={detail.header.id} />
     </div>

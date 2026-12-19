@@ -8,7 +8,10 @@ import {
   type GatewaySubscriptionPaymentSummary,
   getPaymentGateway,
 } from "@/modules/billing/payment-gateway";
-import { canEndReferralTrial } from "@/modules/billing/referrals/admin-trial-policy";
+import {
+  canEndReferralTrial,
+  ongoingReferralTrialWhere,
+} from "@/modules/billing/referrals/admin-trial-policy";
 import {
   getStoredSubscriptionGateway,
   subscriptionGatewayName,
@@ -68,6 +71,14 @@ const mergeGatewaySummaryPaymentHistory = (
 };
 
 export class AdminPsychologistBillingRepository {
+  async hasOngoingReferralTrial(psychologistId: string) {
+    const trial = await prisma.professional_referral_registration.findFirst({
+      where: ongoingReferralTrialWhere(psychologistId),
+      select: { id: true },
+    });
+    return Boolean(trial);
+  }
+
   async findReferralTrial(subscriptionId: string) {
     return prisma.professional_referral_registration.findUnique({
       where: { subscription_id: subscriptionId },

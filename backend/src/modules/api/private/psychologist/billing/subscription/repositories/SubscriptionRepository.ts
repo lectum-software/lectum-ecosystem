@@ -236,6 +236,35 @@ export class SubscriptionRepository implements ISubscriptionRepository {
           plan: true,
         },
       });
+      const referral = await tx.professional_referral_registration.findUnique({
+        where: { subscription_id: existing.id },
+        select: { recipient_id: true, state: true, trial_ends_at: true },
+      });
+      if (
+        referral &&
+        existing.status !== "cancelada" &&
+        ["trial", "cancelled"].includes(referral.state) &&
+        referral.trial_ends_at &&
+        referral.trial_ends_at > new Date()
+      ) {
+        const recipient = await tx.psychologist_profile.findUniqueOrThrow({
+          where: { id: referral.recipient_id },
+          select: { user_id: true },
+        });
+        await tx.professional_referral_action.upsert({
+          where: {
+            subscription_id_kind: { subscription_id: existing.id, kind: "renewal_cancelled" },
+          },
+          create: {
+            subscription_id: existing.id,
+            recipient_id: referral.recipient_id,
+            kind: "renewal_cancelled",
+            actor_type: "user",
+            actor_id: recipient.user_id,
+          },
+          update: {},
+        });
+      }
       const current =
         (await restoreFreePlanAfterProfessionalCancellation({
           cancelledSubscriptionId: cancelled.id,

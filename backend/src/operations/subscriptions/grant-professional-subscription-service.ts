@@ -1,5 +1,6 @@
 import prisma from "@/infra/database/prisma";
 import { fiscalIdentityInputSchema } from "@/modules/billing/invoices/fiscal-identity";
+import { ongoingReferralTrialWhere } from "@/modules/billing/referrals/admin-trial-policy";
 import { withSerializableTransaction } from "@/utils/prisma-transaction";
 import { parseCrpRegistrationDate } from "@/utils/professional-experience";
 import { normalizeCrpRegistrationNumber, parseStoredCrp } from "@/utils/professional-registry";
@@ -249,6 +250,12 @@ export const grantProfessionalSubscription = async (args: GrantProfessionalSubsc
       WHERE p.id = ${target.profileId} AND p.deleted = false AND u.deleted = false AND u.active = true
       FOR UPDATE OF p`;
     if (lockedProfiles.length !== 1) throw new Error("psychologist_profile_not_found_for_grant");
+    // Cancelling renewal does not end the recipient's remaining trial entitlement.
+    const ongoingTrial = await tx.professional_referral_registration.findFirst({
+      where: ongoingReferralTrialWhere(target.profileId),
+      select: { id: true },
+    });
+    if (ongoingTrial) throw new Error("referral_trial_blocks_admin_grant");
     const openOperation = await tx.billing_operation.findFirst({
       where: {
         psychologist_id: target.profileId,

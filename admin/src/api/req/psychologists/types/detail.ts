@@ -309,6 +309,7 @@ export type AdminPsychologistBilling = {
     can_cancel: boolean;
     can_terminate_immediately?: boolean;
     can_end_referral_trial?: boolean;
+    referral_pending?: boolean;
     access_status?: "free" | "trial" | "courtesy" | "paid" | "inactive";
     trial_started_at?: string | null;
     trial_ends_at?: string | null;
