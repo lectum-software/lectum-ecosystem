@@ -1,4 +1,4 @@
-# TASK-400 - Assinatura do usuario durante o teste de indicacao
+# TASK-401 - Assinatura do usuario durante o teste de indicacao
 
 ## Status
 
@@ -53,4 +53,13 @@ precisam ser observados apos publicacao autorizada para concluir o incidente.
 
 ## Decisao
 
-ADR-0763. Sem migration, dependencia ou variavel obrigatoria nova.
+ADR-0764. Sem migration, dependencia ou variavel obrigatoria nova.
+
+## Publicacao conjunta
+
+Autorizada pelo usuario em 19/12/2026 junto com TASK-400 (emails editoriais),
+ja integrada pelo PR #244. Esta task e ADR foram renumeradas para evitar colisao
+com os documentos ja integrados. Lote 0.1.944; backend antes do frontend.
+Check completo do repositorio integrado e build do backend aprovados em 19/12/2026.
+Backend: 1663 aprovados, 71 condicionais ignorados, zero falhas.
+Deploy e confirmacao da ativacao real continuam pendentes.
