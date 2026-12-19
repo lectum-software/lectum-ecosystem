@@ -67,7 +67,11 @@ export const CurrentPlanCard = ({
   const isCourtesy = isCurrentCourtesyPlan(billing);
   const planTitle = isCourtesy ? "Plano de cortesia" : plan.plan_name || "Sem plano ativo";
   const planPrice = isCourtesy ? "R$ 0,00/mês" : formatPlanPrice(plan.price_cents, plan.interval);
-  const planEndLabel = isCourtesy ? "Fim" : "Próxima renovação";
+  const planEndLabel = plan.can_end_referral_trial
+    ? "Fim do período grátis"
+    : isCourtesy
+      ? "Fim"
+      : "Próxima renovação";
   const hasSubscription = Boolean(plan.id);
   const planEndValue = isCurrentFreePlan(billing)
     ? "Não se aplica"
@@ -148,8 +152,14 @@ const SubscriptionCancelAction = ({
     resolver: zodResolver(subscriptionCancelSchema),
   });
   const plan = billing.plan;
-  const immediate = useWatch({ control: form.control, name: "mode" }) === "immediate";
-  const confirmation = immediate ? "ENCERRAR AGORA" : SUBSCRIPTION_CANCEL_CONFIRMATION;
+  const mode = useWatch({ control: form.control, name: "mode" });
+  const endReferralTrial = mode === "end_referral_trial";
+  const immediate = mode === "immediate" || endReferralTrial;
+  const confirmation = endReferralTrial
+    ? "ENCERRAR PERIODO GRATIS"
+    : immediate
+      ? "ENCERRAR AGORA"
+      : SUBSCRIPTION_CANCEL_CONFIRMATION;
   const planTitle = plan.plan_name || "Plano Profissional";
   const closeModal = () => {
     if (mutation.isPending) return;
@@ -199,7 +209,11 @@ const SubscriptionCancelAction = ({
               Confirmação forte
             </p>
             <h3 className="mt-1 text-xl font-bold text-foreground" id="subscription-cancel-title">
-              {immediate ? "Encerrar benefícios agora" : "Cancelar renovação"}
+              {endReferralTrial
+                ? "Encerrar período grátis"
+                : immediate
+                  ? "Encerrar benefícios agora"
+                  : "Cancelar renovação"}
             </h3>
           </div>
           <button
@@ -214,9 +228,11 @@ const SubscriptionCancelAction = ({
         </div>
 
         <div className="mt-5 rounded-2xl border border-danger/25 bg-danger/5 p-4 text-sm font-bold leading-6 text-danger">
-          {immediate
-            ? "Impede novas cobranças e encerra os benefícios imediatamente. Não realiza estorno nem apaga a aprovação do registro profissional."
-            : "Impede novas cobranças e mantém os benefícios até o fim do período pago. Não realiza estorno."}
+          {endReferralTrial
+            ? "Encerra imediatamente os 30 dias grátis da indicação e impede cobranças futuras desta assinatura. A conta permanece no Plano Gratuito. Não exclui a conta nem gera benefício para quem indicou."
+            : immediate
+              ? "Impede novas cobranças e encerra os benefícios imediatamente. Não realiza estorno nem apaga a aprovação do registro profissional."
+              : "Impede novas cobranças e mantém os benefícios até o fim do período pago. Não realiza estorno."}
         </div>
 
         <dl className="mt-5 divide-y divide-border rounded-2xl border border-border bg-surface-muted px-4 text-sm">
@@ -264,7 +280,11 @@ const SubscriptionCancelAction = ({
                 ) : (
                   <AlertTriangle aria-hidden className="h-4 w-4" />
                 )}
-                {immediate ? "Encerrar agora" : "Confirmar cancelamento"}
+                {endReferralTrial
+                  ? "Encerrar período grátis"
+                  : immediate
+                    ? "Encerrar agora"
+                    : "Confirmar cancelamento"}
               </button>
             </div>
           </form>
@@ -302,13 +322,17 @@ const SubscriptionCancelAction = ({
               className="inline-flex min-h-11 items-center justify-center gap-2 rounded-control border border-danger px-4 text-sm font-bold text-danger"
               disabled={mutation.isPending}
               onClick={() => {
-                form.reset({ mode: "immediate", confirmation: "", reason: "" });
+                form.reset({
+                  mode: plan.can_end_referral_trial ? "end_referral_trial" : "immediate",
+                  confirmation: "",
+                  reason: "",
+                });
                 setOpen(true);
               }}
               type="button"
             >
               <AlertTriangle aria-hidden className="h-4 w-4 shrink-0" />
-              Encerrar agora
+              {plan.can_end_referral_trial ? "Encerrar período grátis" : "Encerrar agora"}
             </button>
           ) : null}
         </div>

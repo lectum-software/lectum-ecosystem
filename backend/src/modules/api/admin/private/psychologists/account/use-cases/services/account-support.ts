@@ -142,7 +142,7 @@ export const findDeleteBlockingSubscription = (profile: AdminPsychologistAccount
 
 export const deleteBlockedReason = (profile: AdminPsychologistAccountRecord) =>
   findDeleteBlockingSubscription(profile)
-    ? "Há uma assinatura paga vinculada ao provedor ou um pagamento em aberto. Cancele ou regularize a cobrança antes de excluir."
+    ? "Há uma assinatura ou um período grátis em andamento. Na aba Assinatura, cancele a assinatura ou encerre o período grátis antes de excluir a conta."
     : null;
 
 export const buildAccountDto = (
@@ -171,7 +171,8 @@ export const buildAccountDto = (
       can_change_email: hasPassword && !deleted,
       can_deactivate_account: !deleted && accountStatus !== "deactivated",
       can_delete_account: !deleted && !blockedReason,
-      can_delete_with_billing_cleanup: !deleted,
+      can_delete_with_billing_cleanup:
+        !deleted && openBillingOperation && !findDeleteBlockingSubscription(profile),
       can_send_email_confirmation: Boolean(user.email && !user.confirmed && !deleted),
       can_send_password_reset: hasPassword && !deleted,
       can_set_temporary_password: hasPassword && !deleted,

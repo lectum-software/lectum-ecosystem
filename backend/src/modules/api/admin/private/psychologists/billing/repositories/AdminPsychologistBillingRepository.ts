@@ -8,6 +8,7 @@ import {
   type GatewaySubscriptionPaymentSummary,
   getPaymentGateway,
 } from "@/modules/billing/payment-gateway";
+import { canEndReferralTrial } from "@/modules/billing/referrals/admin-trial-policy";
 import {
   getStoredSubscriptionGateway,
   subscriptionGatewayName,
@@ -67,6 +68,11 @@ const mergeGatewaySummaryPaymentHistory = (
 };
 
 export class AdminPsychologistBillingRepository {
+  async findReferralTrial(subscriptionId: string) {
+    return prisma.professional_referral_registration.findUnique({
+      where: { subscription_id: subscriptionId },
+    });
+  }
   async findPsychologist(
     id: string,
     includeInactive = false,
@@ -434,11 +440,27 @@ export class AdminPsychologistBillingRepository {
 
   async cancelSubscription(input: {
     immediate?: boolean;
+    referralTrialId?: string;
     audit: AdminPsychologistBillingCancelAudit;
     gatewaySubscriptionId: string;
     subscription: AdminPsychologistBillingSubscription;
   }): Promise<professional_subscription> {
     return withSerializableTransaction(async (tx) => {
+      if (input.referralTrialId) {
+        const registration = await tx.professional_referral_registration.findUnique({
+          where: { id: input.referralTrialId },
+        });
+        const local = await tx.professional_subscription.findUnique({
+          where: { id: input.subscription.id },
+        });
+        if (!local || !canEndReferralTrial(registration, local))
+          throw new Error("admin_subscription_cancel_target_invalid");
+        // Preserve the original trial/qualification dates without allowing entitlement reactivation.
+        await tx.professional_referral_registration.update({
+          where: { id: input.referralTrialId },
+          data: { state: "expired" },
+        });
+      }
       const current = await tx.professional_subscription.findUnique({
         where: {
           id: input.subscription.id,
@@ -514,9 +536,11 @@ export class AdminPsychologistBillingRepository {
 
       await tx.admin_activity_log.create({
         data: {
-          action: input.immediate
-            ? "psychologist_subscription_terminated"
-            : "psychologist_subscription_cancelled",
+          action: input.referralTrialId
+            ? "psychologist_referral_trial_ended"
+            : input.immediate
+              ? "psychologist_subscription_terminated"
+              : "psychologist_subscription_cancelled",
           admin_id: input.audit.adminId,
           area: "financeiro",
           changed_fields: input.audit.changedFields as Prisma.InputJsonValue,

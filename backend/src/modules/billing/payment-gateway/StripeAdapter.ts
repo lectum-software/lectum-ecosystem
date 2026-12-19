@@ -1,4 +1,5 @@
 import Stripe from "stripe";
+import { canEndRemoteReferralTrial } from "../referrals/admin-trial-policy";
 import type {
   GatewayCancelSubscriptionInput,
   GatewaySubscriptionInput,
@@ -456,15 +457,25 @@ export class StripeAdapter implements PaymentGateway {
 
   cancelImmediately(input: {
     subscriptionId: string;
-    reason: "administrative" | "account_deletion" | "abandoned_incomplete";
+    reason: "administrative" | "account_deletion" | "abandoned_incomplete" | "referral_trial";
+    referralTrial?: { localSubscriptionId: string; trialEnd: Date };
   }): Promise<GatewaySubscriptionResult> {
     return this.run(async () => {
-      if (!["administrative", "account_deletion", "abandoned_incomplete"].includes(input.reason))
+      if (
+        !["administrative", "account_deletion", "abandoned_incomplete", "referral_trial"].includes(
+          input.reason,
+        )
+      )
         throw new StripeGatewayError("operation_unsupported");
       const current = projectStripeSubscription(
         await this.subscription(input.subscriptionId),
         this.identity,
       );
+      if (
+        input.reason === "referral_trial" &&
+        (!input.referralTrial || !canEndRemoteReferralTrial(current, input.referralTrial))
+      )
+        throw new StripeGatewayError("operation_unsupported");
       if (isStripeTerminalSubscriptionStatus(current.gatewayStatus)) {
         return {
           gateway_subscription_id: current.subscriptionId,

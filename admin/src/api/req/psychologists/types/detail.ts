@@ -308,6 +308,7 @@ export type AdminPsychologistBilling = {
   plan: {
     can_cancel: boolean;
     can_terminate_immediately?: boolean;
+    can_end_referral_trial?: boolean;
     can_change_payment_method: false;
     current_period_end: string | null;
     gateway: string | null;
@@ -348,7 +349,7 @@ export type AdminPsychologistGrantCourtesyInput = {
 };
 
 export type AdminPsychologistCancelSubscriptionInput = {
-  mode?: "period_end" | "immediate";
+  mode?: "period_end" | "immediate" | "end_referral_trial";
   subscription_id?: string;
   confirmation: string;
   reason: string;

@@ -1,5 +1,6 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { ongoingReferralTrialWhere } from "@/modules/billing/referrals/admin-trial-policy";
 import {
   type AccountCredentialSnapshot,
   credentialSnapshotWhere,
@@ -96,7 +97,7 @@ export type AdminPsychologistAccountAudit = {
 
 export class AdminPsychologistAccountRepository {
   async findPsychologist(id: string): Promise<AdminPsychologistAccountRecord | null> {
-    return prisma.psychologist_profile.findFirst({
+    const profile = await prisma.psychologist_profile.findFirst({
       where: {
         deleted: false,
         OR: [{ id }, { user_id: id }],
@@ -107,6 +108,19 @@ export class AdminPsychologistAccountRepository {
       },
       select: accountProfileSelect,
     });
+    if (profile) {
+      const trial = await prisma.professional_referral_registration.findFirst({
+        where: ongoingReferralTrialWhere(profile.id),
+      });
+      if (trial && !profile.subscriptions.some((item) => item.id === trial.subscription_id)) {
+        const subscription = await prisma.professional_subscription.findFirst({
+          where: { id: trial.subscription_id, psychologist_id: profile.id, deleted: false },
+          select: accountProfileSelect.subscriptions.select,
+        });
+        if (subscription) profile.subscriptions.push(subscription);
+      }
+    }
+    return profile;
   }
 
   async findUserByEmail(email: string) {

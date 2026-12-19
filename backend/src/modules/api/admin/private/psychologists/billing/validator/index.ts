@@ -79,7 +79,11 @@ export const grantSchema: IValidatorRequest = {
 export const cancelSchema: IValidatorRequest = {
   params: [psychologistParam],
   body: [
-    { key: "mode", custom: z.enum(["period_end", "immediate"]), optional: true },
+    {
+      key: "mode",
+      custom: z.enum(["period_end", "immediate", "end_referral_trial"]),
+      optional: true,
+    },
     { key: "subscription_id", custom: z.string().min(1).max(120), optional: true },
     {
       key: "confirmation",

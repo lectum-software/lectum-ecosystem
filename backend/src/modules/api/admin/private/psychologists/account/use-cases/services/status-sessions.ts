@@ -143,15 +143,9 @@ export const deleteAdminPsychologistAccount = async (
   }
 
   const blockingSubscription = findDeleteBlockingSubscription(profile);
-  if (
-    blockingSubscription ||
-    (await new AccountRepository().hasOpenBillingOperation(profile.user.id))
-  ) {
-    if (data.b.close_billing !== true)
-      return {
-        status: 409,
-        ...error("account_delete_active_subscription", {}),
-      };
+  if (blockingSubscription)
+    return { status: 409, ...error("account_delete_active_subscription", {}) };
+  if (await new AccountRepository().hasOpenBillingOperation(profile.user.id)) {
     const cleanupFailure = await closeBillingForAdminDeletion(data, profile);
     if (cleanupFailure) return cleanupFailure;
   }

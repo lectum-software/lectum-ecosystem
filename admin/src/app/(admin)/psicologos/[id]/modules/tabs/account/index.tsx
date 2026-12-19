@@ -113,7 +113,7 @@ const AccountStatusActionForm = ({
           <h3 className="text-base font-bold text-foreground">{config.title}</h3>
           <p className="mt-1 text-sm font-bold leading-6 text-muted">
             {closesBilling
-              ? "Ao confirmar EXCLUIR CONTA, as assinaturas serão canceladas imediatamente no provedor, sem reembolso automático. Depois, os dados serão anonimizados e as sessões encerradas. O histórico financeiro será preservado. Se o cancelamento não for confirmado, a conta não será excluída."
+              ? "A indicação ainda não iniciada será encerrada antes da exclusão. Os dados serão anonimizados e as sessões encerradas. Esta ação não cancela assinaturas ativas nem períodos grátis em andamento."
               : config.description}
           </p>
         </div>

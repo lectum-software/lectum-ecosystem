@@ -5,6 +5,7 @@ import {
   getStripeGateway,
   isPaymentGatewayConfigurationError,
 } from "@/modules/billing/payment-gateway";
+import { canEndReferralTrial } from "@/modules/billing/referrals/admin-trial-policy";
 import {
   cancelPendingStripeCreditIntents,
   prepareStripeCreditCancellation,
@@ -299,6 +300,13 @@ export const showAdminPsychologistBilling = async (
     plan: buildPlan(currentSubscription, paymentMetrics),
     source: "professional_subscription+payment_method+payment_event+admin_grant_service",
   };
+  response.plan.can_end_referral_trial = Boolean(
+    currentSubscription &&
+      canEndReferralTrial(await repository.findReferralTrial(currentSubscription.id), {
+        ...currentSubscription,
+        psychologist_id: profile.id,
+      }),
+  );
 
   return {
     status: 200,
@@ -437,8 +445,13 @@ export const cancelSubscription = async (
     };
   }
 
-  const immediate = data.b.mode === "immediate";
-  const expectedConfirmation = immediate ? "ENCERRAR AGORA" : SUBSCRIPTION_CANCEL_CONFIRMATION;
+  const endReferralTrial = data.b.mode === "end_referral_trial";
+  const immediate = data.b.mode === "immediate" || endReferralTrial;
+  const expectedConfirmation = endReferralTrial
+    ? "ENCERRAR PERIODO GRATIS"
+    : immediate
+      ? "ENCERRAR AGORA"
+      : SUBSCRIPTION_CANCEL_CONFIRMATION;
   if (data.b.confirmation?.trim().toUpperCase() !== expectedConfirmation) {
     return {
       status: 400,
@@ -481,6 +494,14 @@ export const cancelSubscription = async (
   }
 
   try {
+    const registration = immediate ? await repository.findReferralTrial(subscription.id) : null;
+    const trial =
+      registration &&
+      canEndReferralTrial(registration, { ...subscription, psychologist_id: profile.id })
+        ? registration
+        : null;
+    if (endReferralTrial && !trial)
+      return { status: 409, ...error("admin_subscription_cancel_unavailable", {}) };
     const provider = subscriptionGatewayName(subscription)!;
     const gateway = getStoredSubscriptionGateway(subscription);
     if (provider === "stripe") {
@@ -499,11 +520,16 @@ export const cancelSubscription = async (
     ) {
       throw new Error("admin_subscription_cancel_target_invalid");
     }
-    const gatewayResult =
-      remote?.status === "cancelada" &&
-      (provider !== "stripe" ||
-        remote.gateway_status === "canceled" ||
-        remote.gateway_status === "incomplete_expired")
+    const gatewayResult = trial
+      ? await getStripeGateway().cancelImmediately({
+          subscriptionId: subscription.gateway_subscription_id,
+          reason: "referral_trial",
+          referralTrial: { localSubscriptionId: subscription.id, trialEnd: trial.trial_ends_at! },
+        })
+      : remote?.status === "cancelada" &&
+          (provider !== "stripe" ||
+            remote.gateway_status === "canceled" ||
+            remote.gateway_status === "incomplete_expired")
         ? remote
         : immediate && provider === "stripe"
           ? await getStripeGateway().cancelImmediately({
@@ -523,6 +549,7 @@ export const cancelSubscription = async (
 
     const cancelledSubscription = await repository.cancelSubscription({
       immediate,
+      referralTrialId: trial?.id,
       audit: {
         adminId: responsibleAdminId,
         changedFields: [
@@ -536,7 +563,7 @@ export const cancelSubscription = async (
           gateway_status: gatewayResult.gateway_status ?? null,
           plan_slug: subscription.plan.slug,
           subscription_id: subscription.id,
-          cancellation_mode: immediate ? "immediate" : "period_end",
+          cancellation_mode: trial ? "end_referral_trial" : immediate ? "immediate" : "period_end",
         },
         reason,
         safeAfter: {
