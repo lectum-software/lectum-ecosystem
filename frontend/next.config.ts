@@ -186,6 +186,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        source: "/psicologos-em-video",
+        destination:
+          "https://www.lectum.com.br/?utm_source=instagram&utm_medium=organic_social&utm_campaign=bio_profile",
+        permanent: false,
+      },
+      {
         source: "/psychologist/cfp",
         destination: "/app/profissional/cfp",
         permanent: false,
