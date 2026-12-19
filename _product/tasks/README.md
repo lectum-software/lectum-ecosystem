@@ -2978,3 +2978,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 395 | [TASK-395 - Teste gratis e cadastro indicado pendente](TASK-395-referral-admin-state.md) | Validada localmente; publicacao pendente |
 | 396 | [TASK-396 - Cortesia durante teste de indicacao](TASK-396-courtesy-ongoing-referral-trial.md) | Validada localmente; publicacao pendente |
 | 397 | [TASK-397 - Painel de indicacao recebida](TASK-397-admin-referral-panel.md) | Concluida localmente; sem publicacao |
+| 398 | [TASK-398 - Bloqueio do cadastro indicado apos falha de retomada](TASK-398-referral-onboarding-resume-gate.md) | Validada localmente; sem publicacao |
+| 399 | [TASK-399 - Link temporario da bio do Instagram](TASK-399-instagram-bio-redirect.md) | Validada localmente; sem publicacao |

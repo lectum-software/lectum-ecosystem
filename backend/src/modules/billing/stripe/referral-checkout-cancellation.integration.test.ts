@@ -17,6 +17,10 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     "@/modules/api/private/account/repositories/support/account-billing"
   );
   const { StripeBillingRepository } = await import("./repository");
+  const { pendingReferralRegistration } = await import(
+    "@/modules/billing/referrals/pending-registration"
+  );
+  const { billingAddressAccess } = await import("@/modules/billing/invoices/address-access");
   const { AdminPsychologistAccountRepository } = await import(
     "@/modules/api/admin/private/psychologists/account/repositories/AdminPsychologistAccountRepository"
   );
@@ -80,6 +84,56 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
   });
   let codeId: string | undefined;
   try {
+    // A failed resume before identity validation must not release the onboarding gate.
+    await prisma.billing_operation.update({
+      where: { id: operation.id },
+      data: { state: "review_required", last_error_code: "checkout_resume_unresolved" },
+    });
+    assert.equal(await pendingReferralRegistration(user.id, profile.id), true);
+    assert.equal((await billingAddressAccess(user.id)).referralPending, true);
+    assert.equal(await pendingReferralRegistration("another-user", profile.id), false);
+    for (const state of ["complete", "failed", "expired"] as const) {
+      await prisma.billing_operation.update({ where: { id: operation.id }, data: { state } });
+      assert.equal(await pendingReferralRegistration(user.id, profile.id), false);
+    }
+    await prisma.billing_operation.update({
+      where: { id: operation.id },
+      data: { state: "review_required" },
+    });
+    for (const field of ["provider_setup_intent_id", "provider_payment_method_id"] as const) {
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { [field]: null },
+      });
+      assert.equal(await pendingReferralRegistration(user.id, profile.id), false);
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { [field]: operation[field] },
+      });
+    }
+    process.env.STRIPE_ACCOUNT_ID = "another-account";
+    assert.equal(await pendingReferralRegistration(user.id, profile.id), false);
+    process.env.STRIPE_ACCOUNT_ID = identity.accountId;
+    assert.equal(await pendingReferralRegistration(user.id, profile.id), true);
+    for (const field of [
+      "provider_subscription_id",
+      "provider_intent_id",
+      "provider_invoice_id",
+    ] as const) {
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { [field]: "remote" },
+      });
+      assert.equal(await pendingReferralRegistration(user.id, profile.id), false);
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { [field]: null },
+      });
+    }
+    await prisma.billing_operation.update({
+      where: { id: operation.id },
+      data: { state: "processing", last_error_code: "referral_pending_validation" },
+    });
     const cancel = () => cancelPendingReferralCheckout(user.id, operation.id, identity);
     const pendingPanel = await readReferral(profile.id);
     assert.ok(pendingPanel);
@@ -189,6 +243,7 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
       { cancelled: true },
     ]);
     assert.equal(await hasOpenBillingOperation(user.id), false);
+    assert.equal(await pendingReferralRegistration(user.id, profile.id), false);
     const cancelledPanel = await readReferral(profile.id);
     assert.equal(cancelledPanel?.status, "Solicitação cancelada pelo admin antes do início");
     assert.equal(cancelledPanel?.cancel_operation_id, null);
