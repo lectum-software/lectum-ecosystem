@@ -4,6 +4,7 @@ import { isTransactionalEmailConfigured, send } from "@/modules/api/config/nodem
 import { isPrismaErrorCode } from "@/utils/prisma-error";
 import { resolvePublicWebUrl } from "@/utils/public-origin";
 import { toSafeErrorLog } from "@/utils/safe-error-log";
+import { isEditorialPostEmailSuppressed } from "./editorial-email-policy";
 import { isChannelAllowed } from "./preferences";
 
 export const isReplyEmailAllowed = (prefs: unknown) => {
@@ -23,7 +24,7 @@ type ReplyEmail = {
 };
 
 type Dependencies = {
-  db: Pick<typeof prisma, "user" | "notification_delivery">;
+  db: Pick<typeof prisma, "user" | "notification_delivery" | "editorial_schedule">;
   send: typeof send;
   configured: typeof isTransactionalEmailConfigured;
 };
@@ -69,6 +70,7 @@ export const sendReplyEmail = async (
   if (params.actorId === params.recipientId) return;
   const { db } = dependencies;
   try {
+    if (await isEditorialPostEmailSuppressed(db, params.postId)) return;
     const user = await db.user.findFirst({
       where: {
         id: params.recipientId,

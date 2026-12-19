@@ -8,6 +8,7 @@ import {
   activeProfessionalEntitlementWhere,
   isVerifiedProfessionalEntitlement,
 } from "@/utils/subscription-entitlement";
+import { isEditorialPostEmailSuppressed } from "./editorial-email-policy";
 import {
   eligibleVideoProfessionalWhere,
   type PendingTestimonialInvitation,
@@ -39,6 +40,7 @@ export async function enqueueReviewEmail(
       media_url: { not: null },
       NOT: { media_url: "" },
       post: {
+        editorial_schedule: { is: null },
         author_id: params.patientId,
         deleted: false,
         status: "publicado",
@@ -92,7 +94,7 @@ export async function enqueueReviewEmail(
 }
 
 type Dependencies = {
-  db: Pick<typeof prisma, "notification_delivery" | "user" | "post_reply">;
+  db: Pick<typeof prisma, "notification_delivery" | "user" | "post_reply" | "editorial_schedule">;
   send: typeof send;
   configured: typeof isTransactionalEmailConfigured;
 };
@@ -118,6 +120,13 @@ export async function deliverReviewEmails(
     try {
       const metadata = delivery.metadata as { post_id?: unknown } | null;
       const postId = typeof metadata?.post_id === "string" ? metadata.post_id : null;
+      if (postId && (await isEditorialPostEmailSuppressed(db, postId))) {
+        await db.notification_delivery.updateMany({
+          where: { id: delivery.id, status: "queued", deleted: false },
+          data: { status: "skipped", failure_reason: "editorial_post_email_suppressed" },
+        });
+        continue;
+      }
       const patient = await db.user.findFirst({
         where: {
           id: delivery.user_id,

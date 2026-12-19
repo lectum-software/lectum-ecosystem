@@ -91,6 +91,7 @@ function setup(
   let query: unknown;
   const author = { id: "professional", name: "Professional", psychologist_profile: null };
   const db = {
+    editorial_schedule: { findUnique: async () => null },
     notification_delivery: {
       findMany: async (args: { where: { createdAt: { lte: Date } } }) =>
         status === "queued" && start <= args.where.createdAt.lte
@@ -128,7 +129,10 @@ function setup(
         return options.empty ? [] : [{ author }, { author }];
       },
     },
-  } as unknown as Pick<typeof prisma, "notification_delivery" | "user" | "post_reply">;
+  } as unknown as Pick<
+    typeof prisma,
+    "notification_delivery" | "user" | "post_reply" | "editorial_schedule"
+  >;
   const deps = {
     db,
     configured: () => true,
