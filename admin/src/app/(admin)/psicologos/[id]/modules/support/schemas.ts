@@ -64,7 +64,7 @@ export type CourtesyConfirmationFormValues = z.infer<typeof courtesyConfirmation
 
 export const subscriptionCancelSchema = z
   .object({
-    mode: z.enum(["period_end", "immediate"]),
+    mode: z.enum(["period_end", "immediate", "end_referral_trial"]),
     confirmation: z.string(),
     reason: z
       .string()
@@ -74,7 +74,11 @@ export const subscriptionCancelSchema = z
   })
   .superRefine((values, ctx) => {
     const expected =
-      values.mode === "immediate" ? "ENCERRAR AGORA" : SUBSCRIPTION_CANCEL_CONFIRMATION;
+      values.mode === "end_referral_trial"
+        ? "ENCERRAR PERIODO GRATIS"
+        : values.mode === "immediate"
+          ? "ENCERRAR AGORA"
+          : SUBSCRIPTION_CANCEL_CONFIRMATION;
     if (values.confirmation.trim().toUpperCase() !== expected) {
       ctx.addIssue({
         code: "custom",

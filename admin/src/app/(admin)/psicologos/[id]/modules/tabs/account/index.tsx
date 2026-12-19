@@ -68,7 +68,9 @@ const AccountStatusActionForm = ({
     mode: "onSubmit",
     resolver: zodResolver(config.schema),
   });
-  const allowed = config.canRun(account);
+  const closesBilling =
+    kind === "delete" && account.capabilities.can_delete_with_billing_cleanup === true;
+  const allowed = config.canRun(account) || closesBilling;
   const disabled = !allowed || mutation.isPending;
   const Icon = config.icon;
 
@@ -87,7 +89,10 @@ const AccountStatusActionForm = ({
       } else if (kind === "deactivate") {
         await deactivateMutation.mutateAsync(payload);
       } else {
-        await deleteMutation.mutateAsync(payload);
+        await deleteMutation.mutateAsync({
+          ...payload,
+          ...(closesBilling ? { close_billing: true } : {}),
+        });
       }
 
       form.reset();
@@ -106,7 +111,11 @@ const AccountStatusActionForm = ({
         <IconCircle icon={Icon} />
         <div>
           <h3 className="text-base font-bold text-foreground">{config.title}</h3>
-          <p className="mt-1 text-sm font-bold leading-6 text-muted">{config.description}</p>
+          <p className="mt-1 text-sm font-bold leading-6 text-muted">
+            {closesBilling
+              ? "A indicação ainda não iniciada será encerrada antes da exclusão. Os dados serão anonimizados e as sessões encerradas. Esta ação não cancela assinaturas ativas nem períodos grátis em andamento."
+              : config.description}
+          </p>
         </div>
       </div>
 

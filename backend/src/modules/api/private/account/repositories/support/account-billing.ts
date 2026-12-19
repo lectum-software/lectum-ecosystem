@@ -1,5 +1,6 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { ongoingReferralTrialWhere } from "@/modules/billing/referrals/admin-trial-policy";
 
 export class AccountBillingConflictError extends Error {
   constructor() {
@@ -59,5 +60,11 @@ export const assertNoBlockingAccountBilling = async (
         select: { id: true },
       })
     : null;
-  if (openOperation || external) throw new AccountBillingConflictError();
+  const ongoingTrial = profiles[0]
+    ? await tx.professional_referral_registration.findFirst({
+        where: ongoingReferralTrialWhere(profiles[0].id),
+        select: { id: true },
+      })
+    : null;
+  if (openOperation || external || ongoingTrial) throw new AccountBillingConflictError();
 };

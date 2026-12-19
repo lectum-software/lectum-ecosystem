@@ -192,6 +192,7 @@ export type AdminPsychologistAccount = {
     can_change_email: boolean;
     can_deactivate_account: boolean;
     can_delete_account: boolean;
+    can_delete_with_billing_cleanup?: boolean;
     can_send_email_confirmation: boolean;
     can_send_password_reset: boolean;
     can_set_temporary_password: boolean;
@@ -240,6 +241,7 @@ export type AdminPsychologistRevokeSessionsInput = AdminPsychologistAccountReaso
 };
 
 export type AdminPsychologistAccountStatusActionInput = AdminPsychologistAccountReasonInput & {
+  close_billing?: boolean;
   confirmation: string;
   suspension_duration_days?: number;
 };
@@ -306,6 +308,7 @@ export type AdminPsychologistBilling = {
   plan: {
     can_cancel: boolean;
     can_terminate_immediately?: boolean;
+    can_end_referral_trial?: boolean;
     can_change_payment_method: false;
     current_period_end: string | null;
     gateway: string | null;
@@ -346,7 +349,7 @@ export type AdminPsychologistGrantCourtesyInput = {
 };
 
 export type AdminPsychologistCancelSubscriptionInput = {
-  mode?: "period_end" | "immediate";
+  mode?: "period_end" | "immediate" | "end_referral_trial";
   subscription_id?: string;
   confirmation: string;
   reason: string;

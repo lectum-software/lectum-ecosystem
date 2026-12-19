@@ -122,6 +122,7 @@ const PrivateTemplateContent = ({
     queryKey: keys.psychologistBilling.current(),
     queryFn: getPsychologistBillingCurrent,
     enabled: needsRegistrationCheck,
+    refetchOnMount: "always",
     retry: false,
     refetchOnWindowFocus: false,
   });

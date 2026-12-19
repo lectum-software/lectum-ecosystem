@@ -1,5 +1,9 @@
 # ADR-0743 - Avisos de cortesia (TASK-382)
 
+## Padronizacao visual em 18/12/2026
+
+O email de cortesia reutiliza os campos invited_description, hello e reply_notification do template transactional, como o aviso de nova resposta. O corpo deixa o slot HTML bruto e passa pelo escape de texto existente. Builder puro permite validar os estados de 7/3/1 dias, com ou sem cobranca futura, sem enviar mensagens. Template global, agendamento, timeout, preferencias e reservas de entrega nao mudam. Rollback deste ajuste restaura somente a composicao do email; nao reenvia avisos anteriores.
+
 Status: implementacao local; previa aprovada, publicacao e ativacao pendentes.
 Previa dos avisos aprovada em 30/11/2026; publicacao continua pendente. Pedido adicional: prazo de concessao de 14 dias, sem alterar o padrao de 90 dias ou o calendario de avisos. A selecao padrao deixa de depender do indice da lista.
 

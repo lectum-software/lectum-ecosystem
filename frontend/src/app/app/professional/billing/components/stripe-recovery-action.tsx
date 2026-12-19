@@ -36,16 +36,26 @@ export const StripeRecoveryAction = () => {
   const cardChange = pending.kind === "payment_method";
   const replaceCard = financial && canReplaceStripePendingCard(pending);
   return (
-    <InlineAlert title={cardChange ? "Alteração do cartão em andamento" : "Pagamento pendente"}>
+    <InlineAlert
+      title={
+        cardChange
+          ? "Alteração do cartão em andamento"
+          : financial
+            ? "Pagamento pendente"
+            : "Cadastro de assinatura pendente"
+      }
+    >
       <div className="grid gap-3">
         <p>
           {cardChange
             ? "Continue a alteração já iniciada. Salvar o cartão não cobra uma pendência."
-            : pending.state === "review_required"
-              ? "Esta tentativa precisa ser conferida. Não inicie outra assinatura nem repita o pagamento enquanto verificamos o resultado."
-              : replaceCard
-                ? "Se ainda não atualizou, informe outro cartão de crédito. Depois de salvar o cartão, confira esta tentativa e confirme o pagamento. A troca do cartão não faz a cobrança."
-                : "Confira a tentativa já iniciada. Se for necessária confirmação ou autenticação do banco, você poderá continuar sem criar outra assinatura."}
+            : !financial
+              ? "Não foi possível concluir a confirmação do cadastro. Confira o status para continuar. Este aviso não confirma uma cobrança."
+              : pending.state === "review_required"
+                ? "Esta tentativa precisa ser conferida. Não inicie outra assinatura nem repita o pagamento enquanto verificamos o resultado."
+                : replaceCard
+                  ? "Se ainda não atualizou, informe outro cartão de crédito. Depois de salvar o cartão, confira esta tentativa e confirme o pagamento. A troca do cartão não faz a cobrança."
+                  : "Confira a tentativa já iniciada. Se for necessária confirmação ou autenticação do banco, você poderá continuar sem criar outra assinatura."}
         </p>
         {replaceCard ? (
           <Button asChild className="h-11 w-full">
@@ -64,7 +74,9 @@ export const StripeRecoveryAction = () => {
               ? "Continuar alteração"
               : financial && pending.state === "requires_confirmation" && !replaceCard
                 ? "Continuar pagamento"
-                : "Conferir tentativa"}
+                : financial
+                  ? "Conferir tentativa"
+                  : "Conferir cadastro"}
           </Link>
         </Button>
       </div>

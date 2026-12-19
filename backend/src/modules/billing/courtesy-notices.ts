@@ -5,6 +5,7 @@ import { notification as emitNotification } from "@/main/socket/events/notificat
 import { send as sendEmail } from "@/modules/api/config/nodemailer/send";
 import { resolvePublicWebUrl } from "@/utils/public-origin";
 import { toSafeErrorLog } from "@/utils/safe-error-log";
+import { courtesyEmailMessageProps } from "./courtesy-email-message";
 import { getCourtesyNoticeContext } from "./courtesy-notice-context";
 import {
   COURTESY_NOTICE_KEY,
@@ -123,15 +124,7 @@ export async function deliverCourtesyNotice(userId: string, now = new Date()) {
           template: "transactional",
           type: "transactional",
           transportTimeoutMs: 30_000,
-          messageProps: {
-            email: user.email,
-            hello: "Olá!",
-            name: "",
-            html: notice.body,
-            btn_accept_invite: notice.action,
-            send_for: "Enviado para",
-            url,
-          },
+          messageProps: courtesyEmailMessageProps(user.email, url, notice),
         });
         await prisma.notification_delivery.update({
           where: { id },
