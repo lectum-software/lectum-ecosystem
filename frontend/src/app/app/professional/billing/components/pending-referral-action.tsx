@@ -28,7 +28,7 @@ export function PendingReferralAction({
   const cancel = useMutation({
     mutationFn: () => cancelStripeReferralCheckout(operationId),
     onSuccess: async () => {
-      toast.success("Cadastro de assinatura encerrado");
+      toast.success("Solicitação do teste grátis cancelada");
       await client.invalidateQueries({ queryKey: keys.psychologistBilling.stripeConfig(false) });
       await client.invalidateQueries({ queryKey: keys.psychologistBilling.current() });
       await client.invalidateQueries({ queryKey: keys.psychologistBilling.subscription() });
@@ -36,7 +36,7 @@ export function PendingReferralAction({
     retry: false,
   });
   return (
-    <InlineAlert title="Cadastro de assinatura pendente" variant="info">
+    <InlineAlert title="Solicitação do teste grátis pendente" variant="info">
       <div className="grid gap-3">
         <p>
           Seu cartão foi confirmado, sem cobrança. Conclua o cadastro e a validação profissional
@@ -57,12 +57,12 @@ export function PendingReferralAction({
         )}
         {canCancel && !confirming ? (
           <Button variant="outline" onClick={() => setConfirming(true)}>
-            Encerrar cadastro de assinatura
+            Cancelar solicitação do teste grátis
           </Button>
         ) : canCancel ? (
           <>
             <p>
-              Deseja encerrar esta tentativa? O período grátis não será iniciado. Seu perfil e o
+              Deseja cancelar esta solicitação? O período grátis não será iniciado. Seu perfil e o
               histórico serão preservados.
             </p>
             <Button
@@ -70,20 +70,20 @@ export function PendingReferralAction({
               disabled={cancel.isPending}
               onClick={() => setConfirming(false)}
             >
-              Manter cadastro
+              Manter solicitação
             </Button>
             <Button
               variant="destructive"
               disabled={cancel.isPending}
               onClick={() => cancel.mutate()}
             >
-              {cancel.isPending ? "Encerrando..." : "Confirmar encerramento"}
+              {cancel.isPending ? "Cancelando..." : "Confirmar cancelamento"}
             </Button>
           </>
         ) : null}
         {cancel.isError ? (
           <p className="text-danger" role="alert">
-            Não foi possível encerrar. A operação pode estar em processamento. Verifique o status e
+            Não foi possível cancelar. A operação pode estar em processamento. Verifique o status e
             tente novamente.
           </p>
         ) : null}

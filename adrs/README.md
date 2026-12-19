@@ -849,3 +849,4 @@ Formato recomendado:
 - [ADR-0760 — Painel administrativo de indicacao recebida](0760-admin-received-referral-panel.md)
 - [ADR-0761 — Bloqueio do cadastro indicado apos falha de retomada](0761-referral-onboarding-resume-gate.md)
 - [ADR-0762 — Redirecionamento temporario da bio do Instagram](0762-instagram-bio-redirect.md)
+- [ADR-0763 — Estado de indicacao na assinatura do usuario](0763-user-referral-subscription-state.md)

@@ -57,7 +57,8 @@ export const usePsychologistBilling = ({ callbacks }: UsePsychologistBillingProp
   const current = useQuery({
     queryKey: keys.psychologistBilling.current(),
     queryFn: () => api.getPsychologistBillingCurrent(),
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: (query) => (query.state.data?.referral?.blocks_upgrade ? 30_000 : false),
     retry: false,
   });
 

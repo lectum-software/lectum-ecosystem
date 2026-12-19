@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
   BadgeCheck,
@@ -21,7 +22,9 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import type { ComponentType, ReactNode } from "react";
+import keys from "@/api/cache/keys";
 import { usePsychologistFreeProfile } from "@/api/callers/psychologist-free-profile";
+import { getPsychologistBillingCurrent } from "@/api/req/psychologist-billing";
 import { useReferralEntryAvailable } from "@/components/billing/referral-entry";
 import { ReferralGift } from "@/components/billing/referral-gift";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -40,6 +43,7 @@ import {
   isPaidRegistryVerificationComplete,
   PSYCHOLOGIST_ONBOARDING_PATHS,
 } from "@/utils/psychologist-onboarding";
+import { blocksReferralUpgrade } from "@/utils/referral-subscription";
 import { PatientPrivacyNotice } from "./patient-privacy";
 
 type ProfileRow = {
@@ -186,6 +190,12 @@ export const ProfileLogic = () => {
   const pwaInstall = usePwaInstallAccountAction();
   const referralAvailable = useReferralEntryAvailable();
   const isPsychologist = user?.role === "psicologo";
+  const billingCurrent = useQuery({
+    queryKey: keys.psychologistBilling.current(),
+    queryFn: getPsychologistBillingCurrent,
+    enabled: isPsychologist,
+    retry: false,
+  });
   const psychologistProfile = usePsychologistFreeProfile({ enabled: Boolean(isPsychologist) });
   const professionalProfileData = psychologistProfile.profile.data;
   const isProfessionalProfileHidden = Boolean(
@@ -222,7 +232,10 @@ export const ProfileLogic = () => {
     activeProfessionalSubscription && isPaidRegistryVerificationComplete(user.psychologist_profile),
   );
   const showProfessionalUpgradeCard = Boolean(
-    isPsychologist && (psychologistProfile.profile.data?.plan.is_free ?? !hasVerifiedBadge),
+    isPsychologist &&
+      billingCurrent.isSuccess &&
+      !blocksReferralUpgrade(billingCurrent.data) &&
+      (psychologistProfile.profile.data?.plan.is_free ?? !hasVerifiedBadge),
   );
   const subtitle = isPsychologist
     ? `${getPsychologistGenderTitle(profileGender)}${formattedCrp ? ` • ${formattedCrp}` : ""}`

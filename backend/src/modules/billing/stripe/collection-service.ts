@@ -12,6 +12,7 @@ import {
   collectionFailureDisposition,
 } from "./collection-policy";
 import { StripeCollectionRepository } from "./collection-repository";
+import { billingFailureObservation } from "./failure-observation";
 import { StripeBillingError, stripeOperationReference } from "./policy";
 import { mayReplayStripeCreate, requestFingerprint } from "./recovery-policy";
 
@@ -442,7 +443,7 @@ export const processStripeCollections = async (options: { subscriptionIds?: stri
       console.warn("[BILLING_STRIPE] Agenda de cobrança aguardando conciliação.", {
         subscription_ref: stripeOperationReference(contract.id),
         stage: "collection_discovery",
-        ...stripeFailureObservation(error),
+        ...billingFailureObservation(error),
       });
     }
   }

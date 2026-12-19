@@ -2,6 +2,7 @@ import { error, msg } from "@/helpers/translate";
 import { getCourtesyNoticeContext } from "@/modules/billing/courtesy-notice-context";
 import { courtesyNoticesEnabled } from "@/modules/billing/courtesy-notice-policy";
 import { billingAddressAccess } from "@/modules/billing/invoices/address-access";
+import { currentReferralState } from "@/modules/billing/referrals/current-state";
 import { referralDashboardAvailable } from "@/modules/billing/referrals/dashboard-access";
 import { withContractedPlan } from "@/modules/billing/subscription-provider";
 import type { ICurrentDTO } from "../DTOs/ICurrentDTO";
@@ -31,6 +32,7 @@ export default async (data: ICurrentDTO) => {
       billing_address_editable: addressAccess.editable,
       billing_address_maintenance_only: addressAccess.maintenanceOnly,
       referral_registration_pending: addressAccess.referralPending,
+      referral: await currentReferralState(data.auth.id!),
       referral_dashboard_available: await referralDashboardAvailable(data.auth.id!),
       capabilities: { device_session_id: true, device_session_id_dotted: true },
     },

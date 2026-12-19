@@ -18,7 +18,7 @@ import Link from "next/link";
 import { usePsychologistBilling } from "@/api/callers/psychologist-billing";
 import { useStripeBillingConfig } from "@/api/callers/psychologist-billing/stripe";
 import { getSafeApiErrorMessage } from "@/api/errors";
-import type { ProfessionalSubscription } from "@/api/generator/types/billing";
+import type { BillingReferralState, ProfessionalSubscription } from "@/api/generator/types/billing";
 import { ReferralEntry } from "@/components/billing/referral-entry";
 import { AppPageHeader } from "@/components/ui/app-page-header";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -26,6 +26,11 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { PrivateTemplate } from "@/templates/private";
 import { PSYCHOLOGIST_ONBOARDING_PATHS } from "@/utils/psychologist-onboarding";
+import {
+  hasReferralTrialScreen,
+  referralEffectiveSubscription,
+} from "@/utils/referral-subscription";
+import { ReferralSubscription } from "../components/referral-subscription";
 import { StripeRecoveryAction } from "../components/stripe-recovery-action";
 
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
@@ -115,7 +120,11 @@ export const ProfessionalBillingSubscriptionLogic = () => {
       error={current.error}
       isError={current.isError}
       isLoading={current.isLoading}
-      subscription={current.data?.current || null}
+      subscription={referralEffectiveSubscription(
+        current.data?.current || null,
+        current.data?.referral,
+      )}
+      referral={current.data?.referral}
     />
   );
 };
@@ -126,12 +135,14 @@ export const ProfessionalBillingSubscriptionView = ({
   isLoading,
   subscription,
   paymentHistory,
+  referral,
 }: {
   error?: unknown;
   isError: boolean;
   isLoading: boolean;
   subscription: ProfessionalSubscription | null;
   paymentHistory?: import("react").ReactNode;
+  referral?: BillingReferralState | null;
 }) => {
   const isCourtesy =
     subscription?.source === "admin_grant" &&
@@ -149,13 +160,21 @@ export const ProfessionalBillingSubscriptionView = ({
   const pending = config.data?.pending_operation;
   const hasPendingCheckout = Boolean(pending && !["complete", "failed"].includes(pending.state));
   const shouldShowUpgradeCta =
-    !isLoading && !isError && !isCourtesy && config.isSuccess && !hasPendingCheckout;
+    !isLoading &&
+    !isError &&
+    isFreePlan &&
+    !referral?.blocks_upgrade &&
+    config.isSuccess &&
+    !hasPendingCheckout;
   const heroTitle = isCourtesy ? "Plano Profissional de cortesia" : planName;
   const heroDescription = isCourtesy
     ? "Você está com todos os benefícios de um psicólogo assinante liberados durante o período da cortesia."
     : isFreePlan
       ? "Você já pode participar das comunidades e manter seu perfil ativo na Lectum."
       : "Veja o plano ativo no seu perfil profissional.";
+
+  if (!isLoading && !isError && referral && hasReferralTrialScreen(referral))
+    return <ReferralSubscription referral={referral} />;
 
   return (
     <PrivateTemplate showHeader={false}>

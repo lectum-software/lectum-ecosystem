@@ -356,6 +356,7 @@ export class StripeCollectionRepository {
         gateway_mode: identity.mode,
         gateway_account_id: identity.accountId,
         collection_policy: CREDIT_COLLECTION_POLICY,
+        gateway_subscription_id: { not: null },
         ...(subscriptionIds ? { id: { in: subscriptionIds } } : {}),
         status: { in: ["ativa", "inativa", "inadimplente"] },
         deleted: false,

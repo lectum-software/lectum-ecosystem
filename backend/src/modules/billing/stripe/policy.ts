@@ -26,6 +26,12 @@ export class StripeBillingError extends Error {
   constructor(
     readonly code: string,
     readonly status = 409,
+    readonly checkpoint?:
+      | "enrollment_contract_missing"
+      | "enrollment_price_missing"
+      | "setup_replay_unavailable"
+      | "setup_scope_mismatch"
+      | "setup_reference_conflict",
   ) {
     super("BILLING_OPERATION_UNAVAILABLE");
     this.name = "StripeBillingError";

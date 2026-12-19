@@ -103,10 +103,7 @@ export async function readReferral(id: string) {
       status = "Ativação do teste grátis em processamento";
       nextStep = "Aguardar confirmação da ativação";
     }
-    if (
-      operation?.state === "review_required" &&
-      !canCloseUnstartedReferral(operation, subscription, registration)
-    ) {
+    if (operation?.state === "review_required") {
       status = "Situação da indicação em verificação";
       nextStep = "Conciliar a operação com o provedor";
     }

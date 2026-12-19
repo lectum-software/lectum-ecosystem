@@ -37,7 +37,10 @@ test("subscription entry uses approved surface, gift and real benefit summary", 
     /\{!isFreePlan \? <ReferralEntry \/> : null\}\s*\{paymentHistory\}/,
   );
   const billing = read("../../app/app/professional/billing/logic.tsx");
-  assert.match(billing, /<ReferralEntry \/>\s*<PaymentHistoryCard/);
+  assert.match(
+    billing,
+    /<ReferralEntry \/>\s*\{paymentHistory.length > 0 \? \(\s*<PaymentHistoryCard/,
+  );
   assert.equal(billing.match(/<ReferralEntry \/>/g)?.length, 1);
 });
 

@@ -2,7 +2,6 @@
 
 import { AlertTriangle, BadgeCheck, CalendarClock, CreditCard } from "lucide-react";
 import Link from "next/link";
-import { useMemo } from "react";
 import { toast } from "sonner";
 import { usePsychologistBilling } from "@/api/callers/psychologist-billing";
 import { getSafeApiErrorMessage } from "@/api/errors";
@@ -16,10 +15,15 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { PrivateTemplate } from "@/templates/private";
 import { billingMaintenanceSubscription } from "@/utils/billing-management";
+import {
+  hasReferralTrialScreen,
+  referralEffectiveSubscription,
+} from "@/utils/referral-subscription";
 import { stripeInactiveBillingCopy } from "@/utils/stripe-billing";
 import { formatDate, formatPrice } from "./components/billing-format";
 import { CancelSubscriptionAction } from "./components/cancel-subscription";
 import { PaymentHistoryCard } from "./components/payment-history-card";
+import { ReferralSubscription } from "./components/referral-subscription";
 import { StripeRecoveryAction } from "./components/stripe-recovery-action";
 import { ProfessionalBillingSubscriptionView } from "./subscription/logic";
 
@@ -167,8 +171,9 @@ export const ProfessionalBillingLogic = () => {
     },
   });
   const subscriptionQuery = billing.subscription;
-  const subscription =
-    subscriptionQuery.data?.subscription ?? subscriptionQuery.data?.current ?? null;
+  const subscription = billing.current.isSuccess
+    ? referralEffectiveSubscription(billing.current.data.current, billing.current.data.referral)
+    : null;
   const inactiveCopy = stripeInactiveBillingCopy(subscription);
   const paymentMethod = subscriptionQuery.data?.payment_method ?? null;
   const maintenance = billingMaintenanceSubscription(subscriptionQuery.data);
@@ -219,10 +224,9 @@ export const ProfessionalBillingLogic = () => {
         ? "Término do Plano Profissional"
         : "Próxima renovação";
   const periodDate = isBillingDunningGrace ? billingGraceEndsAt : subscription?.current_period_end;
-  const priceLabel = useMemo(
-    () => (isCourtesy ? "Sem cobrança" : `${formatPrice(subscription?.plan?.price_cents)} / mês`),
-    [isCourtesy, subscription?.plan?.price_cents],
-  );
+  const priceLabel = isCourtesy
+    ? "Sem cobrança"
+    : `${formatPrice(subscription?.plan?.price_cents)} / mês`;
   const paymentActionHref = canManageCard
     ? "/app/profissional/assinatura/cartao"
     : isCourtesy
@@ -236,6 +240,34 @@ export const ProfessionalBillingLogic = () => {
       ? "Regularizar cartão"
       : "Alterar";
 
+  if (billing.current.isPending || billing.current.isError) {
+    return (
+      <PrivateTemplate showHeader={false}>
+        <section className="mx-auto grid w-full max-w-[430px] gap-5 md:max-w-3xl">
+          <AppPageHeader
+            backHref="/app/perfil"
+            backLabel="Voltar ao perfil"
+            title="Minha assinatura"
+          />
+          {billing.current.isError ? (
+            <InlineAlert title="Não foi possível carregar sua assinatura" variant="error">
+              {getErrorMessage(billing.current.error)}
+              <Button variant="outline" onClick={() => billing.current.refetch()}>
+                Tentar novamente
+              </Button>
+            </InlineAlert>
+          ) : (
+            <LoadingState label="Carregando sua assinatura" />
+          )}
+        </section>
+      </PrivateTemplate>
+    );
+  }
+
+  const referral = billing.current.data?.referral;
+  if (referral && hasReferralTrialScreen(referral))
+    return <ReferralSubscription referral={referral} />;
+
   if (!subscriptionQuery.isLoading && !subscriptionQuery.isError && (!subscription || isFreePlan)) {
     return (
       <ProfessionalBillingSubscriptionView
@@ -243,6 +275,7 @@ export const ProfessionalBillingLogic = () => {
         isError={subscriptionQuery.isError}
         isLoading={subscriptionQuery.isLoading}
         subscription={subscription}
+        referral={referral}
         paymentHistory={
           paymentHistory.length ? (
             <PaymentHistoryCard
@@ -377,11 +410,13 @@ export const ProfessionalBillingLogic = () => {
             {!isCourtesy || paymentHistory.length > 0 || maintenance ? (
               <aside className="grid gap-4">
                 <ReferralEntry />
-                <PaymentHistoryCard
-                  items={paymentHistory}
-                  fiscalRequirements={subscriptionQuery.data?.fiscal_requirements}
-                  canReviewAddress={billing.current.data?.billing_address_editable === true}
-                />
+                {paymentHistory.length > 0 ? (
+                  <PaymentHistoryCard
+                    items={paymentHistory}
+                    fiscalRequirements={subscriptionQuery.data?.fiscal_requirements}
+                    canReviewAddress={billing.current.data?.billing_address_editable === true}
+                  />
+                ) : null}
 
                 {maintenance?.gateway === "stripe" ? <StripeRecoveryAction /> : null}
 

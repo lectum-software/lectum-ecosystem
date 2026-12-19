@@ -11,6 +11,22 @@ const courtesy = {
 const free = { status: "ativa", source: "free_signup", plan: { slug: "gratuito", active: true } };
 const paid = { ...courtesy, source: "stripe" };
 
+test("trial and pending copy takes precedence over free or courtesy labels", () => {
+  for (const state of ["active", "active_no_renewal"])
+    assert.match(
+      referralIneligibilityCopy([free], { state, blocks_upgrade: true }),
+      /teste grátis/,
+    );
+  assert.match(
+    referralIneligibilityCopy([free], { state: "review", blocks_upgrade: true }),
+    /Minha assinatura/,
+  );
+  assert.equal(
+    referralIneligibilityCopy([free], { state: "ended", blocks_upgrade: false }),
+    referralIneligibilityCopy([free]),
+  );
+});
+
 test("courtesy and free plans show the approved paid-plan requirement", () => {
   assert.equal(
     referralIneligibilityCopy([courtesy]),
