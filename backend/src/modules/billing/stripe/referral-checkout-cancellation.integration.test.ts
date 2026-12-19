@@ -100,6 +100,62 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     assert.equal(review?.trial_started_at, null);
     assert.equal(await currentReferralState("another-user"), null);
     assert.equal((await readReferral(profile.id))?.status, "Situação da indicação em verificação");
+    const referrerUser = await prisma.user.create({
+      data: { name: "Local referrer", email: `referrer-${tag}@example.invalid`, role: "psicologo" },
+    });
+    const referrerProfile = await prisma.psychologist_profile.create({
+      data: { user_id: referrerUser.id, cpf: "529.982.247-25" },
+    });
+    const identityCode = await prisma.professional_referral_code.create({
+      data: { owner_id: referrerProfile.id, code: tag.slice(0, 16).toUpperCase() },
+    });
+    try {
+      await prisma.professional_referral_checkout.update({
+        where: { operation_id: operation.id },
+        data: { code: identityCode.code },
+      });
+      await prisma.psychologist_profile.update({
+        where: { id: profile.id },
+        data: { cpf: "52998224725" },
+      });
+      const blocked = await readReferral(profile.id);
+      assert.equal(
+        blocked?.status,
+        "Indicação não permitida: indicador e indicado possuem o mesmo CPF",
+      );
+      assert.equal(
+        blocked?.next_step,
+        "Cancelar a solicitação do teste grátis; autoindicação não é permitida",
+      );
+      assert.equal(blocked?.cancel_operation_id, operation.id);
+      const userBlocked = await currentReferralState(user.id);
+      assert.equal(userBlocked?.block_reason, "same_cpf");
+      assert.equal(userBlocked?.cancel_operation_id, operation.id);
+      assert.equal(userBlocked?.blocks_upgrade, true);
+      assert.equal(JSON.stringify(userBlocked).includes("52998224725"), false);
+      assert.equal(JSON.stringify(userBlocked).includes("529.982.247-25"), false);
+      assert.equal(JSON.stringify(blocked).includes("52998224725"), false);
+      assert.equal(JSON.stringify(blocked).includes("529.982.247-25"), false);
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { state: "failed", last_error_code: "referral_checkout_cancelled" },
+      });
+      assert.match((await readReferral(profile.id))!.status, /^Solicitação cancelada/);
+      assert.equal((await currentReferralState(user.id))?.block_reason, null);
+      await prisma.billing_operation.update({
+        where: { id: operation.id },
+        data: { state: "review_required", last_error_code: "checkout_resume_unresolved" },
+      });
+    } finally {
+      await prisma.psychologist_profile.update({ where: { id: profile.id }, data: { cpf: null } });
+      await prisma.professional_referral_checkout.update({
+        where: { operation_id: operation.id },
+        data: { code: "LOCAL2TST" },
+      });
+      await prisma.professional_referral_code.delete({ where: { id: identityCode.id } });
+      await prisma.psychologist_profile.delete({ where: { id: referrerProfile.id } });
+      await prisma.user.delete({ where: { id: referrerUser.id } });
+    }
     assert.ok(
       !(await new StripeCollectionRepository().contracts(identity, undefined, [local.id])).some(
         (item) => item.id === local.id,

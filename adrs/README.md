@@ -851,3 +851,4 @@ Formato recomendado:
 - [ADR-0762 — Redirecionamento temporario da bio do Instagram](0762-instagram-bio-redirect.md)
 - [ADR-0763 — Emails automaticos suprimidos em posts editoriais](0763-editorial-email-suppression.md)
 - [ADR-0764 — Estado de indicacao na assinatura do usuario](0764-user-referral-subscription-state.md)
+- [ADR-0765 — Diagnostico administrativo de CPF coincidente](0765-admin-referral-cpf-conflict.md)

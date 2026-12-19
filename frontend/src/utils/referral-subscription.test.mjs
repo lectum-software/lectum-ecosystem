@@ -3,11 +3,29 @@ import "../../scripts/register-source-modules.mjs";
 import test from "node:test";
 
 const {
+  canRefreshReferralStatus,
   blocksReferralUpgrade,
   hasReferralTrialScreen,
   referralEffectiveSubscription,
   referralSubscriptionCopy,
 } = await import("./referral-subscription.ts");
+
+test("same CPF explains the rule, offers support and never invites polling or checkout", () => {
+  const referral = { state: "review", block_reason: "same_cpf" };
+  const copy = referralSubscriptionCopy(referral);
+  assert.match(copy.description, /mesmo CPF/);
+  assert.equal(copy.action.label, "Falar com o suporte");
+  assert.match(copy.action.href, /^mailto:suporte@lectum.com.br/);
+  assert.doesNotMatch(JSON.stringify(copy), /cobrança|concilia|aguard|atualiz/i);
+  assert.equal(canRefreshReferralStatus(referral), false);
+  assert.equal(canRefreshReferralStatus({ state: "review" }), true);
+  assert.equal(canRefreshReferralStatus({ state: "processing" }), true);
+  assert.equal(canRefreshReferralStatus({ state: "active" }), false);
+  assert.doesNotMatch(
+    referralSubscriptionCopy({ ...referral, state: "active" }).title,
+    /não concluída/,
+  );
+});
 
 test("an expired trial's payment contract cannot masquerade as professional access", () => {
   const pending = { status: "inativa", source: "stripe", plan: { slug: "profissional" } };

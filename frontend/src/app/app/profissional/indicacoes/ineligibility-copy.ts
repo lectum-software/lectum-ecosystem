@@ -3,11 +3,15 @@ import {
   isAdministrativeCourtesySubscription,
   isProfessionalSubscriptionActive,
 } from "@/utils/psychologist-onboarding";
+import { isReferralIdentityBlocked } from "@/utils/referral-subscription";
 
 export function referralIneligibilityCopy(
   subscriptions?: ProfessionalSubscription[],
   referral?: BillingReferralState | null,
 ) {
+  if (isReferralIdentityBlocked(referral)) {
+    return "Sua indicação não foi concluída: o programa não permite indicação entre contas com o mesmo CPF. Acesse Minha assinatura para cancelar a solicitação ou falar com o suporte.";
+  }
   if (referral && ["active", "active_no_renewal"].includes(referral.state)) {
     return "Você está no período de teste grátis. Para indicar colegas e receber meses grátis, é necessário ter uma assinatura paga do Plano Profissional.";
   }

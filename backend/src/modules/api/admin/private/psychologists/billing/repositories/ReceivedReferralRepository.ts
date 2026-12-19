@@ -39,6 +39,7 @@ export async function loadReceivedReferral(id: string) {
     ? await prisma.psychologist_profile.findFirst({
         where: { id: code.owner_id, deleted: false },
         select: {
+          cpf: true,
           professional_first_name: true,
           professional_last_name: true,
           user: { select: { name: true } },
