@@ -69,25 +69,33 @@ export const CurrentPlanCard = ({
   const plan = billing.plan;
   const isTrial = isCurrentTrialPlan(billing);
   const isCourtesy = isCurrentCourtesyPlan(billing);
-  const planTitle = isTrial
-    ? "Plano Profissional: Teste grátis"
-    : isCourtesy
-      ? "Plano de cortesia"
-      : plan.plan_name || "Plano Gratuito";
-  const planPrice = isTrial
-    ? "Sem cobrança durante o teste grátis"
-    : isCourtesy
-      ? "R$ 0,00/mês"
-      : formatPlanPrice(plan.price_cents, plan.interval);
-  const planEndLabel = plan.can_end_referral_trial
-    ? "Fim do período grátis"
-    : isCourtesy
-      ? "Fim"
-      : "Próxima renovação";
+  const planTitle = plan.referral_pending
+    ? "Teste grátis: ativação pendente"
+    : isTrial
+      ? "Plano Profissional: Teste grátis"
+      : isCourtesy
+        ? "Plano de cortesia"
+        : plan.plan_name || "Plano Gratuito";
+  const planPrice = plan.referral_pending
+    ? "Teste ainda não iniciado; sem cobrança inicial"
+    : isTrial
+      ? "Sem cobrança durante o teste grátis"
+      : isCourtesy
+        ? "R$ 0,00/mês"
+        : formatPlanPrice(plan.price_cents, plan.interval);
+  const planEndLabel = plan.referral_pending
+    ? "Fim do teste grátis"
+    : plan.can_end_referral_trial
+      ? "Fim do período grátis"
+      : isCourtesy
+        ? "Fim"
+        : "Próxima renovação";
   const hasSubscription = Boolean(plan.id);
-  const planEndValue = isCurrentFreePlan(billing)
-    ? "Não se aplica"
-    : formatDate(plan.current_period_end);
+  const planEndValue = plan.referral_pending
+    ? "Ainda sem datas"
+    : isCurrentFreePlan(billing)
+      ? "Não se aplica"
+      : formatDate(plan.current_period_end);
   const lifetimeValue = plan.lifetime_value_available
     ? formatMoney(plan.lifetime_value_cents ?? 0)
     : "Indisponível";
@@ -109,7 +117,11 @@ export const CurrentPlanCard = ({
       <dl className="mt-5 divide-y divide-border text-sm">
         <FieldRow
           label="Início"
-          value={formatDate(isTrial ? (plan.trial_started_at ?? plan.started_at) : plan.started_at)}
+          value={
+            plan.referral_pending
+              ? "Teste ainda não iniciado"
+              : formatDate(isTrial ? (plan.trial_started_at ?? plan.started_at) : plan.started_at)
+          }
         />
         <FieldRow
           label="Tempo até assinatura"
@@ -180,7 +192,7 @@ export const TrialManagementCard = ({
   </CardShell>
 );
 
-const SubscriptionCancelAction = ({
+export const SubscriptionCancelAction = ({
   billing,
   id,
 }: {

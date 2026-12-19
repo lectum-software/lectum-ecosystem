@@ -105,6 +105,17 @@ export async function cancelPendingReferralCheckout(
       where: { id: local.id },
       data: { status: "cancelada" },
     });
+    await tx.professional_referral_action.upsert({
+      where: { subscription_id_kind: { subscription_id: local.id, kind: "request_cancelled" } },
+      create: {
+        subscription_id: local.id,
+        recipient_id: profiles[0].id,
+        kind: "request_cancelled",
+        actor_type: audit ? "admin" : "user",
+        actor_id: audit?.adminId ?? userId,
+      },
+      update: {},
+    });
     if (audit)
       await tx.admin_activity_log.create({
         data: {

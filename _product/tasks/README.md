@@ -2977,3 +2977,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 394 | [TASK-394 - Exclusao e encerramento separado do periodo gratis](TASK-394-referral-trial-admin-lifecycle.md) | Validada localmente; publicacao pendente |
 | 395 | [TASK-395 - Teste gratis e cadastro indicado pendente](TASK-395-referral-admin-state.md) | Validada localmente; publicacao pendente |
 | 396 | [TASK-396 - Cortesia durante teste de indicacao](TASK-396-courtesy-ongoing-referral-trial.md) | Validada localmente; publicacao pendente |
+| 397 | [TASK-397 - Painel de indicacao recebida](TASK-397-admin-referral-panel.md) | Concluida localmente; sem publicacao |

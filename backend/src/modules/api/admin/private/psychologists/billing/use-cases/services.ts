@@ -312,6 +312,14 @@ export const showAdminPsychologistBilling = async (
         psychologist_id: profile.id,
       }),
   );
+  response.plan.referral_pending = Boolean(
+    referralTrial && ["pending_validation", "activating"].includes(referralTrial.state),
+  );
+  if (response.plan.referral_pending) {
+    response.plan.is_paid = false;
+    response.plan.can_cancel = false;
+    response.plan.can_terminate_immediately = false;
+  }
   response.plan.access_status = response.plan.can_end_referral_trial
     ? "trial"
     : response.courtesy.can_revoke

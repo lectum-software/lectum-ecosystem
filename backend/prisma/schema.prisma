@@ -741,6 +741,20 @@ model professional_referral_registration {
   @@map("professional_referral_registrations")
 }
 
+model professional_referral_action {
+  id              String   @id @default(cuid())
+  subscription_id String
+  recipient_id    String
+  kind            String
+  actor_type      String
+  actor_id        String
+  created_at      DateTime @default(now())
+
+  @@unique([subscription_id, kind])
+  @@index([recipient_id, created_at])
+  @@map("professional_referral_actions")
+}
+
 model professional_referral_credit {
   id                String @id @default(cuid())
   registration_id   String @unique

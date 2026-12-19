@@ -9,6 +9,7 @@ export type AdminPsychologistBillingPlan = {
   can_cancel: boolean;
   can_terminate_immediately: boolean;
   can_end_referral_trial?: boolean;
+  referral_pending?: boolean;
   can_change_payment_method: false;
   current_period_end: Date | null;
   gateway: string | null;

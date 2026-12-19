@@ -60,7 +60,7 @@ export const DetailHeader = ({
   return (
     <CardShell className="overflow-hidden">
       <div className="flex flex-col gap-5 p-5 md:flex-row md:items-start md:justify-between md:p-7">
-        <div className="flex flex-col gap-5 sm:flex-1 sm:flex-row sm:items-center">
+        <div className="flex min-w-0 flex-col gap-5 sm:flex-1 sm:flex-row sm:items-center">
           <Avatar name={header.name} src={header.avatar} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -113,9 +113,9 @@ export const DetailHeader = ({
             </p>
           </div>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row md:flex-col xl:flex-row">
+        <div className="flex shrink-0 flex-col gap-2 sm:flex-row md:flex-col xl:flex-row">
           <a
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-primary/45 bg-surface px-5 text-sm font-black text-primary shadow-control transition hover:bg-primary-soft"
+            className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-primary/45 bg-surface px-5 text-sm font-black text-primary shadow-control transition hover:bg-primary-soft"
             href={toPublicFrontendHref(header.public_profile_url)}
             rel="noreferrer"
             target="_blank"
