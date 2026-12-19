@@ -11,7 +11,7 @@ test("persistent queue: authorization, batch rollback, restart, due time, concur
 }, async () => {
   const url = new URL(process.env.DATABASE_URL || "");
   assert.equal(url.hostname, "127.0.0.1");
-  assert.equal(url.port, "55439");
+  assert.equal(url.port, process.env.EDITORIAL_DB_TEST_PORT ?? "55439");
   assert.equal(url.pathname, "/lectum_editorial_test");
   let db = new PrismaClient({ adapter: new PrismaPg({ connectionString: url.toString() }) });
   assert.equal(await db.admin.count({ where: { email: EDITORIAL_EMAIL } }), 0);
@@ -234,6 +234,8 @@ test("persistent queue: authorization, batch rollback, restart, due time, concur
       { id: `editorial-${namedPost.id}`, name: "Bianca Mariano", avatar: null },
     );
     assert.equal((await repo.publishDue(due, 25, async () => true)).length, 0);
+    const { exerciseEditorialEmailSuppression } = await import("./email-suppression.integration");
+    await exerciseEditorialEmailSuppression(db, community.id, internal.id);
   } finally {
     await db.editorial_schedule.deleteMany({ where: { admin_id: admin.id } });
     await db.community_post.deleteMany({ where: { community_id: community.id } });

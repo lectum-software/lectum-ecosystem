@@ -61,10 +61,11 @@ const setup = (
     return data;
   });
   const deps = {
-    db: { user: { findFirst: find }, notification_delivery: { create, update } } as unknown as Pick<
-      typeof prisma,
-      "user" | "notification_delivery"
-    >,
+    db: {
+      editorial_schedule: { findUnique: async () => null },
+      user: { findFirst: find },
+      notification_delivery: { create, update },
+    } as unknown as Pick<typeof prisma, "user" | "notification_delivery" | "editorial_schedule">,
     configured: () => options.configured ?? true,
     send: async (message: unknown) => {
       sends.push(message);

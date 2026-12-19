@@ -128,6 +128,8 @@ test("todas as envs canonicas estao cobertas ou excluidas com justificativa expl
     // Integracao opt-in com PostgreSQL local dev/test; nao consumida pelo runtime.
     "ANALYTICS_SESSION_INTEGRATION",
     "EDITORIAL_DB_TEST",
+    // Port override for the isolated local database, never a production setting.
+    "EDITORIAL_DB_TEST_PORT",
     "PROFILE_WATCH_LOCAL_INTEGRATION",
     "LECTUM_STRIPE_DB_TESTS",
     "LECTUM_GOOGLE_DB_TESTS",
