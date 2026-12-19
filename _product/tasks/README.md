@@ -2984,3 +2984,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 401 | [TASK-401 - Assinatura do usuario no teste gratis](TASK-401-user-referral-subscription.md) | Validada localmente; incidente de ativacao produtiva aberto |
 | 402 | [TASK-402 - Motivo explicito de autoindicacao no admin](TASK-402-admin-referral-cpf-conflict.md) | Validado localmente; publicacao pendente |
 | 403 | [TASK-403 - Verificacao de cadastro sem piscar](TASK-403-registration-navigation-cache.md) | Validada localmente; sem publicacao |
+| 404 | [TASK-404 - Cor do aviso de inelegibilidade](TASK-404-referral-warning-color.md) | Validada automaticamente; sem publicacao |

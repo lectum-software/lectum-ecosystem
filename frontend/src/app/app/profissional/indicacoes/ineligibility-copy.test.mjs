@@ -1,5 +1,6 @@
 import "../../../../../scripts/register-source-modules.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const { referralIneligibilityCopy } = await import("./ineligibility-copy.ts");
@@ -10,6 +11,11 @@ const courtesy = {
 };
 const free = { status: "ativa", source: "free_signup", plan: { slug: "gratuito", active: true } };
 const paid = { ...courtesy, source: "stripe" };
+
+test("referral ineligibility notice uses the Lectum danger color", () => {
+  const source = readFileSync(new URL("./logic.tsx", import.meta.url), "utf8");
+  assert.match(source, /!data\.eligible\s*\?\s*\(\s*<p className="text-sm leading-6 text-danger">/);
+});
 
 test("same CPF is an explicit rule conflict, not an activation wait", () => {
   const text = referralIneligibilityCopy([free], {
