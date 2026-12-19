@@ -3,7 +3,7 @@ import type { Resolve } from "@/helpers/return";
 import { error, msg } from "@/helpers/translate";
 import { confirmEmailSend } from "@/modules/api/config/nodemailer/messages/confirm";
 import { recoveryEmailSend } from "@/modules/api/config/nodemailer/messages/recovery";
-import { hasOpenBillingOperation } from "@/modules/api/private/account/repositories/support/account-billing";
+import { referralDeletionReadiness } from "@/modules/billing/stripe/referral-checkout-cancellation";
 import { isSuspensionExpired } from "@/utils/account-status";
 import { isAdminViewAsDeviceId } from "@/utils/admin-view-as";
 import { encrypt as encryptBcrypt } from "@/utils/crypt/bcrypt";
@@ -148,6 +148,7 @@ export const deleteBlockedReason = (profile: AdminPsychologistAccountRecord) =>
 export const buildAccountDto = (
   profile: AdminPsychologistAccountRecord,
   openBillingOperation = false,
+  canClosePendingReferral = false,
 ): AdminPsychologistAccountDTO => {
   const user = profile.user;
   const hasPassword = Boolean(user.password);
@@ -172,7 +173,7 @@ export const buildAccountDto = (
       can_deactivate_account: !deleted && accountStatus !== "deactivated",
       can_delete_account: !deleted && !blockedReason,
       can_delete_with_billing_cleanup:
-        !deleted && openBillingOperation && !findDeleteBlockingSubscription(profile),
+        !deleted && canClosePendingReferral && !findDeleteBlockingSubscription(profile),
       can_send_email_confirmation: Boolean(user.email && !user.confirmed && !deleted),
       can_send_password_reset: hasPassword && !deleted,
       can_set_temporary_password: hasPassword && !deleted,
@@ -327,10 +328,11 @@ export const showAdminPsychologistAccount = async (
   const { profile } = await loadAccount(data.p.id);
   if (!profile) return profileNotFound();
 
+  const readiness = await referralDeletionReadiness(profile.user.id, profile.id);
   return {
     status: 200,
     ...msg("show", {}),
-    data: buildAccountDto(profile, await hasOpenBillingOperation(profile.user.id)),
+    data: buildAccountDto(profile, readiness.hasOpen, readiness.canClose),
   };
 };
 
@@ -338,9 +340,10 @@ export const accountResponse = async (id: string, messageKey: string): Promise<R
   const { profile } = await loadAccount(id);
   if (!profile) return profileNotFound();
 
+  const readiness = await referralDeletionReadiness(profile.user.id, profile.id);
   return {
     status: 200,
     ...msg(messageKey, {}),
-    data: buildAccountDto(profile, await hasOpenBillingOperation(profile.user.id)),
+    data: buildAccountDto(profile, readiness.hasOpen, readiness.canClose),
   };
 };

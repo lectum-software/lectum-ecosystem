@@ -3,6 +3,9 @@ import type { admin } from "@/interfaces/objects";
 import type { BillingPaymentHistoryItem } from "@/modules/api/private/psychologist/billing/subscription/repositories/interfaces/ISubscriptionRepository";
 
 export type AdminPsychologistBillingPlan = {
+  access_status?: "free" | "trial" | "courtesy" | "paid" | "inactive";
+  trial_started_at?: Date | null;
+  trial_ends_at?: Date | null;
   can_cancel: boolean;
   can_terminate_immediately: boolean;
   can_end_referral_trial?: boolean;

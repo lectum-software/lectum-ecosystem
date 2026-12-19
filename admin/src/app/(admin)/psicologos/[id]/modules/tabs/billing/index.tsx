@@ -42,7 +42,9 @@ import {
   CurrentPlanCard,
   isCurrentCourtesyPlan,
   isCurrentFreePlan,
+  isCurrentTrialPlan,
   PaymentMethodCard,
+  TrialManagementCard,
 } from "./cards";
 
 const CourtesyGrantForm = ({ billing, id }: { billing: AdminPsychologistBilling; id: string }) => {
@@ -399,20 +401,26 @@ export const PlanBillingTab = ({ detail, id }: { detail: AdminPsychologistDetail
   if (!query.data) return null;
 
   const showActiveCourtesy = isCurrentCourtesyPlan(query.data);
+  const showTrial = isCurrentTrialPlan(query.data);
   const showCourtesyBesidePlan = showActiveCourtesy || isCurrentFreePlan(query.data);
 
   return (
     <div className="space-y-5" data-psychologist-detail-tab="plano">
       <div className="grid gap-5 xl:grid-cols-2">
         <CurrentPlanCard billing={query.data} detail={detail} id={id} />
-        {showActiveCourtesy ? (
+        {showTrial ? (
+          <TrialManagementCard billing={query.data} id={id} />
+        ) : showActiveCourtesy ? (
           <ActiveCourtesyCard billing={query.data} id={id} />
         ) : showCourtesyBesidePlan ? (
           <CourtesyActionCard billing={query.data} id={id} />
         ) : (
           <PaymentMethodCard billing={query.data} />
         )}
-        {!showCourtesyBesidePlan ? <CourtesyActionCard billing={query.data} id={id} /> : null}
+        {!showTrial && !showCourtesyBesidePlan ? (
+          <CourtesyActionCard billing={query.data} id={id} />
+        ) : null}
+        {showTrial ? <PaymentMethodCard billing={query.data} /> : null}
       </div>
       <PsychologistFinancialHistory key={detail.header.id} userId={detail.header.id} />
     </div>

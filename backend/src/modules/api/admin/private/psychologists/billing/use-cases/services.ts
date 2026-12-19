@@ -300,13 +300,32 @@ export const showAdminPsychologistBilling = async (
     plan: buildPlan(currentSubscription, paymentMetrics),
     source: "professional_subscription+payment_method+payment_event+admin_grant_service",
   };
+  const referralTrial = currentSubscription
+    ? await repository.findReferralTrial(currentSubscription.id)
+    : null;
   response.plan.can_end_referral_trial = Boolean(
     currentSubscription &&
-      canEndReferralTrial(await repository.findReferralTrial(currentSubscription.id), {
+      canEndReferralTrial(referralTrial, {
         ...currentSubscription,
         psychologist_id: profile.id,
       }),
   );
+  response.plan.access_status = response.plan.can_end_referral_trial
+    ? "trial"
+    : response.courtesy.can_revoke
+      ? "courtesy"
+      : currentSubscription?.plan.slug === "gratuito" || !currentSubscription
+        ? "free"
+        : isActiveAt(currentSubscription, now)
+          ? "paid"
+          : "inactive";
+  if (response.plan.access_status === "trial") {
+    response.plan.trial_started_at = referralTrial!.trial_started_at;
+    response.plan.trial_ends_at = referralTrial!.trial_ends_at;
+    response.plan.is_paid = false;
+    response.courtesy.can_grant = false;
+    response.courtesy.blocked_reason = "Encerre o teste grátis antes de conceder cortesia.";
+  }
 
   return {
     status: 200,

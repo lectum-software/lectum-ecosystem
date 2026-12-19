@@ -12,7 +12,7 @@ test("account deletion conflict explains billing without echoing server details"
       },
     },
   });
-  assert.match(message, /operação de pagamento pendente/);
+  assert.match(message, /teste grátis em andamento/);
   assert.doesNotMatch(message, /PRIVATE_DATABASE_DETAIL/);
   assert.match(
     getSafeAdminApiError({
@@ -26,4 +26,18 @@ test("account deletion conflict explains billing without echoing server details"
     }),
     /dados foram alterados/,
   );
+});
+
+test("reconciliation conflict has a safe actionable message, not a duplicate-data error", () => {
+  const message = getSafeAdminApiError({
+    response: {
+      status: 409,
+      data: {
+        code: "account_delete_reconciliation_required",
+        error: "PRIVATE_PROVIDER_DETAILS",
+      },
+    },
+  });
+  assert.match(message, /operação financeira que precisa de conferência/);
+  assert.doesNotMatch(message, /PRIVATE_PROVIDER_DETAILS|dados foram alterados/);
 });

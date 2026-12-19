@@ -45,8 +45,11 @@ export const getSafeAdminApiError = (
   const record = asRecord(error);
   const response = asRecord(record?.response);
   const payload = asRecord(response?.data) ?? asRecord(record?.data) ?? record;
+  if (readStatus(error) === 409 && payload?.code === "account_delete_reconciliation_required") {
+    return "A conta não foi excluída: existe uma operação financeira que precisa de conferência. Nenhuma cobrança foi ignorada. Confira a aba Assinatura do painel.";
+  }
   if (readStatus(error) === 409 && payload?.code === "account_delete_active_subscription") {
-    return "Há uma assinatura ou operação de pagamento pendente. Confira Minha assinatura e encerre a pendência antes de excluir a conta.";
+    return "Há uma assinatura ou um teste grátis em andamento. Cancele a assinatura ou encerre o teste grátis na aba Assinatura antes de excluir a conta.";
   }
   return statusMessage(readStatus(error), fallback);
 };

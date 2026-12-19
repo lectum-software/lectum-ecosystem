@@ -2975,3 +2975,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 392 | [TASK-392 - Publicacao com nome e foto opcional](TASK-392-editorial-optional-photo.md) | Validada localmente; publicacao pendente |
 | 393 | [TASK-393 - Exclusao administrativa e recuperacao de cadastro](TASK-393-admin-deletion-billing.md) | Validada localmente; publicacao pendente |
 | 394 | [TASK-394 - Exclusao e encerramento separado do periodo gratis](TASK-394-referral-trial-admin-lifecycle.md) | Validada localmente; publicacao pendente |
+| 395 | [TASK-395 - Teste gratis e cadastro indicado pendente](TASK-395-referral-admin-state.md) | Validada localmente; publicacao pendente |

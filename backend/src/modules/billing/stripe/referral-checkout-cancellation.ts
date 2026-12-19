@@ -1,9 +1,42 @@
 import prisma from "@/infra/database/prisma";
 import { getStripeGateway } from "../payment-gateway";
 import type { StripeIdentity } from "../payment-gateway/stripe-types";
-import { StripeBillingError } from "./policy";
+import { OPEN_OPERATION_STATES, StripeBillingError } from "./policy";
+import { canCloseUnstartedReferral } from "./referral-cancellation-policy";
 
 const cancelledCode = "referral_checkout_cancelled";
+
+export async function referralDeletionReadiness(userId: string, psychologistId: string) {
+  const operations = await prisma.billing_operation.findMany({
+    where: { user_id: userId, state: { in: OPEN_OPERATION_STATES } },
+    include: { referral_selection: true },
+  });
+  if (!operations.length) return { hasOpen: false, canClose: false };
+  let identity: StripeIdentity;
+  try {
+    identity = getStripeGateway().identity;
+  } catch {
+    return { hasOpen: true, canClose: false };
+  }
+  for (const operation of operations) {
+    if (
+      operation.psychologist_id !== psychologistId ||
+      operation.mode !== identity.mode ||
+      operation.account_id !== identity.accountId ||
+      !operation.subscription_id
+    )
+      return { hasOpen: true, canClose: false };
+    const [local, registration] = await Promise.all([
+      prisma.professional_subscription.findUnique({ where: { id: operation.subscription_id } }),
+      prisma.professional_referral_registration.findUnique({
+        where: { subscription_id: operation.subscription_id },
+      }),
+    ]);
+    if (!canCloseUnstartedReferral(operation, local, registration))
+      return { hasOpen: true, canClose: false };
+  }
+  return { hasOpen: true, canClose: true };
+}
 
 /** Only pre-activation enrollment is local. Never cancel an ambiguous provider subscription here. */
 export async function cancelPendingReferralCheckout(
@@ -33,19 +66,7 @@ export async function cancelPendingReferralCheckout(
     if (!operation) throw new StripeBillingError("billing_operation_not_found", 404);
     if (operation.state === "failed" && operation.last_error_code === cancelledCode)
       return { cancelled: true };
-    if (
-      operation.state !== "processing" ||
-      operation.last_error_code !== "referral_pending_validation" ||
-      !operation.referral_selection ||
-      !operation.subscription_id ||
-      !operation.provider_setup_intent_id ||
-      !operation.provider_payment_method_id ||
-      operation.provider_subscription_id ||
-      operation.provider_intent_id ||
-      operation.provider_invoice_id ||
-      (operation.lease_until && operation.lease_until > new Date())
-    )
-      throw new StripeBillingError("billing_operation_pending");
+    if (!operation.subscription_id) throw new StripeBillingError("billing_operation_pending");
     const local = await tx.professional_subscription.findFirst({
       where: {
         id: operation.subscription_id,
@@ -62,16 +83,7 @@ export async function cancelPendingReferralCheckout(
     const registration = await tx.professional_referral_registration.findUnique({
       where: { subscription_id: operation.subscription_id },
     });
-    if (
-      !local ||
-      (registration &&
-        (registration.state !== "pending_validation" ||
-          registration.trial_started_at ||
-          registration.recipient_id !== profiles[0].id ||
-          registration.gateway !== "stripe" ||
-          registration.mode !== identity.mode ||
-          registration.account_id !== identity.accountId))
-    )
+    if (!local || !canCloseUnstartedReferral(operation, local, registration))
       throw new StripeBillingError("billing_operation_pending");
     // The profile/operation lock is shared with activation. Invalidating the lease fences stale workers.
     await tx.billing_operation.update({
