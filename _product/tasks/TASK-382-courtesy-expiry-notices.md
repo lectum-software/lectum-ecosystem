@@ -1,5 +1,13 @@
 # TASK-382 - Avisos de fim da cortesia
 
+## Ajuste visual de 18/12/2026
+
+- [x] Usar o layout de nova resposta no email de cortesia: titulo, descricao centralizada, CTA azul e rodape.
+- [x] Preservar textos de prazo/cobranca, destinos, preferencias, janelas e idempotencia.
+- [x] Validar renderizacao, testes e backend antes do commit local; sem envio real ou publicacao.
+
+Evidencias: 23 testes focados aprovados; backend check com 1646 aprovados, 69 opt-ins ignorados e zero falhas. Template real renderizado via express-handlebars em 390/1280 px, com e sem cobranca cadastrada, sem overflow. SMTP apenas streamTransport em memoria; nenhum envio externo. Preview sem logo remoto/fontes externas para isolamento; layout reutiliza a marca configurada em producao. Runtime local Node 24.16 emitiu aviso de engine (projeto pede >=24.22.1); verificacoes concluiram com sucesso. Alteracao local 0.1.935, sem deploy.
+
 ## Escopo aprovado
 
 Avisos em 7, 3 e 1 dia antes: in-app, e-mail e push autorizado; banner discreto nos ultimos 7 dias. Sem modal e sem WhatsApp. Cobrança futura cadastrada informa data/valor sem solicitar novo cadastro. Mobile-first; reutilizar estilos existentes. Previa visual antes de publicar.
