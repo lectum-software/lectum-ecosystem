@@ -88,6 +88,7 @@ export type BillingCurrentResponse = {
 };
 
 export type BillingReferralState = {
+  block_reason?: "same_cpf" | null;
   state:
     | "card"
     | "address"

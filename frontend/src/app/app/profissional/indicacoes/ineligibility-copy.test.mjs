@@ -11,6 +11,17 @@ const courtesy = {
 const free = { status: "ativa", source: "free_signup", plan: { slug: "gratuito", active: true } };
 const paid = { ...courtesy, source: "stripe" };
 
+test("same CPF is an explicit rule conflict, not an activation wait", () => {
+  const text = referralIneligibilityCopy([free], {
+    state: "review",
+    block_reason: "same_cpf",
+    blocks_upgrade: true,
+  });
+  assert.match(text, /mesmo CPF/);
+  assert.match(text, /cancelar a solicitação ou falar com o suporte/);
+  assert.doesNotMatch(text, /acompanhamento|cobrança|concilia/);
+});
+
 test("trial and pending copy takes precedence over free or courtesy labels", () => {
   for (const state of ["active", "active_no_renewal"])
     assert.match(

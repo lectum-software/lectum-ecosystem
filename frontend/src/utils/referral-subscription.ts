@@ -36,7 +36,26 @@ export function referralEffectiveSubscription(
     : current;
 }
 
+export const isReferralIdentityBlocked = (referral?: BillingReferralState | null) =>
+  referral?.state === "review" && referral.block_reason === "same_cpf";
+
+export const canRefreshReferralStatus = (referral: BillingReferralState) =>
+  !["active", "active_no_renewal"].includes(referral.state) && !isReferralIdentityBlocked(referral);
+
 export const referralSubscriptionCopy = (referral: BillingReferralState) => {
+  if (isReferralIdentityBlocked(referral)) {
+    return {
+      title: "Indicação não concluída",
+      description: "O programa não permite indicação entre contas com o mesmo CPF.",
+      notice: "Seu teste grátis não foi iniciado",
+      message:
+        "Você pode cancelar esta solicitação sem excluir sua conta. Se acredita que há um erro nos dados cadastrais, fale com o suporte.",
+      action: {
+        label: "Falar com o suporte",
+        href: "mailto:suporte@lectum.com.br?subject=Indicacao%20nao%20concluida",
+      },
+    };
+  }
   switch (referral.state) {
     case "active":
       return {

@@ -14,7 +14,11 @@ import { AppPageHeader } from "@/components/ui/app-page-header";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { PrivateTemplate } from "@/templates/private";
-import { referralSubscriptionCopy } from "@/utils/referral-subscription";
+import {
+  canRefreshReferralStatus,
+  isReferralIdentityBlocked,
+  referralSubscriptionCopy,
+} from "@/utils/referral-subscription";
 import { formatDate, formatPrice } from "./billing-format";
 
 export function ReferralSubscription({ referral }: { referral: BillingReferralState }) {
@@ -22,6 +26,7 @@ export function ReferralSubscription({ referral }: { referral: BillingReferralSt
   const [confirming, setConfirming] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const active = ["active", "active_no_renewal"].includes(referral.state);
+  const identityBlocked = isReferralIdentityBlocked(referral);
   const copy = referralSubscriptionCopy(referral);
   const refresh = async () => {
     await client.invalidateQueries({ queryKey: keys.psychologistBilling.current() });
@@ -92,6 +97,8 @@ export function ReferralSubscription({ referral }: { referral: BillingReferralSt
             <span className="grid h-[72px] w-[72px] place-items-center rounded-3xl bg-primary-soft text-primary">
               {active ? (
                 <Gift className="h-8 w-8" aria-hidden />
+              ) : identityBlocked ? (
+                <XCircle className="h-8 w-8" aria-hidden />
               ) : (
                 <Clock3 className="h-8 w-8" aria-hidden />
               )}
@@ -126,7 +133,7 @@ export function ReferralSubscription({ referral }: { referral: BillingReferralSt
                 <Link href={copy.action.href}>{copy.action.label}</Link>
               </Button>
             ) : null}
-            {!active ? (
+            {canRefreshReferralStatus(referral) ? (
               <Button
                 variant="outline"
                 disabled={refreshing || cancel.isPending}
@@ -151,7 +158,11 @@ export function ReferralSubscription({ referral }: { referral: BillingReferralSt
                 onClick={() => setConfirming(true)}
               >
                 <XCircle className="h-4 w-4 shrink-0" aria-hidden />
-                {active ? "Cancelar renovação" : "Cancelar solicitação do teste grátis"}
+                {active
+                  ? "Cancelar renovação"
+                  : identityBlocked
+                    ? "Cancelar solicitação"
+                    : "Cancelar solicitação do teste grátis"}
               </Button>
             ) : null}
           </div>

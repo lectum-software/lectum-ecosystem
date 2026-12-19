@@ -1,5 +1,6 @@
 import { isBillingAddressReady } from "@/modules/api/private/psychologist/billing/current/repositories/billing-address-ready";
 import { referralProfessionalApproval } from "@/modules/billing/referrals/approval-policy";
+import { referralCpfConflict } from "@/modules/billing/referrals/identity-conflict";
 import { StripeBillingError } from "@/modules/billing/stripe/policy";
 import { canCloseUnstartedReferral } from "@/modules/billing/stripe/referral-cancellation-policy";
 import { cancelPendingReferralCheckout } from "@/modules/billing/stripe/referral-checkout-cancellation";
@@ -106,6 +107,12 @@ export async function readReferral(id: string) {
     if (operation?.state === "review_required") {
       status = "Situação da indicação em verificação";
       nextStep = "Conciliar a operação com o provedor";
+      if (!confirmed && referralCpfConflict(profile.cpf, owner?.cpf ?? null)) {
+        status = "Indicação não permitida: indicador e indicado possuem o mesmo CPF";
+        nextStep = canCloseUnstartedReferral(operation, subscription, registration)
+          ? "Cancelar a solicitação do teste grátis; autoindicação não é permitida"
+          : "Conferir a operação financeira antes de cancelar; autoindicação não é permitida";
+      }
     }
     if (
       cancelledBefore ||

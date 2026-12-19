@@ -45,6 +45,7 @@ export const usePsychologistWhatsappVerification = ({
     mutationFn: (body: WhatsappVerificationConfirmPayload) =>
       api.confirmPsychologistWhatsappVerification(body),
     onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: keys.psychologistBilling.current() });
       queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === "auth_hydrate",
       });

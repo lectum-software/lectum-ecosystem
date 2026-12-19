@@ -3,6 +3,7 @@ import { isBillingAddressReady } from "@/modules/api/private/psychologist/billin
 import { canCloseUnstartedReferral } from "../stripe/referral-cancellation-policy";
 import { referralProfessionalApproval } from "./approval-policy";
 import { resolveReferralState } from "./current-state-policy";
+import { referralCpfConflict } from "./identity-conflict";
 
 /** Authenticated, local read model only. It cannot activate trials or grant access. */
 export async function currentReferralState(userId: string) {
@@ -54,6 +55,7 @@ export async function currentReferralState(userId: string) {
     ? await prisma.psychologist_profile.findFirst({
         where: { id: code.owner_id, deleted: false, user: { deleted: false } },
         select: {
+          cpf: true,
           professional_first_name: true,
           professional_last_name: true,
           user: { select: { name: true } },
@@ -118,6 +120,12 @@ export async function currentReferralState(userId: string) {
   );
   return {
     state,
+    block_reason:
+      state === "review" &&
+      !registration?.trial_started_at &&
+      referralCpfConflict(profile.cpf, owner?.cpf ?? null)
+        ? ("same_cpf" as const)
+        : null,
     subscription_id: subscription?.id ?? null,
     indicator_name: owner
       ? [owner.professional_first_name, owner.professional_last_name].filter(Boolean).join(" ") ||
