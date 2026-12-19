@@ -22,6 +22,9 @@ test("isolated database: separate trial ending preserves account, expires entitl
   const { assertNoBlockingAccountBilling } = await import(
     "@/modules/api/private/account/repositories/support/account-billing"
   );
+  const { grantProfessionalSubscription } = await import(
+    "@/operations/subscriptions/grant-professional-subscription-service"
+  );
   const tag = randomUUID().replaceAll("-", "");
   const actor = await db.admin.create({
     data: { name: "Local trial QA", email: `admin-${tag}@example.invalid` },
@@ -96,6 +99,53 @@ test("isolated database: separate trial ending preserves account, expires entitl
     );
     await assert.rejects(db.$transaction((tx) => assertNoBlockingAccountBilling(tx, users[1])));
     const repository = new AdminPsychologistBillingRepository();
+    const grantCourtesy = () =>
+      grantProfessionalSubscription({
+        actor: "Local trial QA",
+        psychologistProfileId: profiles[1],
+        days: 30,
+      });
+    for (const state of ["trial", "cancelled"] as const) {
+      await db.professional_referral_registration.update({
+        where: { id: registration.id },
+        data: { state },
+      });
+      assert.equal(await repository.hasOngoingReferralTrial(profiles[1]), true);
+      await assert.rejects(grantCourtesy(), /referral_trial_blocks_admin_grant/);
+    }
+    await db.professional_referral_registration.update({
+      where: { id: registration.id },
+      data: {
+        trial_started_at: new Date(now - 31 * day),
+        trial_ends_at: new Date(now - day),
+        qualification_ends_at: new Date(now + 59 * day),
+      },
+    });
+    assert.equal(await repository.hasOngoingReferralTrial(profiles[1]), false);
+    await db.professional_subscription.update({
+      where: { id: local.id },
+      data: { status: "ativa" },
+    });
+    await assert.rejects(grantCourtesy(), /external_billing_subscription_blocks_admin_grant/);
+    await db.professional_subscription.update({
+      where: { id: local.id },
+      data: { status: "cancelada" },
+    });
+    const expiredGrant = await grantCourtesy();
+    assert.equal(expiredGrant.subscription.source, "admin_grant");
+    await db.professional_subscription.update({
+      where: { id: expiredGrant.subscription.id },
+      data: { status: "cancelada" },
+    });
+    await db.professional_referral_registration.update({
+      where: { id: registration.id },
+      data: {
+        state: "trial",
+        trial_started_at: registration.trial_started_at,
+        trial_ends_at: registration.trial_ends_at,
+        qualification_ends_at: registration.qualification_ends_at,
+      },
+    });
     const input = {
       immediate: true,
       referralTrialId: registration.id,
@@ -159,7 +209,13 @@ test("isolated database: separate trial ending preserves account, expires entitl
     const after = await accounts.findPsychologist(profiles[1]);
     assert.ok(after);
     assert.equal(buildAccountDto(after).capabilities.can_delete_account, true);
+    assert.equal(await repository.hasOngoingReferralTrial(profiles[1]), false);
+    const endedGrant = await grantCourtesy();
+    assert.equal(endedGrant.subscription.source, "admin_grant");
   } finally {
+    await db.professional_registry_check.deleteMany({
+      where: { psychologist_id: { in: profiles } },
+    });
     await db.professional_referral_registration.deleteMany({
       where: { recipient_id: { in: profiles } },
     });

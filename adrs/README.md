@@ -845,3 +845,4 @@ Formato recomendado:
 - [ADR-0756 — Encerramento financeiro antes da exclusao administrativa](0756-admin-deletion-billing.md)
 - [ADR-0757 — Exclusao separada do encerramento do periodo gratis](0757-referral-trial-admin-lifecycle.md)
 - [ADR-0758 — Teste gratis e encerramento do cadastro indicado](0758-referral-admin-state.md)
+- [ADR-0759 — Cortesia respeita vigencia do teste de indicacao](0759-courtesy-ongoing-referral-trial.md)
