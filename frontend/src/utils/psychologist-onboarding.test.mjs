@@ -4,42 +4,86 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 
-test("registration guard refetches a fresh cached billing response after mounting", async () => {
+test("registration guard reuses successful cache without requiring a fetch after mount", () => {
   const source = readFileSync(new URL("../templates/private/index.tsx", import.meta.url), "utf8");
-  assert.match(source, /enabled: needsRegistrationCheck,\s*refetchOnMount: "always"/);
-  const client = new QueryClient({
-    defaultOptions: { queries: { staleTime: 60_000, retry: false } },
-  });
-  const key = ["registration-regression"];
-  client.setQueryData(key, { ready: false });
-  let calls = 0;
-  const observer = new QueryObserver(client, {
-    queryKey: key,
-    refetchOnMount: "always",
-    queryFn: async () => {
-      calls++;
-      return { ready: true };
-    },
-  });
-  let unsubscribe = () => {};
-  try {
-    await new Promise((resolve, reject) => {
-      const timer = setTimeout(
-        () => reject(new Error("registration remained blocked by fresh cache")),
-        1000,
+  assert.match(source, /staleTime: 60_000,\s*refetchOnMount: true/);
+  assert.match(source, /const registrationCheckReady = addressCheck\.isSuccess;/);
+  assert.doesNotMatch(source, /isFetchedAfterMount/);
+});
+
+// Real QueryClient lifecycle; deterministic query inputs, no replacement API endpoint.
+for (const scenario of ["fresh", "stale", "invalidated", "empty", "error"]) {
+  test(`registration navigation cache: ${scenario}`, async (t) => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    t.after(() => client.clear());
+    const key = ["registration-regression"];
+    if (scenario !== "empty") {
+      client.setQueryData(
+        key,
+        { ready: true },
+        {
+          updatedAt: Date.now() - (scenario === "stale" || scenario === "error" ? 61_000 : 0),
+        },
       );
-      unsubscribe = observer.subscribe((result) => {
-        if (result.isSuccess && result.isFetchedAfterMount) {
-          clearTimeout(timer);
-          resolve();
-        }
-      });
+    }
+    if (scenario === "invalidated") await client.invalidateQueries({ queryKey: key });
+    let calls = 0;
+    let finish;
+    const response = new Promise((resolve) => {
+      finish = resolve;
     });
-    assert.equal(calls, 1);
-    assert.equal(observer.getCurrentResult().data.ready, true);
-  } finally {
-    unsubscribe();
-    client.clear();
+    const observer = new QueryObserver(client, {
+      queryKey: key,
+      staleTime: 60_000,
+      refetchOnMount: true,
+      queryFn: async () => {
+        calls++;
+        await response;
+        if (scenario === "error") throw new Error("local query failure");
+        return { ready: true };
+      },
+    });
+    const unsubscribe = observer.subscribe(() => {});
+    t.after(unsubscribe);
+    assert.equal(calls, scenario === "fresh" ? 0 : 1);
+    assert.equal(observer.getCurrentResult().isSuccess, scenario !== "empty");
+    finish();
+    if (scenario !== "fresh") {
+      await new Promise((resolve) => {
+        const stop = observer.subscribe((result) => {
+          if (!result.isFetching) {
+            stop();
+            resolve();
+          }
+        });
+      });
+    }
+    assert.equal(observer.getCurrentResult().isSuccess, scenario !== "error");
+    if (scenario === "fresh") {
+      unsubscribe();
+      const nextPage = new QueryObserver(client, observer.options);
+      const stop = nextPage.subscribe(() => {});
+      assert.equal(nextPage.getCurrentResult().isSuccess, true);
+      assert.equal(calls, 0);
+      stop();
+    }
+  });
+}
+
+test("onboarding mutations invalidate cached billing and session", () => {
+  for (const caller of ["psychologist-billing", "psychologist-whatsapp-verification"]) {
+    const source = readFileSync(
+      new URL(`../api/callers/${caller}/index.tsx`, import.meta.url),
+      "utf8",
+    );
+    const mutation = source.slice(
+      source.indexOf(caller === "psychologist-billing" ? "const address =" : "const confirm ="),
+    );
+    assert.match(
+      mutation,
+      /invalidateQueries\(\{ queryKey: keys\.psychologistBilling\.current\(\)/,
+    );
+    assert.match(mutation, /auth_hydrate/);
   }
 });
 

@@ -122,14 +122,16 @@ const PrivateTemplateContent = ({
     queryKey: keys.psychologistBilling.current(),
     queryFn: getPsychologistBillingCurrent,
     enabled: needsRegistrationCheck,
-    refetchOnMount: "always",
+    staleTime: 60_000,
+    refetchOnMount: true,
     retry: false,
     refetchOnWindowFocus: false,
   });
   const navigation = useMemo(() => getNavigation(sessionUser?.role), [sessionUser?.role]);
   const shouldShowNavigation = showNavigation ?? showHeader;
   const normalizedPathname = normalizePathname(pathname);
-  const registrationCheckReady = addressCheck.isSuccess && addressCheck.isFetchedAfterMount;
+  // Cached success remains usable while a stale query refreshes during navigation.
+  const registrationCheckReady = addressCheck.isSuccess;
   const registrationRequirement = registrationCheckReady
     ? getProfessionalRegistrationRequirementPath(sessionUser, addressCheck.data)
     : null;
