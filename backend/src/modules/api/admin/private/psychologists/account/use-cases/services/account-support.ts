@@ -157,7 +157,7 @@ export const buildAccountDto = (
   const accountStatus = normalizeAccountStatus(user);
   const deleted = accountStatus === "deleted";
   const blockedReason = openBillingOperation
-    ? "Há um cadastro de assinatura ou uma operação de pagamento pendente. Encerre a pendência em Minha assinatura antes de excluir a conta."
+    ? "Há um cadastro de assinatura ou uma operação de pagamento pendente. Confira e encerre a pendência na aba Assinatura deste painel antes de excluir a conta."
     : deleteBlockedReason(profile);
   const canViewAsUser = !deleted && accountStatus === "active" && Boolean(user.active);
 
@@ -171,6 +171,7 @@ export const buildAccountDto = (
       can_change_email: hasPassword && !deleted,
       can_deactivate_account: !deleted && accountStatus !== "deactivated",
       can_delete_account: !deleted && !blockedReason,
+      can_delete_with_billing_cleanup: !deleted,
       can_send_email_confirmation: Boolean(user.email && !user.confirmed && !deleted),
       can_send_password_reset: hasPassword && !deleted,
       can_set_temporary_password: hasPassword && !deleted,

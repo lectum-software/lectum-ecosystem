@@ -10,6 +10,7 @@ export async function cancelPendingReferralCheckout(
   userId: string,
   operationId: string,
   identity: StripeIdentity = getStripeGateway().identity,
+  audit?: { adminId: string; reason: string },
 ) {
   return prisma.$transaction(async (tx) => {
     const profiles = await tx.$queryRaw<Array<{ id: string }>>`
@@ -92,6 +93,23 @@ export async function cancelPendingReferralCheckout(
       where: { id: local.id },
       data: { status: "cancelada" },
     });
+    if (audit)
+      await tx.admin_activity_log.create({
+        data: {
+          admin_id: audit.adminId,
+          action: "psychologist_referral_checkout_cancelled",
+          area: "assinatura",
+          domain: "psychologist_account",
+          target_id: userId,
+          target_type: "psychologist",
+          source: "admin_panel",
+          reason: audit.reason,
+          changed_fields: ["Cadastro de assinatura", "Indicação"],
+          safe_before: { status: operation.state },
+          safe_after: { status: "cancelled" },
+          metadata: { operation_id: operation.id, subscription_id: local.id },
+        },
+      });
     // Preserve consent, identity history and the already-confirmed SetupIntent. No charge/refund.
     return { cancelled: true };
   });

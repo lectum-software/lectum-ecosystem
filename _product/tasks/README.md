@@ -2973,3 +2973,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 391 | [TASK-391 - Publicacao pela presenca na planilha e anonimato](TASK-391-editorial-sheet-eligibility.md) | Validada localmente; publicacao autorizada |
 
 | 392 | [TASK-392 - Publicacao com nome e foto opcional](TASK-392-editorial-optional-photo.md) | Validada localmente; publicacao pendente |
+| 393 | [TASK-393 - Exclusao administrativa e recuperacao de cadastro](TASK-393-admin-deletion-billing.md) | Validada localmente; publicacao pendente |

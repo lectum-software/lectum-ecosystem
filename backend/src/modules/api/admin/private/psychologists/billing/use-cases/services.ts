@@ -423,7 +423,7 @@ export const cancelSubscription = async (
   data: IAdminPsychologistBillingCancelDTO,
 ): Promise<Resolve> => {
   const repository = new AdminPsychologistBillingRepository();
-  const profile = await repository.findPsychologist(data.p.id);
+  const profile = await repository.findPsychologist(data.p.id, true);
 
   if (!profile) return notFound();
 
@@ -465,7 +465,9 @@ export const cancelSubscription = async (
     currentSubscription?.source === "admin_grant" && isActiveAt(currentSubscription, new Date())
       ? await repository.findScheduledGatewaySubscription(profile.id)
       : null;
-  const subscription = scheduledGatewaySubscription ?? currentSubscription;
+  const subscription = data.b.subscription_id
+    ? (profile.subscriptions.find((item) => item.id === data.b.subscription_id) ?? null)
+    : (scheduledGatewaySubscription ?? currentSubscription);
 
   if (
     !isAdminCancelableGatewaySubscription(subscription, immediate) ||

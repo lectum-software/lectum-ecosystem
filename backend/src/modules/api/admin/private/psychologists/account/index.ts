@@ -13,6 +13,7 @@ import {
 } from "./use-cases/controller";
 import {
   changeEmailValidator,
+  deleteAccountValidator,
   reasonOnlyValidator,
   revokeSessionsValidator,
   setTemporaryPasswordValidator,
@@ -33,7 +34,7 @@ routes.post(
 );
 routes.post("/:id/account/suspend", suspendAccountValidator, suspendAccount);
 routes.post("/:id/account/deactivate", revokeSessionsValidator, deactivateAccount);
-routes.post("/:id/account/delete", revokeSessionsValidator, deleteAccount);
+routes.post("/:id/account/delete", deleteAccountValidator, deleteAccount);
 routes.post("/:id/account/revoke-sessions", revokeSessionsValidator, revokeSessions);
 routes.post("/:id/account/view-as", reasonOnlyValidator, startViewAs);
 

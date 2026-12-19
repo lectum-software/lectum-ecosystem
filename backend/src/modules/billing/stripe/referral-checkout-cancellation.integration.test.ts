@@ -21,6 +21,9 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     "@/modules/api/admin/private/psychologists/account/use-cases/services/account-support"
   );
   const tag = randomUUID().replaceAll("-", "");
+  const actor = await prisma.admin.create({
+    data: { name: "Local admin fixture", email: `admin-${tag}@example.invalid` },
+  });
   const identity = { mode: "test" as const, accountId: `acct_cancel_${tag}` };
   const user = await prisma.user.create({
     data: {
@@ -134,11 +137,54 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
       where: { id: registration.id },
       data: { state: "pending_validation" },
     });
-    assert.deepEqual(await Promise.all([cancel(), cancel()]), [
+    await assert.rejects(
+      cancelPendingReferralCheckout(user.id, operation.id, identity, {
+        adminId: "missing-admin",
+        reason: "Teste de auditoria transacional",
+      }),
+    );
+    await unchanged();
+    await prisma.billing_operation.update({
+      where: { id: operation.id },
+      data: { state: "review_required", last_error_code: "checkout_resume_unresolved" },
+    });
+    await assert.rejects(
+      cancelPendingReferralCheckout(user.id, operation.id, identity, {
+        adminId: actor.id,
+        reason: "Não ignorar tentativa em revisão",
+      }),
+    );
+    await prisma.billing_operation.update({
+      where: { id: operation.id },
+      data: { state: "processing", last_error_code: "referral_pending_validation" },
+    });
+    const adminCancel = () =>
+      cancelPendingReferralCheckout(user.id, operation.id, identity, {
+        adminId: actor.id,
+        reason: "Remover indicação de cadastro de teste",
+      });
+    assert.deepEqual(await Promise.all([adminCancel(), adminCancel()]), [
       { cancelled: true },
       { cancelled: true },
     ]);
     assert.equal(await hasOpenBillingOperation(user.id), false);
+    assert.equal(
+      await prisma.admin_activity_log.count({
+        where: {
+          admin_id: actor.id,
+          action: "psychologist_referral_checkout_cancelled",
+          target_id: user.id,
+        },
+      }),
+      1,
+    );
+    const after = await new AdminPsychologistAccountRepository().findPsychologist(profile.id);
+    assert.ok(after);
+    assert.equal(
+      buildAccountDto(after, await hasOpenBillingOperation(user.id)).capabilities
+        .can_delete_account,
+      true,
+    );
     await prisma.$transaction((tx) => assertNoBlockingAccountBilling(tx, user.id));
     assert.equal(await repository.claimOperation(operation), null);
     assert.equal(
@@ -183,6 +229,7 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     await prisma.professional_subscription.delete({ where: { id: local.id } });
     await prisma.psychologist_profile.delete({ where: { id: profile.id } });
     await prisma.user.delete({ where: { id: user.id } });
+    await prisma.admin.delete({ where: { id: actor.id } });
     await prisma.$disconnect();
   }
 });

@@ -2,6 +2,46 @@ import "../../scripts/register-source-modules.mjs";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
+
+test("registration guard refetches a fresh cached billing response after mounting", async () => {
+  const source = readFileSync(new URL("../templates/private/index.tsx", import.meta.url), "utf8");
+  assert.match(source, /enabled: needsRegistrationCheck,\s*refetchOnMount: "always"/);
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: 60_000, retry: false } },
+  });
+  const key = ["registration-regression"];
+  client.setQueryData(key, { ready: false });
+  let calls = 0;
+  const observer = new QueryObserver(client, {
+    queryKey: key,
+    refetchOnMount: "always",
+    queryFn: async () => {
+      calls++;
+      return { ready: true };
+    },
+  });
+  let unsubscribe = () => {};
+  try {
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error("registration remained blocked by fresh cache")),
+        1000,
+      );
+      unsubscribe = observer.subscribe((result) => {
+        if (result.isSuccess && result.isFetchedAfterMount) {
+          clearTimeout(timer);
+          resolve();
+        }
+      });
+    });
+    assert.equal(calls, 1);
+    assert.equal(observer.getCurrentResult().data.ready, true);
+  } finally {
+    unsubscribe();
+    client.clear();
+  }
+});
 
 const {
   getPaidSubscriptionNextPath,

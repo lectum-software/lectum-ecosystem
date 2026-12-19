@@ -71,6 +71,16 @@ export const revokeSessionsSchema: IValidatorRequest = {
   body: [reasonField, confirmationField()],
 };
 
+export const deleteAccountSchema: IValidatorRequest = {
+  params: [psychologistParam],
+  body: [
+    reasonField,
+    confirmationField(),
+    { key: "close_billing", method: "boolean", optional: true },
+  ],
+};
+export const deleteAccountValidator = validator(deleteAccountSchema);
+
 export const suspendAccountSchema: IValidatorRequest = {
   params: [psychologistParam],
   body: [reasonField, confirmationField(), suspensionDurationField],

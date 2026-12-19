@@ -67,13 +67,16 @@ const mergeGatewaySummaryPaymentHistory = (
 };
 
 export class AdminPsychologistBillingRepository {
-  async findPsychologist(id: string): Promise<AdminPsychologistBillingRecord | null> {
+  async findPsychologist(
+    id: string,
+    includeInactive = false,
+  ): Promise<AdminPsychologistBillingRecord | null> {
     return prisma.psychologist_profile.findFirst({
       where: {
         deleted: false,
         OR: [{ id }, { user_id: id }],
         user: {
-          active: true,
+          ...(includeInactive ? {} : { active: true }),
           deleted: false,
           role: "psicologo",
         },

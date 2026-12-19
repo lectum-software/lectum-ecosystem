@@ -15,7 +15,6 @@ import type {
   IAdminPsychologistAccountStatusActionDTO,
 } from "../../DTOs/IAdminPsychologistAccountDTO";
 import type { AdminPsychologistAccountAudit } from "../../repositories/AdminPsychologistAccountRepository";
-
 import {
   ACCOUNT_STATUS_LABELS,
   accountAlreadyDeleted,
@@ -38,6 +37,7 @@ import {
   VIEW_AS_START_PATH,
   viewAsUnavailable,
 } from "./account-support";
+import { closeBillingForAdminDeletion } from "./deletion-billing";
 
 export const changeAccountStatus = async ({
   action,
@@ -147,10 +147,13 @@ export const deleteAdminPsychologistAccount = async (
     blockingSubscription ||
     (await new AccountRepository().hasOpenBillingOperation(profile.user.id))
   ) {
-    return {
-      status: 409,
-      ...error("account_delete_active_subscription", {}),
-    };
+    if (data.b.close_billing !== true)
+      return {
+        status: 409,
+        ...error("account_delete_active_subscription", {}),
+      };
+    const cleanupFailure = await closeBillingForAdminDeletion(data, profile);
+    if (cleanupFailure) return cleanupFailure;
   }
 
   const accountRepository = new AccountRepository();

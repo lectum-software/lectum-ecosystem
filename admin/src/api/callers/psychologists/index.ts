@@ -303,7 +303,7 @@ export const useAdminPsychologistDeleteAccount = (id: string) => {
   return useMutation({
     mutationFn: (input: AdminPsychologistAccountStatusActionInput) =>
       deleteAdminPsychologistAccount(id, input),
-    onSuccess: async () => {
+    onSettled: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: adminPsychologistsKeys.all }),
         queryClient.invalidateQueries({ queryKey: adminDashboardKeys.all }),

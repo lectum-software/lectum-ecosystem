@@ -53,7 +53,7 @@ test("BA07: duração opcional numérica pertence ao comando de mudança de stat
       .getPropertiesOfType(body)
       .map((symbol) => symbol.name)
       .sort(),
-    ["confirmation", "reason", "suspension_duration_days"],
+    ["close_billing", "confirmation", "reason", "suspension_duration_days"],
   );
   const duration = checker.getPropertyOfType(body, "suspension_duration_days");
   assert.ok(duration);
