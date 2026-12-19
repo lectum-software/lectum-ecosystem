@@ -29,8 +29,10 @@ test("pre-identity onboarding requires an owned confirmed card and no prior regi
         assert.equal(where.gateway, "stripe");
         assert.equal(where.mode, "test");
         assert.equal(where.account_id, "acct_pending");
-        assert.equal(where.state, "processing");
-        assert.equal(where.last_error_code, "referral_pending_validation");
+        assert.deepEqual(where.OR, [
+          { state: "processing", last_error_code: "referral_pending_validation" },
+          { state: "review_required", last_error_code: "checkout_resume_unresolved" },
+        ]);
         assert.deepEqual(where.provider_setup_intent_id, { not: null });
         assert.deepEqual(where.provider_payment_method_id, { not: null });
         assert.equal(where.provider_subscription_id, null);

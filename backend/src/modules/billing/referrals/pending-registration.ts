@@ -31,8 +31,11 @@ export async function pendingReferralRegistration(
         account_id: accountId,
         kind: "checkout",
         intent: "subscription",
-        state: "processing",
-        last_error_code: "referral_pending_validation",
+        // Resume failures do not erase the confirmed card or the unfinished registration.
+        OR: [
+          { state: "processing", last_error_code: "referral_pending_validation" },
+          { state: "review_required", last_error_code: "checkout_resume_unresolved" },
+        ],
         provider_setup_intent_id: { not: null },
         provider_payment_method_id: { not: null },
         provider_subscription_id: null,
