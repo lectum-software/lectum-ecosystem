@@ -13,7 +13,7 @@ test("pending enrollment recovery precedes SDK availability and requires explici
   const action = read("../app/app/professional/billing/components/pending-referral-action.tsx");
   assert.match(action, /useState\(false\)/);
   assert.match(action, /onClick=\{\(\) => cancel.mutate\(\)\}/);
-  assert.match(action, /Confirmar encerramento/);
+  assert.match(action, /Confirmar cancelamento/);
   assert.match(action, /invalidateQueries/);
   const resume = read("../app/app/professional/billing/components/resume-referral.tsx");
   assert.match(resume, /current.isFetchedAfterMount/);

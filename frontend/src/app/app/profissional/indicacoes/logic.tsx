@@ -69,6 +69,7 @@ export function ReferralDashboardLogic() {
   });
   const ineligibilityCopy = referralIneligibilityCopy(
     current.isSuccess ? (current.data.current ? [current.data.current] : []) : undefined,
+    current.data?.referral,
   );
   const historyQuery = useQuery({
     queryKey: ["professional-referrals", user?.id, "history", page, filter],
@@ -160,9 +161,7 @@ export function ReferralDashboardLogic() {
                     registrados permanecem no histórico.
                   </p>
                 ) : !data.eligible ? (
-                  <p
-                    className={`text-sm leading-6 ${ineligibilityCopy ? "text-danger" : "text-muted"}`}
-                  >
+                  <p className="text-sm leading-6 text-muted">
                     {ineligibilityCopy ??
                       "Para enviar novos convites, é necessário ter uma assinatura mensal paga, em dia e com renovação ativa."}
                   </p>

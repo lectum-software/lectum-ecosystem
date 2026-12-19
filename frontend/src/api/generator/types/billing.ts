@@ -73,6 +73,7 @@ export type BillingPlansResponse = {
 };
 
 export type BillingCurrentResponse = {
+  referral?: BillingReferralState | null;
   courtesy_notice?: CourtesyExpiryNotice | null;
   current: ProfessionalSubscription | null;
   billing_address_complete?: boolean;
@@ -84,6 +85,33 @@ export type BillingCurrentResponse = {
     device_session_id?: boolean;
     device_session_id_dotted?: boolean;
   };
+};
+
+export type BillingReferralState = {
+  state:
+    | "card"
+    | "address"
+    | "whatsapp"
+    | "registry"
+    | "processing"
+    | "review"
+    | "active"
+    | "active_no_renewal"
+    | "ended_by_admin"
+    | "ended"
+    | "cancelled"
+    | "converted"
+    | "payment_review";
+  subscription_id: string | null;
+  indicator_name: string | null;
+  code: string | null;
+  trial_started_at: string | null;
+  trial_ends_at: string | null;
+  amount_cents: number | null;
+  renewal_cancelled_by_user: boolean;
+  blocks_upgrade: boolean;
+  cancel_operation_id: string | null;
+  can_cancel_renewal: boolean;
 };
 
 export type CourtesyExpiryNotice = {

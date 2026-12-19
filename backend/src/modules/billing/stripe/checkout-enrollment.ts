@@ -29,9 +29,14 @@ export const recoverCreditEnrollment = async (
       })
     : null;
   if (!local || !operation.price_version_id || !operation.customer_id)
-    throw new StripeBillingError("billing_operation_review_required");
+    throw new StripeBillingError(
+      "billing_operation_review_required",
+      409,
+      "enrollment_contract_missing",
+    );
   const price = await repository.price(operation.price_version_id, gateway.identity);
-  if (!price) throw new StripeBillingError("billing_operation_conflict");
+  if (!price)
+    throw new StripeBillingError("billing_operation_conflict", 409, "enrollment_price_missing");
   const email = await repository.userEmail(operation.user_id);
   const fingerprint = requestFingerprint("credit-enrollment-v1", [
     operation.id,
@@ -64,7 +69,12 @@ export const recoverCreditEnrollment = async (
     ? await gateway.retrieveSetup(operation.provider_setup_intent_id)
     : await gateway.findCheckoutSetup(input);
   if (!setup) {
-    if (!canReplay) throw new StripeBillingError("billing_operation_review_required");
+    if (!canReplay)
+      throw new StripeBillingError(
+        "billing_operation_review_required",
+        409,
+        "setup_replay_unavailable",
+      );
     const created = await gateway.createCheckoutSetup(input);
     setup = await gateway.retrieveSetup(created.setupIntentId);
   }
@@ -76,12 +86,12 @@ export const recoverCreditEnrollment = async (
     setup.accountId !== operation.account_id ||
     setup.mode !== operation.mode
   )
-    throw new StripeBillingError("billing_operation_conflict");
+    throw new StripeBillingError("billing_operation_conflict", 409, "setup_scope_mismatch");
   if (
     !(await repository.pinCheckoutSetup(operation, operation.lease_token, setup.setupIntentId))
       .count
   )
-    throw new StripeBillingError("billing_operation_pending");
+    throw new StripeBillingError("billing_operation_pending", 409, "setup_reference_conflict");
   return {
     setup,
     local,

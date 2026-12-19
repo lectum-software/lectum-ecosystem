@@ -1,12 +1,12 @@
 import prisma from "@/infra/database/prisma";
 import { getNewSubscriptionGatewayName, getStripeGateway } from "../payment-gateway";
-import { stripeFailureObservation } from "../payment-gateway/stripe-error";
 import type { ReferralCheckoutSelection } from "../referrals/checkout-selection";
 import { registerStripeReferralCheckout } from "../referrals/registration-service";
 import { activateReferralTrial } from "../referrals/trial-activation";
 import { unresolvedTerminalCheckoutUpdate } from "./checkout-completion";
 import { recoverCreditEnrollment, recoverCreditSubscription } from "./checkout-enrollment";
 import { collectStripeInvoice } from "./collection-service";
+import { billingFailureObservation } from "./failure-observation";
 import { currentOperationResponse } from "./operation-response";
 import {
   type CheckoutIntent,
@@ -74,6 +74,7 @@ export const confirmStripeCheckout = async (
     return currentOperationResponse(operation, repository);
   const claim = await repository.claimOperation(operation);
   if (!claim) return currentOperationResponse(operation, repository);
+  let stage = "checkout_enrollment";
   try {
     // Read-only periodic reconciliation must never create or reconfirm a financial attempt.
     if (
@@ -119,11 +120,13 @@ export const confirmStripeCheckout = async (
     // A selected referral never falls through to ordinary enrollment/collection,
     // including when admission is disabled or validation cannot be completed.
     if (referral) {
+      stage = "referral_registration";
       const registration = await registerStripeReferralCheckout({
         userId,
         operationId: claim.id,
         leaseToken: claim.lease_token,
       });
+      stage = "referral_trial_activation";
       const trial = registration ? await activateReferralTrial(claim, enrollment) : null;
       if (trial?.state === "trial") return currentOperationResponse(operation, repository);
       await repository.finishOperation(claim.id, claim.lease_token, {
@@ -213,8 +216,8 @@ export const confirmStripeCheckout = async (
       console.warn("[BILLING_STRIPE] Operação aguardando conciliação.", {
         operation_ref: stripeOperationReference(claim.id),
         kind: "checkout",
-        stage: "checkout_enrollment",
-        ...stripeFailureObservation(failure),
+        stage,
+        ...billingFailureObservation(failure),
       });
     return currentOperationResponse(operation, repository);
   }

@@ -21,6 +21,8 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     "@/modules/billing/referrals/pending-registration"
   );
   const { billingAddressAccess } = await import("@/modules/billing/invoices/address-access");
+  const { currentReferralState } = await import("@/modules/billing/referrals/current-state");
+  const { StripeCollectionRepository } = await import("./collection-repository");
   const { AdminPsychologistAccountRepository } = await import(
     "@/modules/api/admin/private/psychologists/account/repositories/AdminPsychologistAccountRepository"
   );
@@ -91,6 +93,18 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
     });
     assert.equal(await pendingReferralRegistration(user.id, profile.id), true);
     assert.equal((await billingAddressAccess(user.id)).referralPending, true);
+    const review = await currentReferralState(user.id);
+    assert.equal(review?.state, "review");
+    assert.equal(review?.blocks_upgrade, true);
+    assert.equal(review?.cancel_operation_id, operation.id);
+    assert.equal(review?.trial_started_at, null);
+    assert.equal(await currentReferralState("another-user"), null);
+    assert.equal((await readReferral(profile.id))?.status, "Situação da indicação em verificação");
+    assert.ok(
+      !(await new StripeCollectionRepository().contracts(identity, undefined, [local.id])).some(
+        (item) => item.id === local.id,
+      ),
+    );
     assert.equal(await pendingReferralRegistration("another-user", profile.id), false);
     for (const state of ["complete", "failed", "expired"] as const) {
       await prisma.billing_operation.update({ where: { id: operation.id }, data: { state } });
@@ -112,6 +126,7 @@ test("isolated PostgreSQL fences pre-activation cancellation, preserves history 
       });
     }
     process.env.STRIPE_ACCOUNT_ID = "another-account";
+    assert.equal(await currentReferralState(user.id), null);
     assert.equal(await pendingReferralRegistration(user.id, profile.id), false);
     process.env.STRIPE_ACCOUNT_ID = identity.accountId;
     assert.equal(await pendingReferralRegistration(user.id, profile.id), true);
