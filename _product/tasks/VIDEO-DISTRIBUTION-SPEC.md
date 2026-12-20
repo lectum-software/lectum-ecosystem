@@ -194,7 +194,19 @@ retencao, compartilhamento, salvamento e voto util.
 - Registrar acao de compartilhar sem afirmar que a mensagem foi entregue.
 - Medir o caminho video -> perfil -> WhatsApp, atribuindo credito ao video de
   origem quando a ligacao for verificavel, sem criar dois resultados globais.
-- Janela/modelo de atribuicao e pesos auxiliares ainda precisam ser fechados.
+- Visitar o perfil pelo video tem peso menor que favoritar o profissional e
+  nao movimenta a fila. Os pesos numericos ainda precisam ser fechados.
+- A visita ao perfil por aquele video basta para manter o profissional na
+  proxima dobra, mesmo sem retencao minima. Nao reutilizar a mesma visita
+  para renovar interesse em todas as dobras seguintes; vale a segunda chance
+  aprovada quando o video seguinte tiver sinal fraco.
+- WhatsApp confirmado pelo perfil recebe atribuicao do ultimo video daquele
+  profissional que efetivamente levou ao perfil, por ate 24 horas dessa entrada.
+  Retorno direto ao perfil preserva a atribuicao sem renovar o prazo; nova
+  entrada por outro video do mesmo profissional substitui a origem.
+- Fora da janela, o resultado continua valido para o profissional, sujeito a
+  deduplicacao global, mas nenhum video recebe credito. Abertura da modal nao
+  conta como confirmacao. Visita ao perfil nao vira um segundo resultado.
 - Segmentar baixa conversao somente com oportunidades comparaveis e amostra
   suficiente. Nao classificar como fraco um profissional com duas exposicoes.
 - Identificar frequencia elevada de rejeicao local; fluxo de emails e orientacoes
@@ -220,6 +232,10 @@ Reutilizar a modal existente de aviso de atendimento pago em todas as origens.
 ## 11. Temas e preferencias
 
 ### Selecao inicial
+
+Layout PENDENTE de aprovacao especifica, conforme esclarecimento do usuario.
+As previas de preferencias e pergunta contextual nao aprovam esta modal.
+Nao ativar nem considerar aprovada antes de apresentar sua propria previa.
 
 - Modal somente na home, com selecao multipla e sem icones nos temas.
 - "Pular" no canto superior direito.
@@ -283,6 +299,8 @@ Previas locais em out/content-preferences-preview:
 - Fontes Manrope do app, tokens reais e componentes existentes sao referencia.
 - As previas anteriores foram aprovadas; o ultimo ajuste do cabecalho foi pedido
   pelo usuario e esta na referencia. Nao converter HTML de mockup em fonte de dados.
+- A modal inicial de temas NAO esta nessas previas e continua pendente de
+  aprovacao visual. Manter esse gate separado das telas ja aprovadas.
 - Implementacao responsiva mobile-first, acessibilidade, tema escuro e navegacao
   devem ser validados no produto real, nao apenas no HTML local.
 
@@ -366,11 +384,27 @@ implementacao com numeros inventados:
   para todos os profissionais; historico anterior permanece nos relatorios.
   O marco deve ser persistido uma unica vez, sem reinicio por deploy ou processo.
   Sem marco configurado, a nova contagem permanece desativada.
-- Limiares de interesse e margem de amostra (exposicao aprovada: 5s e 80%).
-- Pesos auxiliares, suavizacao, exploracao e atribuicao video -> perfil -> contato.
-- Limites de sessao, retencao de historico e comportamento entre dispositivos.
+- Interesse por retencao aprovado como regra inicial: 50% do conteudo com pelo
+  menos 15 segundos efetivos OU 60 segundos efetivos independentemente do
+  percentual, sempre com 80% visivel. Comparacao na dobra ajuda a ordenar,
+  sem invalidar interesse apenas porque outro video reteve mais. Saltos nao
+  contam como conteudo assistido; retransmissoes nao duplicam tempo. A margem
+  de amostra para ranking ainda precisa ser definida.
+- Pesos auxiliares, suavizacao e exploracao; atribuicao pelo perfil aprovada
+  com janela de 24h e visita isolada aprovada para manter a proxima dobra.
+- Descarte de eventos individuais apos 90 dias aprovado SOMENTE depois de
+  confirmar a consolidacao das estatisticas por video/profissional/periodo.
+  Falha de consolidacao impede exclusao. Preservar analise historica consolidada,
+  preferencias explicitas e deduplicacao de contatos em estruturas separadas.
+  Esta rotina ainda nao foi implementada. Expiracao de marcadores visto/pulado
+  NAO foi aprovada; nao inferir reset desses marcadores pelo prazo dos eventos.
+- Limites de sessao e comportamento entre dispositivos.
 - Intervalo da pergunta, distancia do carrossel e agendamento das dicas.
-- Contrato de privacidade para aprendizado automatico frente aos gates existentes.
+- Privacidade da primeira versao aprovada: preservar o fluxo e os gates atuais
+  para visitantes novos e antigos. Com permissao valida, aprendizado automatico
+  sem novo botao; sem permissao, feed contextual e fila sem gravar historico
+  comportamental. Cadastro ou escolha de temas nao substituem permissao.
+  Nao separar a permissao de campanhas nem criar nova modal nesta versao.
 
 Pendencias devem ser fechadas uma por vez com o usuario quando forem decisao
 de produto; detalhes estritamente tecnicos podem ser propostos com testes e ADR.

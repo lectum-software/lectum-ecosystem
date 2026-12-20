@@ -51,6 +51,19 @@ Nao existe rota publica ou chamada no startup para ativar o algoritmo.
 
 ## Implantacao e rollback
 
+As politicas de retencao e atribuicao permanecem puras e separadas do saldo:
+15s efetivos com metade do conteudo ou 60s efetivos qualificam interesse,
+com 80% visivel. Tempo de sessao e trechos unicos de midia sao medidas distintas.
+Intervalos precisam ser admitidos pelo servidor e separados em seeks/pausas;
+a politica nao torna confiavel um payload arbitrario do navegador.
+Contato pelo perfil usa a ultima entrada verificavel por video em ate 24h.
+Visita ao perfil pelo video tambem qualifica interesse na observacao atual,
+independentemente de retencao. Nao reutilizar essa visita nas dobras seguintes:
+a janela de atribuicao de conversao e diferente da observacao de interesse.
+Expirar atribuicao nao descarta o resultado comercial. Identidades e propriedade
+do video devem ser validadas na integracao; ainda nao ha consumidor HTTP dessas
+politicas. Mesmo timestamp usa ID de evento como desempate deterministico.
+
 Backend aditivo precede consumidores novos. Validar localmente, sem dados
 produtivos. Manter desativacao operacional do ranking novo sem apagar preferencias
 nem saldos. Configuracao e migracoes concretas serao documentadas nas etapas

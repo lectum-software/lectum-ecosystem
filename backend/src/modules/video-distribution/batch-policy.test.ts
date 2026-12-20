@@ -71,6 +71,49 @@ const members = (data: BatchInput): BatchMember[] => {
 };
 const ids = (data: BatchInput) => members(data).map((item) => item.professionalId);
 
+test("pending members without usable content cannot stall new candidates", () => {
+  for (const videos of [
+    [],
+    [video("A", { available: false })],
+    [video("A", { relevant: false })],
+  ]) {
+    assert.deepEqual(
+      ids(
+        input({
+          professionals: [professional("A", { videos }), professional("B")],
+          previous: [previous("A", { signal: "pending" })],
+        }),
+      ),
+      ["B"],
+    );
+  }
+  for (const consumed of [{ seenVideoIds: new Set(["A"]) }, { skippedVideoIds: new Set(["A"]) }]) {
+    assert.equal(
+      selectNextBatch(
+        input({
+          ...consumed,
+          previous: [previous("A", { signal: "pending" })],
+        }),
+      ).status,
+      "ready",
+    );
+  }
+});
+
+test("pending interest still waits when it could unlock a presentation", () => {
+  assert.equal(
+    selectNextBatch(
+      input({
+        professionals: [
+          professional("A", { videos: [video("intro", { kind: "presentation", postId: null })] }),
+        ],
+        previous: [previous("A", { signal: "pending", interestedBatches: 1 })],
+      }),
+    ).status,
+    "pending",
+  );
+});
+
 test("first batch follows queue; no interest replaces all five", () => {
   assert.deepEqual(ids(input()), ["A", "B", "C", "D", "E"]);
   assert.deepEqual(ids(input({ previous: ["A", "B", "C", "D", "E"].map((id) => previous(id)) })), [

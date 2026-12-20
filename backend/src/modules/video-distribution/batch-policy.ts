@@ -64,6 +64,21 @@ function progress(member: PreviousMember) {
   return null;
 }
 
+function availableVideos(
+  professional: DistributionProfessional,
+  interestedBatches: number,
+  excludedVideos: ReadonlySet<string>,
+  posts: readonly string[],
+) {
+  return professional.videos.filter((video) => {
+    if (!video.available || !video.relevant || excludedVideos.has(video.id)) return false;
+    if (video.kind === "presentation") return video.postId === null && interestedBatches >= 2;
+    if (!video.postId) return false;
+    const lastIndex = posts.lastIndexOf(video.postId);
+    return lastIndex < 0 || posts.length - lastIndex - 1 >= OTHER_POSTS_BEFORE_REPEAT;
+  });
+}
+
 export function selectNextBatch(input: BatchInput): BatchResult {
   const launchSlots = input.launchSlots ?? MAX_LAUNCH_SLOTS;
   if (!Number.isInteger(launchSlots) || launchSlots < 0 || launchSlots > MAX_LAUNCH_SLOTS) {
@@ -91,10 +106,22 @@ export function selectNextBatch(input: BatchInput): BatchResult {
       professionals.set(professional.id, professional);
     }
   }
+  const consumedVideos = new Set([...input.seenVideoIds, ...input.skippedVideoIds]);
   if (
-    input.previous.some(
-      (member) => member.signal === "pending" && professionals.has(member.professionalId),
-    )
+    input.previous.some((member) => {
+      const professional = professionals.get(member.professionalId);
+      // Only wait if a positive observation could actually retain this member.
+      return (
+        member.signal === "pending" &&
+        professional &&
+        availableVideos(
+          professional,
+          member.interestedBatches + 1,
+          consumedVideos,
+          input.recentPostIds,
+        ).length > 0
+      );
+    })
   ) {
     return { status: "pending", members: [] };
   }
@@ -112,14 +139,7 @@ export function selectNextBatch(input: BatchInput): BatchResult {
     if (selected.length >= PROFESSIONALS_PER_BATCH || selectedProfessionals.has(professional.id)) {
       return false;
     }
-    const ready = professional.videos.filter((video) => {
-      if (!video.available || !video.relevant || selectedVideos.has(video.id)) return false;
-      if (video.kind === "presentation")
-        return video.postId === null && state.interestedBatches >= 2;
-      if (!video.postId) return false;
-      const lastIndex = posts.lastIndexOf(video.postId);
-      return lastIndex < 0 || posts.length - lastIndex - 1 >= OTHER_POSTS_BEFORE_REPEAT;
-    });
+    const ready = availableVideos(professional, state.interestedBatches, selectedVideos, posts);
     const presentation =
       state.interestedBatches >= 2
         ? ready.find((video) => video.kind === "presentation")
@@ -142,6 +162,7 @@ export function selectNextBatch(input: BatchInput): BatchResult {
 
   // Retain local interest before assigning any launch or ordinary queue slots.
   for (const member of input.previous) {
+    if (member.signal === "pending") continue;
     const professional = professionals.get(member.professionalId);
     const state = progress(member);
     if (professional && state) append(professional, state, "continuation");
