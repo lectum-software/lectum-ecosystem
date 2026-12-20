@@ -19,7 +19,7 @@ type FeedBatchInput = Omit<BatchInput, "professionals" | "contactedProfessionalI
   communitySlug?: string;
 };
 
-type RankedCandidate = Readonly<FeedVideoCandidate> & { readonly key: string };
+export type RankedCandidate = Readonly<FeedVideoCandidate> & { readonly key: string };
 type RankVideos = (candidates: readonly RankedCandidate[]) => Promise<readonly string[]>;
 
 export type FeedBatchSelection =

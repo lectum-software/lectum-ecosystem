@@ -596,6 +596,10 @@ test("feed catalog validates original and reply candidates before ranking", {
       for (const limit of [0, -1, 101, 1.5, Number.NaN])
         await assert.rejects(() => originals(undefined, limit));
     });
+    await t.test("conversion evidence drives the real internal batch", async (nested) => {
+      const { verifyFeedConversion } = await import("./feed-conversion.integration-support");
+      await verifyFeedConversion(nested, db, activationId, professionalId, slug);
+    });
   } finally {
     await db.distribution_video_exposure.deleteMany({ where: { activation_id: activationId } });
     await db.distribution_initial_position.deleteMany({ where: { activation_id: activationId } });

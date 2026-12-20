@@ -1,9 +1,9 @@
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { videoAssetIdFromReference } from "@/infra/video-stream/reference";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
 import type { DistributionViewer } from "./contacted-professionals-repository";
+import { type ExposureSurface, exposureContextKey } from "./exposure-context";
 import { DistributionExposureRepository } from "./exposure-repository";
 import { exposureVideoKey, exposureVideoLocator } from "./exposure-video-identity";
 import {
@@ -47,7 +47,7 @@ type Delivery = Pick<
   id: string;
   issuedAt: Date;
   expectedMediaUrl?: string;
-  surface: "home" | "community" | "reels-home" | "reels-community" | "post";
+  surface: ExposureSurface;
 };
 
 export class DistributionExposureTracking {
@@ -84,7 +84,7 @@ export class DistributionExposureTracking {
         exposureVideoKey(candidate)
     )
       return null;
-    const contextKey = `${delivery.surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
+    const contextKey = exposureContextKey(delivery.surface, candidate.communitySlug);
     const assetId = videoAssetIdFromReference(candidate.mediaUrl);
     const asset = assetId
       ? await this.db.video_asset.findUnique({
@@ -145,7 +145,7 @@ export class DistributionExposureTracking {
     const candidate = await this.catalog.lookup(locator);
     if (!candidate || exposureVideoKey(candidate) !== row.video_key) return null;
     const surface = row.context_key.split(":", 1)[0];
-    const currentContext = `${surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
+    const currentContext = exposureContextKey(surface, candidate.communitySlug);
     if (row.context_key !== currentContext) return null;
     return row;
   }

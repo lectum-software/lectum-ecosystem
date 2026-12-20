@@ -2,6 +2,8 @@ import { Prisma, type PrismaClient } from "@/external/generated/prisma/client";
 import type { ConversionEvidence } from "./video-evidence-policy";
 
 export type ConversionCohort = ConversionEvidence & { qualifiedOpportunities: number };
+// Technical query bound, not a portfolio or exploration allowance.
+export const MAX_CONVERSION_CANDIDATES = 10_000;
 type Aggregate = {
   video_key: string | null;
   qualified: bigint;
@@ -50,7 +52,7 @@ export class DistributionConversionEvidence {
       !input.contextKey.trim() ||
       input.contextKey.length > 128 ||
       input.videoKeys.length === 0 ||
-      input.videoKeys.length > 100 ||
+      input.videoKeys.length > MAX_CONVERSION_CANDIDATES ||
       input.videoKeys.some((key) => !key.trim() || key.length > 1024) ||
       !Number.isFinite(input.from.getTime()) ||
       !Number.isFinite(input.until.getTime()) ||

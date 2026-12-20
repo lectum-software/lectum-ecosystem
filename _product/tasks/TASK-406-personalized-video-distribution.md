@@ -121,6 +121,8 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   superficies sem entrega emitida permanecem sem nova atribuicao.
 - TASK-435 adiciona consulta interna de conversao por video/contexto sobre
   exposicoes e origens canonicas do ledger; nao substitui consolidacao duravel.
+- TASK-436 conecta conversao real ao compositor interno de catalogo/fila/dobra,
+  preservando contexto e identidade da midia. Ainda sem ligacao ao feed publico.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

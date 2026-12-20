@@ -694,3 +694,37 @@ smoke local do app compilado sem schedulers confirmou /health, /ready e /ping
 200, versao 0.1.976. Integracao, typecheck e suite integral (1774 passaram,
 83 skips) repetidos diretamente em Node
 24.24.0, sem alterar toolchain (scripts pnpm ainda reportam 24.16.0).
+
+## TASK-436 - Conversao real no compositor interno
+
+DistributionFeedConversionRanking liga o read model da TASK-435 a politica
+existente de conversao suavizada, mantendo peso inicial de 30 oportunidades.
+A factory interna compoe catalogo real, fila global, contatos e ranking;
+nao ha conexao nova com endpoint publico ou ativacao de flags.
+
+Agrupar por profissional e contexto de superficie/comunidade preserva os slots
+dos temas recebidos. Taxas de contextos distintos nao competem diretamente.
+Identidade de video e a mesma usada na emissao (inclui identidade da midia),
+evitando atribuir conversoes antigas a uma midia substituida. O calculo da chave
+de contexto e compartilhado com a emissao sem alterar o formato persistido.
+Referencia ausente, ativacao ausente ou empate preservam a ordem de entrada.
+Nenhuma acao auxiliar e inventada como zero para completar a hierarquia.
+
+Consulta passa de 100 a 10000 candidatos como limite tecnico, permitindo
+portfolios maiores sem dividir candidatos em referencias diferentes. O limite
+nao altera o direito de publicacao, a fila nem o orcamento de exploracao.
+Excesso e erro explicito, nunca truncamento silencioso; a integracao publica
+devera manter fallback seguro. Desempenho em volume produtivo ainda requer carga.
+
+Integracao real testa catalogo, fila, exclusoes, referencia, superficie,
+substituicao de midia e portfolio maior que 100. Ainda pendem sinais auxiliares
+completos, reserva atomica de exploracao, persistencia das dobras, consolidacao
+duravel e ligacao publica. Nenhuma mudanca de layout, schema, dependencia ou
+permissao. Rollback de codigo; sem push/deploy/ativacao.
+
+Validacao TASK-436 (0.1.977): 27 integracoes PostgreSQL/HTTP sem skips,
+incluindo catalogo real de 101 videos; 23 testes de politicas sem skips.
+Integracoes, politicas e typecheck em Node 24.24.0. Check padrao: 1774
+passaram e 83 skips; scripts pnpm ainda usam 24.16.0. Build e guards
+passaram. App compilado local: /health, /ready e /ping 200, versao conferida.
+Sem bootstrap de schedulers, publicacao ou ativacao.

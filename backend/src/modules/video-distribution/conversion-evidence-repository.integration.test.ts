@@ -2,7 +2,10 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { DistributionContactResults } from "./contact-results-repository";
-import { DistributionConversionEvidence } from "./conversion-evidence-repository";
+import {
+  DistributionConversionEvidence,
+  MAX_CONVERSION_CANDIDATES,
+} from "./conversion-evidence-repository";
 import { smoothContextualConversion } from "./video-evidence-policy";
 
 test("conversion cohorts credit canonical results using real PostgreSQL", {
@@ -245,7 +248,7 @@ test("conversion cohorts credit canonical results using real PostgreSQL", {
         assert.equal(smoothContextualConversion(result.videos.get("a")!, result.reference), null);
         for (const change of [
           { videoKeys: [] },
-          { videoKeys: Array(101).fill("a") },
+          { videoKeys: Array(MAX_CONVERSION_CANDIDATES + 1).fill("a") },
           { videoKeys: [""] },
           { videoKeys: ["a".repeat(1025)] },
           { contextKey: "" },

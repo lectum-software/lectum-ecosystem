@@ -1,0 +1,208 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import type { TestContext } from "node:test";
+import type { PrismaClient } from "@/external/generated/prisma/client";
+import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
+import { DistributionContactResults } from "./contact-results-repository";
+import { DistributionConversionEvidence } from "./conversion-evidence-repository";
+import { exposureContextKey } from "./exposure-context";
+import { exposureVideoKey } from "./exposure-video-identity";
+import { feedCandidateKey } from "./feed-batch-service";
+import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
+import {
+  createConversionRankedFeedBatch,
+  DistributionFeedConversionRanking,
+} from "./feed-conversion-ranking";
+
+export async function verifyFeedConversion(
+  t: TestContext,
+  db: PrismaClient,
+  activationId: string,
+  professionalId: string,
+  slug: string,
+) {
+  const catalog = new DistributionFeedCandidatesRepository(db);
+  const originals = await catalog.page({ professionalId, kind: "original", communitySlug: slug });
+  const replies = await catalog.page({ professionalId, kind: "response", communitySlug: slug });
+  const original = originals.candidates[0];
+  const reply = replies.candidates[0];
+  assert.ok(original && reply);
+  const rows = [original, reply].map((row) => ({ ...row, key: feedCandidateKey(row) }));
+  const issuedAt = new Date();
+  const from = new Date(issuedAt.getTime() - 1000);
+  const until = new Date(issuedAt.getTime() + 10_000);
+  const context = { surface: "home" as const, from, until };
+  const contextKey = exposureContextKey("home", slug);
+  const exposures: string[] = [];
+  const contacts: string[] = [];
+  const extraPosts: string[] = [];
+  const store = new DistributionConversionEvidence(db, activationId);
+  const ranking = new DistributionFeedConversionRanking(store);
+  const add = async (videoKey: string, converted: boolean, key = contextKey) => {
+    const id = randomUUID();
+    const visitor = randomUUID();
+    exposures.push(id);
+    await db.distribution_video_exposure.create({
+      data: {
+        id,
+        activation_id: activationId,
+        professional_id: professionalId,
+        visitor_key: `v:${visitor}`,
+        video_key: videoKey,
+        context_key: key,
+        issued_at: issuedAt,
+        qualified: true,
+        effective_ms: 5000,
+      },
+    });
+    if (converted) {
+      const contact = await db.contact_request.create({
+        data: {
+          psychologist_id: professionalId,
+          visitor_key: visitor,
+          distribution_confirmed: true,
+          distribution_exposure_id: id,
+          createdAt: new Date(issuedAt.getTime() + 1),
+        },
+      });
+      contacts.push(contact.id);
+      await new DistributionContactResults(db, activationId).record(contact.id);
+    }
+  };
+  try {
+    await t.test("absent baseline preserves order without invented scores", async () => {
+      await add(exposureVideoKey(reply), true);
+      assert.deepEqual(
+        await ranking.rank(rows, context),
+        rows.map((row) => row.key),
+      );
+      const disabled = new DistributionFeedConversionRanking(
+        new DistributionConversionEvidence(db, randomUUID()),
+      );
+      assert.deepEqual(
+        await disabled.rank(rows, context),
+        rows.map((row) => row.key),
+      );
+    });
+    await t.test(
+      "real conversion outranks original post order with the approved prior",
+      async () => {
+        await add(exposureVideoKey(original), false);
+        await add(`reference-${randomUUID()}`, false);
+        assert.deepEqual(await ranking.rank(rows, context), [rows[1].key, rows[0].key]);
+      },
+    );
+    await t.test("surface is isolated and replaced media never inherits old clicks", async () => {
+      assert.deepEqual(
+        await ranking.rank(rows, { ...context, surface: "community" }),
+        rows.map((row) => row.key),
+      );
+      const changed = [
+        rows[0],
+        { ...rows[1], mediaUrl: videoAssetPlaybackReference(randomUUID()) },
+      ];
+      const replacedKey = exposureVideoKey(changed[1]);
+      const replaced = await store.read({
+        professionalId,
+        contextKey,
+        videoKeys: changed.map(exposureVideoKey),
+        from,
+        until,
+      });
+      assert.equal(replaced!.videos.get(replacedKey)!.conversions, 0);
+      assert.equal(replaced!.videos.get(replacedKey)!.opportunities, 0);
+    });
+    await t.test(
+      "contexts retain their slots instead of competing by incomparable rates",
+      async () => {
+        const other = {
+          ...rows[0],
+          key: randomUUID(),
+          communitySlug: `other-${slug}`,
+          postId: randomUUID(),
+        };
+        const mixed = [rows[0], other, rows[1]];
+        assert.deepEqual(await ranking.rank(mixed, context), [rows[1].key, other.key, rows[0].key]);
+      },
+    );
+    await t.test(
+      "real composer selects the converting reply then respects consumed videos",
+      async () => {
+        const service = createConversionRankedFeedBatch(db, context, activationId);
+        const viewer = { userId: null, visitorKey: randomUUID(), measurementAllowed: true };
+        const request = {
+          professionalIds: [professionalId],
+          communitySlug: slug,
+          previous: [],
+          seenVideoIds: new Set<string>(),
+          skippedVideoIds: new Set<string>(),
+          hiddenProfessionalIds: new Set<string>(),
+          recentPostIds: [],
+        };
+        const first = await service.next(viewer, request);
+        assert.equal(first.status, "ready");
+        assert.equal(first.members[0].videoId, rows[1].key);
+        const next = await service.next(viewer, {
+          ...request,
+          seenVideoIds: new Set([rows[1].key]),
+        });
+        assert.equal(next.members[0].videoId, rows[0].key);
+        const hidden = await service.next(viewer, {
+          ...request,
+          hiddenProfessionalIds: new Set([professionalId]),
+        });
+        assert.equal(hidden.members.length, 0);
+      },
+    );
+    await t.test(
+      "large portfolios share one baseline and invalid identities fail explicitly",
+      async () => {
+        const community = await db.community.findUniqueOrThrow({ where: { slug } });
+        extraPosts.push(...Array.from({ length: 99 }, () => randomUUID()));
+        await db.community_post.createMany({
+          data: extraPosts.map((id) => ({
+            id,
+            community_id: community.id,
+            author_id: professionalId,
+            title: "QA portfolio",
+            content: "QA",
+            media_type: "video",
+            media_url: original.mediaUrl,
+          })),
+        });
+        const portfolio = [rows[1]];
+        let afterId: string | undefined;
+        do {
+          const page = await catalog.page({
+            professionalId,
+            kind: "original",
+            communitySlug: slug,
+            afterId,
+          });
+          portfolio.push(...page.candidates.map((row) => ({ ...row, key: feedCandidateKey(row) })));
+          afterId = page.nextAfterId ?? undefined;
+        } while (afterId);
+        assert.equal(portfolio.length, 101);
+        const videoKeys = portfolio.map(exposureVideoKey);
+        const result = await store.read({ professionalId, contextKey, videoKeys, from, until });
+        assert.equal(result!.videos.size, 101);
+        assert.equal(result!.reference.conversions, 0);
+        const ordered = await ranking.rank(portfolio.toReversed(), context);
+        assert.equal(ordered.length, 101);
+        assert.equal(new Set(ordered).size, 101);
+        assert.equal(ordered[0], rows[1].key);
+        await assert.rejects(ranking.rank([rows[0], rows[0]], context));
+        await assert.rejects(ranking.rank([rows[0], { ...rows[0], key: randomUUID() }], context));
+        await assert.rejects(ranking.rank(rows, { ...context, from: until }));
+        assert.deepEqual(await ranking.rank([], context), []);
+      },
+    );
+  } finally {
+    await db.community_post.deleteMany({ where: { id: { in: extraPosts } } });
+    await db.distribution_contact_result.deleteMany({
+      where: { source_contact_id: { in: contacts } },
+    });
+    await db.contact_request.deleteMany({ where: { id: { in: contacts } } });
+    await db.distribution_video_exposure.deleteMany({ where: { id: { in: exposures } } });
+  }
+}
