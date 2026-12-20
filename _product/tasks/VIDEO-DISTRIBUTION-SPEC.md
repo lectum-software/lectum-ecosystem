@@ -129,8 +129,12 @@ Com menos de cinco elegiveis, entregar os disponiveis sem duplicacoes artificiai
 - Aprovado em 2026-12-20: proteger os tres primeiros videos com os melhores
   consolidados disponiveis. Depois, explorar em ate 20% das oportunidades do
   proprio profissional, sem cota extra por publicacao. Sem consolidados, usar
-  os videos disponiveis normalmente. A suavizacao e a amostra minima ainda
-  dependem de aprovacao.
+  os videos disponiveis normalmente.
+- Aprovado em 2026-12-20: minimo inicial de 30 exposicoes qualificadas para
+  considerar a amostra consolidada; suavizar conversao pela media do mesmo
+  contexto. Consolidado nao significa alta conversao. Sem media disponivel,
+  preservar estado desconhecido, sem taxa inventada. O peso numerico da
+  suavizacao continua configuracao pendente antes da ativacao.
 
 ## 7. Visualizacao, passagem e repeticao
 
@@ -392,8 +396,8 @@ implementacao com numeros inventados:
   menos 15 segundos efetivos OU 60 segundos efetivos independentemente do
   percentual, sempre com 80% visivel. Comparacao na dobra ajuda a ordenar,
   sem invalidar interesse apenas porque outro video reteve mais. Saltos nao
-  contam como conteudo assistido; retransmissoes nao duplicam tempo. A margem
-  de amostra para ranking ainda precisa ser definida.
+  contam como conteudo assistido; retransmissoes nao duplicam tempo. Minimo de
+  amostra para ranking aprovado: 30 exposicoes qualificadas.
 - Pesos auxiliares e suavizacao; exploracao limitada a 20% e tres primeiras
   posicoes protegidas aprovadas em 2026-12-20; atribuicao pelo perfil aprovada
   com janela de 24h e visita isolada aprovada para manter a proxima dobra.

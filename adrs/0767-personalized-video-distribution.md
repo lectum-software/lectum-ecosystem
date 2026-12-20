@@ -93,3 +93,12 @@ exploracao a 20% das oportunidades do proprio profissional. O dominio puro
 exploration-policy valida os contadores e permite cold start sem criar cota extra.
 O consumidor deve filtrar contexto/disponibilidade e reservar oportunidades
 atomicamente; esta politica nao ativa o feed nem define amostra minima.
+
+## TASK-410: evidencia minima aprovada
+
+Em 2026-12-20 foi aprovado o minimo de 30 exposicoes qualificadas e a suavizacao
+pela media contextual. Separar consolidacao da amostra da qualidade de conversao.
+Media ausente e desconhecida, nao zero. O contrato puro exige peso explicito,
+contextos iguais e coortes sem sobreposicao; nao estabelece peso de producao.
+Contatos precoces integram oportunidades de conversao sem aumentar artificialmente
+as exposicoes qualificadas. Agregacao e ranking HTTP ainda pendem de integracao.
