@@ -1,0 +1,165 @@
+export const PROFESSIONALS_PER_BATCH = 5;
+export const MAX_LAUNCH_SLOTS = 1;
+export const OTHER_POSTS_BEFORE_REPEAT = 5;
+
+export type DistributionVideo = {
+  id: string;
+  kind: "response" | "original" | "presentation";
+  postId: string | null;
+  available: boolean;
+  relevant: boolean;
+};
+
+export type DistributionProfessional = {
+  id: string;
+  eligible: boolean;
+  initialPriority: boolean;
+  // Already ranked for context using the separately versioned video policy.
+  videos: readonly DistributionVideo[];
+};
+
+export type BatchMember = {
+  professionalId: string;
+  videoId: string;
+  postId: string | null;
+  kind: DistributionVideo["kind"];
+  interestedBatches: number;
+  weakBatches: number;
+  reason: "continuation" | "presentation" | "queue" | "launch";
+};
+
+export type PreviousMember = {
+  professionalId: string;
+  interestedBatches: number;
+  weakBatches: number;
+  // A missing observation is not a negative observation.
+  signal: "interested" | "not_interested" | "pending";
+};
+
+export type BatchInput = {
+  // Global queue order after server-side eligibility/context validation.
+  professionals: readonly DistributionProfessional[];
+  previous: readonly PreviousMember[];
+  seenVideoIds: ReadonlySet<string>;
+  skippedVideoIds: ReadonlySet<string>;
+  hiddenProfessionalIds: ReadonlySet<string>;
+  contactedProfessionalIds: ReadonlySet<string>;
+  // Chronological post IDs from the continuous feed, excluding presentation items.
+  recentPostIds: readonly string[];
+  // At most one reserved new slot; ordinary queue eligibility remains independent.
+  launchSlots?: number;
+};
+
+export type BatchResult =
+  | { status: "pending"; members: [] }
+  | { status: "ready"; members: BatchMember[] };
+
+function progress(member: PreviousMember) {
+  if (member.signal === "interested") {
+    return { interestedBatches: member.interestedBatches + 1, weakBatches: 0 };
+  }
+  if (member.interestedBatches > 0 && member.weakBatches === 0) {
+    return { interestedBatches: member.interestedBatches, weakBatches: 1 };
+  }
+  return null;
+}
+
+export function selectNextBatch(input: BatchInput): BatchResult {
+  const launchSlots = input.launchSlots ?? MAX_LAUNCH_SLOTS;
+  if (!Number.isInteger(launchSlots) || launchSlots < 0 || launchSlots > MAX_LAUNCH_SLOTS) {
+    throw new Error("invalid_launch_reserve");
+  }
+  for (const member of input.previous) {
+    if (
+      !Number.isSafeInteger(member.interestedBatches) ||
+      member.interestedBatches < 0 ||
+      !Number.isSafeInteger(member.weakBatches) ||
+      member.weakBatches < 0
+    ) {
+      throw new Error("invalid_batch_progress");
+    }
+  }
+  const excluded = (id: string) =>
+    input.hiddenProfessionalIds.has(id) || input.contactedProfessionalIds.has(id);
+  const professionals = new Map<string, DistributionProfessional>();
+  for (const professional of input.professionals) {
+    if (
+      !professionals.has(professional.id) &&
+      professional.eligible &&
+      !excluded(professional.id)
+    ) {
+      professionals.set(professional.id, professional);
+    }
+  }
+  if (
+    input.previous.some(
+      (member) => member.signal === "pending" && professionals.has(member.professionalId),
+    )
+  ) {
+    return { status: "pending", members: [] };
+  }
+  const selected: BatchMember[] = [];
+  const selectedProfessionals = new Set<string>();
+  const selectedVideos = new Set<string>([...input.seenVideoIds, ...input.skippedVideoIds]);
+  const posts = [...input.recentPostIds];
+  const previousIds = new Set(input.previous.map((member) => member.professionalId));
+
+  const append = (
+    professional: DistributionProfessional,
+    state: { interestedBatches: number; weakBatches: number },
+    reason: BatchMember["reason"],
+  ): boolean => {
+    if (selected.length >= PROFESSIONALS_PER_BATCH || selectedProfessionals.has(professional.id)) {
+      return false;
+    }
+    const ready = professional.videos.filter((video) => {
+      if (!video.available || !video.relevant || selectedVideos.has(video.id)) return false;
+      if (video.kind === "presentation")
+        return video.postId === null && state.interestedBatches >= 2;
+      if (!video.postId) return false;
+      const lastIndex = posts.lastIndexOf(video.postId);
+      return lastIndex < 0 || posts.length - lastIndex - 1 >= OTHER_POSTS_BEFORE_REPEAT;
+    });
+    const presentation =
+      state.interestedBatches >= 2
+        ? ready.find((video) => video.kind === "presentation")
+        : undefined;
+    const video = presentation ?? ready.find((item) => item.kind !== "presentation");
+    if (!video) return false;
+    selected.push({
+      professionalId: professional.id,
+      videoId: video.id,
+      postId: video.postId,
+      kind: video.kind,
+      ...state,
+      reason: presentation ? "presentation" : reason,
+    });
+    selectedProfessionals.add(professional.id);
+    selectedVideos.add(video.id);
+    if (video.postId) posts.push(video.postId);
+    return true;
+  };
+
+  // Retain local interest before assigning any launch or ordinary queue slots.
+  for (const member of input.previous) {
+    const professional = professionals.get(member.professionalId);
+    const state = progress(member);
+    if (professional && state) append(professional, state, "continuation");
+  }
+  const newcomers = [...professionals.values()].filter(
+    (professional) => !previousIds.has(professional.id),
+  );
+  const fresh = { interestedBatches: 0, weakBatches: 0 };
+  let launchAssigned = 0;
+  for (const professional of newcomers) {
+    if (launchAssigned >= launchSlots || selected.length >= PROFESSIONALS_PER_BATCH) break;
+    if (professional.initialPriority && append(professional, fresh, "launch")) launchAssigned += 1;
+  }
+  for (const professional of newcomers) {
+    if (selected.length >= PROFESSIONALS_PER_BATCH) break;
+    // The reserve grants priority, not exclusive eligibility. Launch members
+    // can still qualify by their ordinary queue position without an extra slot.
+    append(professional, fresh, "queue");
+  }
+  return { status: "ready", members: selected };
+}

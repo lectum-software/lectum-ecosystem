@@ -2985,3 +2985,6 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 402 | [TASK-402 - Motivo explicito de autoindicacao no admin](TASK-402-admin-referral-cpf-conflict.md) | Validado localmente; publicacao pendente |
 | 403 | [TASK-403 - Verificacao de cadastro sem piscar](TASK-403-registration-navigation-cache.md) | Validada localmente; sem publicacao |
 | 404 | [TASK-404 - Cor do aviso de inelegibilidade](TASK-404-referral-warning-color.md) | Validada automaticamente; sem publicacao |
+| 405 | [TASK-405 - Confirmacao no primeiro contato pelo WhatsApp](TASK-405-first-whatsapp-confirmation.md) | Pendente de auditoria e implementacao |
+| 406 | [TASK-406 - Distribuicao de videos e personalizacao](TASK-406-personalized-video-distribution.md) | Implementacao parcial local; integracao pendente |
+| 407 | [TASK-407 - Nucleo e largada persistente da distribuicao](TASK-407-distribution-initial-activation.md) | Validada localmente; sem ativacao |

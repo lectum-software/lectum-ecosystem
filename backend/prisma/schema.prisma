@@ -11,6 +11,7 @@ datasource db {
 }
 
 model user {
+  distribution_initial_position distribution_initial_position?
   editorial_schedules editorial_schedule[]
   marketing_delivery_jobs marketing_delivery_job[]
   marketing_consent marketing_consent?
@@ -1028,6 +1029,25 @@ model payment_method {
   @@index([user_id])
   @@index([user_id, gateway])
   @@map("payment_methods")
+}
+
+model distribution_activation {
+  id           String @id
+  activated_at DateTime @default(now())
+  positions    distribution_initial_position[]
+
+  @@map("distribution_activations")
+}
+
+model distribution_initial_position {
+  professional_id String @id
+  activation_id   String
+  position        Int
+  professional    user @relation(fields: [professional_id], references: [id], onDelete: Cascade)
+  activation      distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+
+  @@unique([activation_id, position])
+  @@map("distribution_initial_positions")
 }
 
 model contact_request {

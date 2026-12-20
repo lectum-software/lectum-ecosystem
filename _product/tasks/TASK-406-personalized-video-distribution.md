@@ -1,0 +1,65 @@
+# TASK-406 - Distribuicao de videos e personalizacao
+
+Status: implementacao local parcial do dominio. Sem ativacao produtiva.
+Data: 2026-12-19.
+
+## Escopo
+
+Consolidar e implementar em etapas a [especificacao unica](VIDEO-DISTRIBUTION-SPEC.md),
+substituindo propostas antigas explicitamente superadas na conversa.
+Reutilizar a TASK-405 para confirmacao de WhatsApp, sem duplicar sua responsabilidade.
+
+## Criterios de aceite
+
+- [x] Consolidar regras finais, conflitos superados e referencias visuais.
+- [x] Separar decisoes aprovadas de parametros ainda nao fechados.
+- [x] Inventariar pontos iniciais reais de contato, retencao, feed e UI.
+- [ ] Concluir auditoria de identidade, privacidade e todas as entradas de contato.
+- [ ] Fechar os parametros pendentes antes da ativacao.
+- [ ] Implementar contratos/migracoes aditivos com validacao em banco local.
+- [ ] Implementar medicao e deduplicacao idempotentes.
+- [ ] Implementar fila global, lancamento e dobras adaptativas.
+- [ ] Integrar feed, reels, diretorio e persistencia por visitante.
+- [ ] Integrar interfaces aprovadas e apresentacao contextual.
+- [ ] Validar checks/builds, concorrencia, privacidade e browser real.
+- [ ] Registrar commits locais por etapa validada, sem push automatico.
+
+## Riscos e operacao
+
+Politicas puras adicionadas, ainda sem ligacao com runtime HTTP ou banco.
+Implementacao futura requer isolamento de dados locais, expansao compativel de
+schema, politica de retencao/identidade, fallback e rollback operacional.
+Nao disparar emails, jobs, alteracoes de filas ou testes de contato reais.
+Publicacao depende de nova autorizacao; aprovar preview nao publica sistema.
+
+## Resultado desta etapa
+
+Especificacao e ADR salvos no repositorio. Codigo atual auditado parcialmente.
+Regras de retencao atuais dependem de escopo de medicao; nao remover gates para
+satisfazer personalizacao automatica sem definir o contrato.
+Layouts HTML locais sao referencia visual, nao implementacao do produto.
+
+## Verificacao desta etapa
+
+- Teste existente whatsapp-pricing.test.mjs com Chrome/Playwright: 2 aprovados,
+  nenhum ignorado. Cobre gates compartilhados e provider real (modal responsiva,
+  cancelamento, recibos, troca de identidade e navegacao).
+- O teste usa isolamento de rede; nao houve contato real nem escrita produtiva.
+- Este resultado nao comprova deduplicacao vitalicia, atribuicao entre videos,
+  motor de fila ou cobertura integral dos CTAs: esses pontos continuam pendentes.
+- git diff --check: aprovado.
+- Sem alteracoes em manifests ou schema nesta etapa.
+
+## Nucleo de dominio local
+
+- Politica de resultados: contatos confirmados, identidade canonica, exclusao
+  de autocontato e deduplicacao vitalicia por visitante/profissional na projecao.
+- Rodadas de tres resultados e prioridade inicial encerrada no quinto resultado.
+- Selecao de cinco profissionais, continuidade de interesse, segunda chance,
+  apresentacao contextual e exclusao de videos indisponiveis/vistos/pulados.
+- Reserva aprovada de no maximo uma vaga nova; nao desloca interesse existente.
+- A projecao nao substitui constraints, transacoes ou conciliacao de identidade.
+  Persistencia, concorrencia e integracao com as telas continuam pendentes.
+- TypeScript inicial aprovado. A falta de DATABASE_URL foi resolvida para os
+  testes com PostgreSQL local isolado; nenhum banco produtivo acessado.
+- Sorteio e marco de ativacao persistidos na etapa TASK-407. Integracao pendente.
