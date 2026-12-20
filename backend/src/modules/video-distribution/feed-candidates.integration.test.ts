@@ -1,0 +1,269 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { test } from "node:test";
+import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
+import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
+
+test("feed catalog validates original and reply candidates before ranking", {
+  skip: process.env.DISTRIBUTION_RESULTS_DB_TEST !== "true",
+}, async (t) => {
+  const url = new URL(process.env.DATABASE_URL ?? "");
+  assert.equal(url.hostname, "127.0.0.1");
+  assert.equal(url.port, "55461");
+  assert.equal(url.pathname, "/lectum_distribution_test");
+  const { default: db } = await import("@/infra/database/prisma");
+  const professionalId = randomUUID();
+  const patientId = randomUUID();
+  const communityId = randomUUID();
+  const slug = `qa-${communityId}`;
+  const planId = randomUUID();
+  const repo = new DistributionFeedCandidatesRepository(db);
+  const asset = (purpose: string, context: string, status = "ready") =>
+    db.video_asset.create({
+      data: {
+        owner_id: professionalId,
+        purpose,
+        context_id: context,
+        status,
+        provider_uid: randomUUID(),
+        mime_type: "video/mp4",
+        size_bytes: 100,
+        upload_expires_at: new Date(),
+      },
+    });
+  const originals = (afterId?: string, limit = 50, communitySlug?: string) =>
+    repo.page({
+      professionalId,
+      kind: "original",
+      afterId,
+      limit,
+      communitySlug,
+    });
+  const responses = () => repo.page({ professionalId, kind: "response" });
+  try {
+    await db.subscription_plan.create({ data: { id: planId, slug: `qa-${planId}`, name: "QA" } });
+    await db.community.create({ data: { id: communityId, slug, name: "QA candidates" } });
+    await db.user.create({
+      data: { id: patientId, name: "QA", role: "paciente", email: `${patientId}@example.invalid` },
+    });
+    const user = await db.user.create({
+      data: {
+        id: professionalId,
+        name: "QA",
+        role: "psicologo",
+        email: `${professionalId}@example.invalid`,
+        psychologist_profile: {
+          create: {
+            published: true,
+            crp_status: "aprovado",
+            subscriptions: { create: { plan_id: planId, status: "ativa" } },
+          },
+        },
+      },
+      include: { psychologist_profile: true },
+    });
+    const blockedAsset = await asset("community_post", slug, "processing");
+    const oldAsset = await asset("community_post", slug);
+    const postPrefix = randomUUID();
+    const blockedPost = await db.community_post.create({
+      data: {
+        id: `${postPrefix}-a`,
+        author_id: professionalId,
+        community_id: communityId,
+        title: "QA",
+        content: "QA",
+        media_type: "video",
+        media_url: videoAssetPlaybackReference(blockedAsset.id),
+        upvotes_count: 100,
+      },
+    });
+    const oldPost = await db.community_post.create({
+      data: {
+        id: `${postPrefix}-b`,
+        author_id: professionalId,
+        community_id: communityId,
+        title: "QA",
+        content: "QA",
+        media_type: "video",
+        media_url: videoAssetPlaybackReference(oldAsset.id),
+        createdAt: new Date("2020-01-01"),
+      },
+    });
+    const patientPost = await db.community_post.create({
+      data: {
+        author_id: patientId,
+        community_id: communityId,
+        title: "QA",
+        content: "QA",
+      },
+    });
+    const parent = await db.post_reply.create({
+      data: {
+        author_id: patientId,
+        post_id: patientPost.id,
+        content: "QA",
+      },
+    });
+    const replyAsset = await asset("community_reply", patientPost.id);
+    const reply = await db.post_reply.create({
+      data: {
+        author_id: professionalId,
+        post_id: patientPost.id,
+        parent_reply_id: parent.id,
+        content: "QA",
+        media_type: "video",
+        media_url: videoAssetPlaybackReference(replyAsset.id),
+      },
+    });
+
+    await t.test(
+      "keyset crosses an unavailable page and keeps old videos regardless of votes",
+      async () => {
+        const first = await originals(undefined, 1);
+        assert.deepEqual(first.candidates, []);
+        assert.equal(first.nextAfterId, blockedPost.id);
+        const second = await originals(first.nextAfterId!, 1);
+        assert.deepEqual(
+          second.candidates.map((item) => item.postId),
+          [oldPost.id],
+        );
+        assert.equal(second.nextAfterId, null);
+        assert.equal(second.candidates[0].mediaId, null);
+        assert.equal((await originals(undefined, 50, "other-community")).candidates.length, 0);
+        assert.equal((await originals(undefined, 50, slug)).candidates.length, 1);
+      },
+    );
+    await t.test("media items supersede legacy media and preserve their identity", async () => {
+      const image = await db.community_post_media.create({
+        data: {
+          post_id: oldPost.id,
+          media_url: "https://example.invalid/image.jpg",
+          media_type: "image",
+        },
+      });
+      assert.equal((await originals()).candidates.length, 0);
+      const media = await db.community_post_media.create({
+        data: {
+          post_id: oldPost.id,
+          media_url: videoAssetPlaybackReference(oldAsset.id),
+          media_type: "video",
+          position: 1,
+        },
+      });
+      assert.equal((await originals()).candidates[0].mediaId, media.id);
+      await db.community_post_media.deleteMany({ where: { id: { in: [image.id, media.id] } } });
+    });
+    await t.test(
+      "nested replies require every ancestor to remain visible in the same post",
+      async () => {
+        assert.equal((await responses()).candidates[0].replyId, reply.id);
+        await db.post_reply.update({ where: { id: parent.id }, data: { deleted: true } });
+        assert.equal((await responses()).candidates.length, 0);
+        await db.post_reply.update({
+          where: { id: parent.id },
+          data: { deleted: false, post_id: oldPost.id },
+        });
+        assert.equal((await responses()).candidates.length, 0);
+        await db.post_reply.update({
+          where: { id: parent.id },
+          data: { post_id: patientPost.id, parent_reply_id: reply.id },
+        });
+        assert.equal((await responses()).candidates.length, 0, "cycles fail closed");
+        await db.post_reply.update({ where: { id: parent.id }, data: { parent_reply_id: null } });
+        await db.user.update({ where: { id: patientId }, data: { active: false } });
+        assert.equal((await responses()).candidates.length, 0);
+        await db.user.update({ where: { id: patientId }, data: { active: true } });
+        assert.equal((await responses()).candidates.length, 1);
+      },
+    );
+    await t.test(
+      "asset ownership, purpose, context, provider, deletion and readiness are checked",
+      async () => {
+        for (const data of [
+          { owner_id: patientId },
+          { context_id: oldPost.id },
+          { purpose: "community_post" },
+          { status: "processing" },
+          { deleted: true },
+          { provider: "other" },
+        ]) {
+          await db.video_asset.update({ where: { id: replyAsset.id }, data });
+          assert.equal((await responses()).candidates.length, 0);
+          await db.video_asset.update({
+            where: { id: replyAsset.id },
+            data: {
+              owner_id: professionalId,
+              context_id: patientPost.id,
+              purpose: "community_reply",
+              status: "ready",
+              deleted: false,
+              provider: "cloudflare_stream",
+            },
+          });
+        }
+        await db.video_asset.update({
+          where: { id: oldAsset.id },
+          data: { context_id: oldPost.id },
+        });
+        assert.equal(
+          (await originals()).candidates.length,
+          0,
+          "original uses community slug, not post id",
+        );
+        await db.video_asset.update({ where: { id: oldAsset.id }, data: { context_id: slug } });
+      },
+    );
+    await t.test(
+      "current publication and professional eligibility apply to both sources",
+      async () => {
+        await db.community.update({ where: { id: communityId }, data: { active: false } });
+        assert.equal((await originals()).candidates.length, 0);
+        assert.equal((await responses()).candidates.length, 0);
+        await db.community.update({ where: { id: communityId }, data: { active: true } });
+        await db.psychologist_profile.update({
+          where: { id: user.psychologist_profile!.id },
+          data: { crp_status: "rejeitado" },
+        });
+        assert.equal((await originals()).candidates.length, 0);
+        assert.equal((await responses()).candidates.length, 0);
+        await db.psychologist_profile.update({
+          where: { id: user.psychologist_profile!.id },
+          data: { crp_status: "aprovado" },
+        });
+        await db.community_post.update({
+          where: { id: patientPost.id },
+          data: { status: "bloqueado" },
+        });
+        assert.equal((await responses()).candidates.length, 0);
+        await db.community_post.update({
+          where: { id: patientPost.id },
+          data: { status: "publicado" },
+        });
+        assert.equal((await responses()).candidates.length, 1);
+      },
+    );
+    await t.test("unknown assets and foreign legacy URLs never become candidates", async () => {
+      for (const media_url of [
+        videoAssetPlaybackReference(randomUUID()),
+        "https://example.invalid/video.mp4",
+      ]) {
+        await db.post_reply.update({ where: { id: reply.id }, data: { media_url } });
+        assert.equal((await responses()).candidates.length, 0);
+      }
+      await db.post_reply.update({
+        where: { id: reply.id },
+        data: { media_url: videoAssetPlaybackReference(replyAsset.id) },
+      });
+      assert.equal((await responses()).candidates.length, 1);
+    });
+    await t.test("limits reject invalid values before querying", async () => {
+      for (const limit of [0, -1, 101, 1.5, Number.NaN])
+        await assert.rejects(() => originals(undefined, limit));
+    });
+  } finally {
+    await db.community.deleteMany({ where: { id: communityId } });
+    await db.user.deleteMany({ where: { id: { in: [professionalId, patientId] } } });
+    await db.subscription_plan.deleteMany({ where: { id: planId } });
+    await db.$disconnect();
+  }
+});

@@ -74,6 +74,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-414 adiciona ingresso idempotente posterior a largada no diretorio;
   TASK-415 conecta publicacao de apresentacao, posts e respostas, com reconciliacao
   de ingressos perdidos e validacao independente das tres superficies.
-- Continuam pendentes consumidores home/comunidade/
+- TASK-416 prepara retomada do lote apos contato; TASK-417 transporta o destaque
+  exato do feed aos reels; TASK-418 compartilha a ordem da fila dentro do post.
+  TASK-419 prepara candidatos por profissional, sem ranking por votos do post.
+- Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

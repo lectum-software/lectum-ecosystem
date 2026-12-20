@@ -258,3 +258,20 @@ reinicio exige reabrir, nunca reordena paginas silenciosamente. Remocoes deixam
 slots vazios; novas respostas entram no fim sem deslocar slots existentes.
 Cada entrega consulta disponibilidade atual. Nao ha schema ou dependencia nova.
 Isto nao ativa o motor adaptativo do feed nem a persistencia de interesse.
+
+## TASK-419 - Catalogo por profissional (2026-12-20)
+
+O motor precisa escolher o profissional antes do post. Uma consulta interna
+separada pagina posts originais e respostas por ID, profissional e comunidade
+opcional; nao usa votos do post, idade ou limite global de posts populares.
+Paginas dos dois tipos sao independentes. nextAfterId avanca por registros
+consultados, mesmo se todos os assets daquela pagina estiverem indisponiveis.
+
+Validar publicacao, comunidade, autor e verificacao atuais; assets em lotes com
+owner/context/purpose/provider/status; respostas com toda ancestralidade visivel
+e no mesmo post, recusando ciclos. Midias estruturadas precedem legado e mantem
+mediaId. Somente URLs legadas do storage permitido podem entrar sem video_asset.
+Sem escrita, cadastro de visitante, schema ou novo endpoint. A consulta prepara
+o consumidor adaptativo, mas nao substitui o feed legado nesta etapa. Ranking,
+observacoes persistidas e revalidacao na entrega permanecem responsabilidade
+das etapas de integracao, nao de uma ordenacao arbitraria deste catalogo.
