@@ -197,3 +197,28 @@ Sem novo schema, provider externo ou nova permissao de dados do visitante.
 Observar custo/latencia do scan antes da ativacao; nao ha promessa de instante
 historico exato: ingresso e registrado quando elegibilidade e confirmada.
 Sem push/deploy. Rollback desliga flag. Ranking home/comunidades/reels segue pendente.
+
+## TASK-416: contato confirmado e continuidade individual
+
+A proxima dobra consulta contatos confirmados apenas dos candidatos e da identidade
+validada no servidor. Consulta o ledger e os contact_requests confirmados ainda
+na fila de conciliacao, evitando reapresentacao durante o intervalo do worker.
+O toque sem confirmacao nao exclui; o processamento global posterior nao reinicia
+o funil nem altera novamente a selecao local.
+
+Distribuicao preserva previous, vistos e pulados quando a permissao atual e valida.
+Aplica a exclusao de contatados antes da continuidade de interesse; B e C retidos
+precedem vagas novas mesmo quando A foi contatado. Sem video elegivel, pula somente
+aquele membro. O seletor nao modifica o snapshot de entrada e pode ser repetido.
+
+Contas distintas nao herdam contatos umas das outras no mesmo navegador. Uma chave
+anonima ja vinculada a uma conta nao permite consultar o historico dessa conta
+apos logout. Permissao ausente/revogada ou conta inativa impede reutilizar progresso
+comportamental. Preferencias explicitas continuam separadas. Sem fingerprint.
+
+Modulo interno, sem endpoint novo ou leitura de identidade arbitraria do cliente.
+Consumidores devem fornecer observacoes validadas, obter identidade pelo contexto
+autenticado/permissao de visitante e respeitar as flags de ativacao existentes.
+A persistencia do funil e a montagem de home/comunidades/reels ainda nao estao
+conectadas: este incremento nao representa retorno visual funcionando ponta a ponta.
+Sem schema, dependencia ou layout novos; sem push/deploy.
