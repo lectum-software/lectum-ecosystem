@@ -88,15 +88,34 @@ export function registerFeedSelectionCases({ getPage, wait }) {
         highlighted_professional_reply: { id: "r", media_type: "video", media_url: "/reply" },
       });
       return feedEntries([
-        post("p"),
-        post("q", "psicologo"),
+        {
+          ...post("p"),
+          distribution_exposure_id: "wrong-original",
+          highlighted_professional_reply: {
+            ...post("p").highlighted_professional_reply,
+            distribution_exposure_id: "reply-exposure",
+          },
+        },
+        { ...post("q", "psicologo"), distribution_exposure_id: "original-exposure" },
         { ...post("image", "psicologo"), media_items: [{ media_type: "image" }] },
         { ...post("no-reply"), highlighted_professional_reply: null },
       ]);
     });
     assert.deepEqual(entries, [
-      { postId: "p", communitySlug: "tema", replyId: "r", mediaUrl: "/reply" },
-      { postId: "q", communitySlug: "tema", replyId: null, mediaUrl: "/original" },
+      {
+        postId: "p",
+        communitySlug: "tema",
+        replyId: "r",
+        mediaUrl: "/reply",
+        distributionExposureId: "reply-exposure",
+      },
+      {
+        postId: "q",
+        communitySlug: "tema",
+        replyId: null,
+        mediaUrl: "/original",
+        distributionExposureId: "original-exposure",
+      },
     ]);
   });
 
@@ -111,14 +130,28 @@ export function registerFeedSelectionCases({ getPage, wait }) {
           mode: "feed",
           selection: "featured",
           entries: [
-            { postId: "p", replyId: "r1", mediaUrl: "/video/a" },
-            { postId: "q", replyId: null, mediaUrl: "/video/c" },
+            {
+              postId: "p",
+              replyId: "r1",
+              mediaUrl: "/video/a",
+              distributionExposureId: "exposure-a",
+            },
+            {
+              postId: "q",
+              replyId: null,
+              mediaUrl: "/video/c",
+              distributionExposureId: "exposure-c",
+            },
             { postId: "p", replyId: "r2", mediaUrl: "/video/b" },
           ],
         },
       );
     });
     await wait(() => queue.items.length === 2);
+    assert.deepEqual(
+      await page.evaluate(() => queue.items.map((item) => item.distribution_exposure_id)),
+      ["exposure-a", "exposure-c"],
+    );
     await page.evaluate(() => action("next"));
     await wait(() => queue.items.length === 3);
     await page.evaluate(() => action("next"));

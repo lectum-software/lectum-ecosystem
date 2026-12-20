@@ -9,13 +9,31 @@ export function feedVideoEntries(posts: readonly CommunityPost[]): ContentVideoS
     if (post.author.role === "paciente") {
       const reply = post.highlighted_professional_reply;
       return reply?.media_type === "video" && reply.media_url
-        ? [{ ...base, replyId: reply.id, mediaUrl: reply.media_url }]
+        ? [
+            {
+              ...base,
+              replyId: reply.id,
+              mediaUrl: reply.media_url,
+              ...(reply.distribution_exposure_id
+                ? { distributionExposureId: reply.distribution_exposure_id }
+                : {}),
+            },
+          ]
         : [];
     }
     // Image carousels take precedence over legacy post media in PostMedia.
     if (post.media_items?.some((media) => media.media_type === "image")) return [];
     return post.media_type === "video" && post.media_url
-      ? [{ ...base, replyId: null, mediaUrl: post.media_url }]
+      ? [
+          {
+            ...base,
+            replyId: null,
+            mediaUrl: post.media_url,
+            ...(post.distribution_exposure_id
+              ? { distributionExposureId: post.distribution_exposure_id }
+              : {}),
+          },
+        ]
       : [];
   });
 }
@@ -42,5 +60,10 @@ export function selectFeedVideo(items: PostContentVideo[], entry: ContentVideoSo
       if (entry.replyId) return item.reply_id === entry.replyId;
       return !item.reply_id && Boolean(entry.mediaUrl) && item.media_url === entry.mediaUrl;
     })
-    .slice(0, 1);
+    .slice(0, 1)
+    .map((item) =>
+      entry.distributionExposureId && entry.mediaUrl === item.media_url
+        ? { ...item, distribution_exposure_id: entry.distributionExposureId }
+        : item,
+    );
 }

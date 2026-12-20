@@ -16,6 +16,7 @@ import type {
 } from "@/api/generator/types/community";
 import * as api from "@/api/req/community";
 import { ensurePublicationFollowing } from "@/components/community/follow-before-publish";
+import { useMeasurementScope } from "@/components/privacy/measurement-boundary";
 import { useAppSelector } from "@/hooks/redux";
 import { nextListPage } from "@/utils/infinite-list";
 import {
@@ -86,9 +87,10 @@ export const useInfiniteCommunities = (query: Omit<CommunityListQuery, "page"> =
   });
 
 export const useCommunityFeedPosts = (query: CommunityFeedQuery = {}, enabled = true) => {
+  const measurementScope = useMeasurementScope();
   return useQuery({
-    queryKey: keys.community.feed(query),
-    queryFn: () => api.getCommunityFeedPosts(query),
+    queryKey: keys.community.feed({ ...query, measurementScope }),
+    queryFn: () => api.getCommunityFeedPosts(query, measurementScope),
     enabled,
     refetchOnWindowFocus: false,
     retry: false,
@@ -97,14 +99,17 @@ export const useCommunityFeedPosts = (query: CommunityFeedQuery = {}, enabled = 
 
 export const useInfiniteCommunityFeedPosts = (query: CommunityFeedQuery = {}, enabled = true) => {
   const user = useAppSelector((state) => state.user);
+  const measurementScope = useMeasurementScope();
   return useInfiniteQuery({
     queryKey: keys.community.feed({
       ...query,
       mode: "infinite",
+      measurementScope,
       viewer: user?.id ?? null,
       role: user?.role ?? null,
     }),
-    queryFn: ({ pageParam }) => api.getCommunityFeedPosts({ ...query, page: pageParam as number }),
+    queryFn: ({ pageParam }) =>
+      api.getCommunityFeedPosts({ ...query, page: pageParam as number }, measurementScope),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.page < lastPage.pages ? lastPage.page + 1 : undefined,
@@ -196,9 +201,10 @@ export const useCommunityPosts = (
   query: CommunityPostsQuery = {},
   enabled = true,
 ) => {
+  const measurementScope = useMeasurementScope();
   return useQuery({
-    queryKey: keys.community.posts(slug, query),
-    queryFn: () => api.getCommunityPosts(slug, query),
+    queryKey: keys.community.posts(slug, { ...query, measurementScope }),
+    queryFn: () => api.getCommunityPosts(slug, query, measurementScope),
     enabled: Boolean(slug) && enabled,
     refetchOnWindowFocus: false,
     retry: false,
@@ -210,10 +216,11 @@ export const useInfiniteCommunityPosts = (
   query: CommunityPostsQuery = {},
   enabled = true,
 ) => {
+  const measurementScope = useMeasurementScope();
   return useInfiniteQuery({
-    queryKey: keys.community.posts(slug, { ...query, mode: "infinite" }),
+    queryKey: keys.community.posts(slug, { ...query, mode: "infinite", measurementScope }),
     queryFn: ({ pageParam }) =>
-      api.getCommunityPosts(slug, { ...query, page: pageParam as number }),
+      api.getCommunityPosts(slug, { ...query, page: pageParam as number }, measurementScope),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.page < lastPage.pages ? lastPage.page + 1 : undefined,

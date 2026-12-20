@@ -35,6 +35,7 @@ type Delivery = Pick<
 > & {
   id: string;
   issuedAt: Date;
+  expectedMediaUrl?: string;
   surface: "home" | "community" | "reels-home" | "reels-community" | "post";
 };
 
@@ -66,6 +67,12 @@ export class DistributionExposureTracking {
     if (!(await this.permitted(viewer))) return null;
     const candidate = await this.catalog.lookup(delivery);
     if (!candidate) return null;
+    if (
+      delivery.expectedMediaUrl !== undefined &&
+      exposureVideoKey({ ...candidate, mediaUrl: delivery.expectedMediaUrl }) !==
+        exposureVideoKey(candidate)
+    )
+      return null;
     const contextKey = `${delivery.surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
     const status = await this.exposures.record(
       viewer,

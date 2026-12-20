@@ -96,6 +96,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   ainda precisam ser conectados e validados juntos.
 - TASK-426 conecta o coletor a transporte limitado e binding opcional de entrega;
   emissao publica confiavel e validacao ponta a ponta continuam pendentes.
+- TASK-427 conecta emissao confiavel nas paginas de home/comunidade e compartilha
+  IDs entre card e reels, com retomada do player inline e testes HTTP/PostgreSQL.
+  Coleta segue desativada; outras superficies e ranking adaptativo pendentes.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

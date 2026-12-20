@@ -46,8 +46,8 @@ import {
   type PostWithOptionalSortMetrics,
   type ProfileContributionPost,
   postAttentionTarget,
+  postCardMediaAnalyticsTarget,
   postDetailHref,
-  postMediaAnalyticsTarget,
   publicationInteractionData,
 } from "./community-post-card-support";
 import { ContentVideoPost } from "./content-video-context";
@@ -116,10 +116,10 @@ const CommunityPostCardContent = ({
   const hasCompactReplyActions = Boolean(primaryReply && !hasPostStyleReplyActions);
   const displayThumbnailUrl =
     primaryReply?.thumbnail_url ?? singlePostMediaItem?.thumbnail_url ?? post.thumbnail_url;
-  const displayMediaAnalyticsTarget = postMediaAnalyticsTarget(
+  const displayMediaAnalyticsTarget = postCardMediaAnalyticsTarget(
     displayMediaType,
-    primaryReply?.id ?? post.id,
-    Boolean(primaryReply),
+    post,
+    primaryReply,
   );
   const shouldShowPostCarousel = !primaryReply && postImageMediaItems.length > 1;
   const hasVideoContact = displayMediaType === "video" && Boolean(displayMediaUrl);

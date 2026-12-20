@@ -449,6 +449,7 @@ export const CommunityMediaBlock = ({
               postId: reelsPostId,
               mediaUrl,
               replyId: analyticsTarget.targetType === "reply" ? analyticsTarget.targetId : null,
+              distributionExposureId: analyticsTarget.distributionExposureId ?? undefined,
             },
             initialTime: inlineVideoRef.current?.currentTime ?? 0,
           });

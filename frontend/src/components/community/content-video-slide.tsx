@@ -158,6 +158,7 @@ export const ContentVideoSlide = ({
     targetId: item.reply_id ?? item.post_id,
     targetType: item.reply_id ? "reply" : "post",
     videoUrl: item.media_url,
+    distributionExposureId: item.distribution_exposure_id,
   });
   const href = item.reply_id
     ? publicCommunityPostFocusedReplyHref(item.community.slug, item.post_id, item.reply_id)

@@ -79,7 +79,7 @@ export const feed = async (data: ICommunityFeedDTO) => {
   const res = await repository.feed(data);
 
   return {
-    status: 200,
+    status: 200 as const,
     ...msg("index", {}),
     data: res,
   };
@@ -216,7 +216,7 @@ export const posts = async (data: ICommunityPostsDTO) => {
 
   if (!res) {
     return {
-      status: 404,
+      status: 404 as const,
       ...error("not_found", {
         model: "community",
       }),
@@ -224,7 +224,7 @@ export const posts = async (data: ICommunityPostsDTO) => {
   }
 
   return {
-    status: 200,
+    status: 200 as const,
     ...msg("index", {}),
     data: res,
   };

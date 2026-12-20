@@ -33,6 +33,7 @@ import {
   throwIfMediaUploadCanceled,
 } from "@/utils/upload-lifecycle";
 import { uploadVideoAsset } from "@/utils/video-asset-upload";
+import { measuredCommunityDelivery } from "./measured-delivery";
 
 const COMMUNITY_POST_MEDIA_MULTIPART_THRESHOLD_BYTES = MULTIPART_DEFAULT_CHUNK_BYTES;
 const COMMUNITY_POST_MEDIA_ALLOWED_MIME_TYPES = new Set([
@@ -88,7 +89,15 @@ export const getCommunities = async (query: CommunityListQuery = {}) => {
   return handleReq<CommunityListResponse>(handle);
 };
 
-export const getCommunityFeedPosts = async (query: CommunityFeedQuery = {}) => {
+export const getCommunityFeedPosts = async (
+  query: CommunityFeedQuery = {},
+  measurementScope?: string | null,
+) => {
+  const measured = await measuredCommunityDelivery<CommunityFeedResponse>(
+    { route: "/api/private/community/feed/delivery", query },
+    measurementScope,
+  );
+  if (measured) return measured;
   const handle = callEndpoint({
     route: "/api/private/community/feed/posts",
     query,
@@ -161,7 +170,16 @@ export const suggestCommunity = async (body: SuggestCommunityPayload) => {
   });
 };
 
-export const getCommunityPosts = async (slug: string, query: CommunityPostsQuery = {}) => {
+export const getCommunityPosts = async (
+  slug: string,
+  query: CommunityPostsQuery = {},
+  measurementScope?: string | null,
+) => {
+  const measured = await measuredCommunityDelivery<CommunityPostsResponse>(
+    { route: "/api/private/community/:slug/posts/delivery", params: { slug }, query },
+    measurementScope,
+  );
+  if (measured) return measured;
   const handle = callEndpoint({
     route: "/api/private/community/:slug/posts",
     params: { slug },

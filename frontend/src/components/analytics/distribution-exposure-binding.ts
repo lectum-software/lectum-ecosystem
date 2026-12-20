@@ -7,13 +7,14 @@ import {
   DistributionPlaybackAccumulator,
   observeDistributionPlayback,
 } from "./distribution-playback";
+import { createPlaybackOwnership } from "./distribution-playback-ownership";
 import { getOrCreateAnalyticsIdentity } from "./storage";
 
 type Binding = {
   accumulator: DistributionPlaybackAccumulator;
   startedAt: number;
   transport: ReturnType<typeof createExposureTransport>;
-  detach: () => void;
+  ownership: ReturnType<typeof createPlaybackOwnership<HTMLVideoElement>>;
 };
 
 const bindings = new Map<string, Binding>();
@@ -22,7 +23,7 @@ let bindingScope: string | null = null;
 const clearBindings = () => {
   for (const binding of bindings.values()) {
     binding.transport.stop();
-    binding.detach();
+    binding.ownership.dispose();
     binding.accumulator.clear();
   }
   bindings.clear();
@@ -59,7 +60,26 @@ export function bindDistributionExposure(
     binding = {
       accumulator: new DistributionPlaybackAccumulator(),
       startedAt: win.performance.now(),
-      detach: () => {},
+      ownership: createPlaybackOwnership<HTMLVideoElement>((target) =>
+        observeDistributionPlayback({
+          video: target,
+          accumulator: currentBinding.accumulator,
+          startedAt: currentBinding.startedAt,
+          permitted: () => {
+            if (permitted()) return true;
+            currentBinding.transport.stop();
+            return false;
+          },
+          onSnapshot: (intervals) =>
+            currentBinding.transport.enqueue({
+              exposureId,
+              visitor_id: identity.visitorId,
+              session_id: identity.sessionId,
+              measurement_allowed: true,
+              intervals,
+            }),
+        }),
+      ),
       transport: createExposureTransport({
         permitted,
         send: (snapshot, signal) => {
@@ -83,26 +103,6 @@ export function bindDistributionExposure(
     };
     bindings.set(exposureId, binding);
   }
-  binding.detach();
-  const currentBinding = binding;
-  const detach = observeDistributionPlayback({
-    video,
-    accumulator: binding.accumulator,
-    startedAt: binding.startedAt,
-    permitted: () => {
-      if (permitted()) return true;
-      currentBinding.transport.stop();
-      return false;
-    },
-    onSnapshot: (intervals) =>
-      currentBinding.transport.enqueue({
-        exposureId,
-        visitor_id: identity.visitorId,
-        session_id: identity.sessionId,
-        measurement_allowed: true,
-        intervals,
-      }),
-  });
-  binding.detach = detach;
-  return detach;
+  const currentBinding: Binding = binding;
+  return binding.ownership.attach(video);
 }

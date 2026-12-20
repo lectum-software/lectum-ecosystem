@@ -143,6 +143,7 @@ export type CommunityAuthorDTO = {
 };
 
 export type CommunityProfessionalReplyDTO = {
+  distribution_exposure_id?: string;
   downvotes_count?: number;
   replies_count?: number;
   saves_count?: number;
@@ -191,6 +192,7 @@ export type CommunityPostMediaItemDTO = {
 };
 
 export type CommunityPostDTO = {
+  distribution_exposure_id?: string;
   id: string;
   title: string;
   content: string;

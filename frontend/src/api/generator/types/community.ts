@@ -88,6 +88,7 @@ export type CommunityAuthor = {
 };
 
 export type CommunityProfessionalReply = {
+  distribution_exposure_id?: string;
   id: string;
   title: string | null;
   content: string;
@@ -131,6 +132,7 @@ export type CommunityPostSortMetrics = {
 };
 
 export type CommunityPost = {
+  distribution_exposure_id?: string;
   id: string;
   title: string;
   content: string;

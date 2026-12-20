@@ -443,3 +443,31 @@ usa cabecalho e credenciais existentes; guest omite cookies. Sem logs de payload
 O emissor confiavel ainda deve preencher o ID nas superficies reais; este binding
 opcional nao ativa o algoritmo. Sem novo layout, env ou dependencia. Rollback pode
 remover o campo/binding ou desligar a flag backend, mantendo contratos antigos.
+
+## TASK-427 - Emissao na entrega de home e comunidade (2026-12-20)
+
+As consultas GET continuam sem emitir exposicoes. POSTs separados recebem apenas
+a identidade de analytics e a permissao; os filtros usam os validadores existentes.
+O servidor constroi a pagina e emite IDs opacos somente para a midia realmente
+destacada. Cada candidato e revalidado no catalogo, inclusive a identidade do asset,
+para nao atribuir reproducao de uma versao antiga a um video substituto.
+
+As respostas medidas sao private/no-store. O frontend separa o cache pelo escopo
+de permissao, verifica a identidade apos a resposta e usa GET como fallback.
+Flags desligadas, credenciais invalidas, sessao ausente ou permissao recusada
+mantem leitura sem novos IDs. Nao ha criacao de sessao como efeito dessa consulta.
+
+Feed e reels transportam o mesmo ID em memoria, nunca na URL. O reels aceita o
+ID somente quando a midia coincide com a entrega. Um controle de propriedade
+mantem um observador ativo e devolve a medicao ao player inline ao fechar o reels,
+preservando acumulador e origem temporal. Cleanup de player antigo e idempotente.
+
+Integracao HTTP/PostgreSQL isolado valida as duas rotas, ausencia de coleta em GET,
+permissao, credenciais invalidas, contrato estrito, midia substituida e heartbeat
+cumulativo. Testes React/Chrome validam transporte do destaque ao reels.
+
+Limites: continuacao descoberta fora das paginas medidas, detalhes de post e
+diretorio ainda nao emitem novos IDs por este caminho. A primeira pagina pode
+ficar sem coleta se analytics ainda nao registrou a sessao. Ha limite de 100 IDs
+no binding por documento. Nao constitui validacao de todas as superficies, nem
+ativa ranking adaptativo. Flags permanecem desativadas; sem migration ou UI nova.

@@ -136,10 +136,29 @@ export const postMediaAnalyticsTarget = (
   mediaType: string | null | undefined,
   targetId: string,
   isReply: boolean,
+  distributionExposureId?: string,
 ) =>
   mediaType === "video"
-    ? { targetId, targetType: isReply ? ("reply" as const) : ("post" as const) }
+    ? {
+        targetId,
+        targetType: isReply ? ("reply" as const) : ("post" as const),
+        ...(distributionExposureId ? { distributionExposureId } : {}),
+      }
     : undefined;
+
+export const postCardMediaAnalyticsTarget = (
+  mediaType: string | null | undefined,
+  post: Pick<PostListPost, "id" | "distribution_exposure_id">,
+  reply?: Pick<PostListPost, "id" | "distribution_exposure_id"> | null,
+) => {
+  const target = reply ?? post;
+  return postMediaAnalyticsTarget(
+    mediaType,
+    target.id,
+    Boolean(reply),
+    target.distribution_exposure_id,
+  );
+};
 
 export const postAttentionTarget = (isPsychologist: boolean, postId: string, replyId?: string) =>
   isPsychologist

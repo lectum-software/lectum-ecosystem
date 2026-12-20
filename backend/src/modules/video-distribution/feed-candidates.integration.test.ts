@@ -545,6 +545,22 @@ test("feed catalog validates original and reply candidates before ranking", {
         }
       },
     );
+    await t.test(
+      "real feed delivery issues trusted IDs and accepts cumulative playback",
+      async () => {
+        const { verifyFeedDelivery } = await import("./feed-delivery.integration-support");
+        // The current feed highlights direct replies; nested replies are tested above.
+        await db.post_reply.update({ where: { id: reply.id }, data: { parent_reply_id: null } });
+        try {
+          await verifyFeedDelivery(db, activationId, slug, oldPost.id, patientPost.id);
+        } finally {
+          await db.post_reply.update({
+            where: { id: reply.id },
+            data: { parent_reply_id: parent.id },
+          });
+        }
+      },
+    );
     await t.test("limits reject invalid values before querying", async () => {
       for (const limit of [0, -1, 101, 1.5, Number.NaN])
         await assert.rejects(() => originals(undefined, limit));

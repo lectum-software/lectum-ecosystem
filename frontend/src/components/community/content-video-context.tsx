@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useContext } from "react";
 import { TranscriptScope } from "@/components/video-captions/transcript";
 
 export type ContentVideoSourceEntry = {
+  distributionExposureId?: string;
   postId: string;
   communitySlug?: string;
   videoId?: string;

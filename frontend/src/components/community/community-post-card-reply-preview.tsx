@@ -158,7 +158,11 @@ export const ProfessionalReplyPreview = ({
               alt="Mídia da resposta profissional"
               analyticsTarget={
                 reply.media_type === "video"
-                  ? { targetId: reply.id, targetType: "reply" }
+                  ? {
+                      targetId: reply.id,
+                      targetType: "reply",
+                      distributionExposureId: reply.distribution_exposure_id,
+                    }
                   : undefined
               }
               className="mt-3"
@@ -255,7 +259,13 @@ export const ProfessionalReplyPreview = ({
         <CommunityMediaBlock
           alt={reply.title ?? "Mídia da resposta profissional"}
           analyticsTarget={
-            reply.media_type === "video" ? { targetId: reply.id, targetType: "reply" } : undefined
+            reply.media_type === "video"
+              ? {
+                  targetId: reply.id,
+                  targetType: "reply",
+                  distributionExposureId: reply.distribution_exposure_id,
+                }
+              : undefined
           }
           className="mt-3"
           footer={whatsappCta}
