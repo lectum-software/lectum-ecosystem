@@ -418,3 +418,28 @@ sessao ausente/assumida por conta, credencial invalida, campos extras, permissao
 idempotencia. Sem API simulada. Sem schema, UI ou dependencia nova. Flag opcional
 documentada; rollback desliga admissao preservando registros. Nao ligar antes de
 conectar emissor confiavel e transporte do frontend; nao ha coleta publica ativa.
+
+## TASK-426 - Binding e envio cumulativo no navegador (2026-12-20)
+
+O tracker recebe distributionExposureId opcional. Ausencia de ID ou permissao
+nao inicia o novo coletor. Nao reaproveita segundos da analytics legada como
+exposicao qualificada. Binding mantem um unico observador ativo por entrega,
+acumulador e origem monotona compartilhados nas trocas de player. Cleanup antigo
+e idempotente e nao interrompe o observador substituto.
+
+Transporte mantem uma requisicao em voo e apenas o snapshot cumulativo mais novo
+pendente. Timeout 10s e duas retentativas, espacadas em 2s e 4s, apenas para falha
+de rede, timeout, 429 ou 5xx. Recusa, flag desligada ou contrato incompativel
+encerram o envio daquela entrega no documento. Escopo de permissao e identidade
+sao checados antes de cada envio; cancelamento aborta a requisicao pendente.
+Cancelamento nao garante desfazer trabalho ja recebido pelo servidor.
+
+Sem persistencia de outbox: memoria limitada a 100 entregas no documento, sem
+evict/restart de IDs. Saturacao desabilita novas coletas, nunca a reproducao.
+Keepalive apenas ate 48KB; payload maior vai inteiro em fetch normal. Perda ao
+fechar pagina e preferivel a truncar evidencia ou bloquear navegacao. Cookie-auth
+usa cabecalho e credenciais existentes; guest omite cookies. Sem logs de payload.
+
+O emissor confiavel ainda deve preencher o ID nas superficies reais; este binding
+opcional nao ativa o algoritmo. Sem novo layout, env ou dependencia. Rollback pode
+remover o campo/binding ou desligar a flag backend, mantendo contratos antigos.

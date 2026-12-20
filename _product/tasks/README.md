@@ -3006,3 +3006,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 423 | [TASK-423 - Emissao e admissao de exposicoes](TASK-423-exposure-issuance-admission.md) | Validada localmente; integracao publica pendente |
 | 424 | [TASK-424 - Coletor de reproducao qualificada](TASK-424-browser-qualified-playback.md) | Validada localmente; conexao ao feed pendente |
 | 425 | [TASK-425 - Admissao HTTP de exposicoes](TASK-425-exposure-http-admission.md) | Validada localmente; desativada |
+| 426 | [TASK-426 - Transporte de exposicoes no navegador](TASK-426-exposure-browser-transport.md) | Validada localmente; emissor pendente |

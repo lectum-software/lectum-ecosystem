@@ -1,0 +1,113 @@
+import type { DistributionPlaybackInterval } from "./distribution-playback";
+
+export type ExposureSnapshot = {
+  exposureId: string;
+  visitor_id: string;
+  session_id: string;
+  measurement_allowed: true;
+  intervals: DistributionPlaybackInterval[];
+};
+
+type Options = {
+  permitted: () => boolean;
+  send: (snapshot: ExposureSnapshot, signal: AbortSignal) => Promise<Response>;
+  schedule?: (callback: () => void, delayMs: number) => () => void;
+};
+
+const scheduleDefault = (callback: () => void, delayMs: number) => {
+  const timer = setTimeout(callback, delayMs);
+  return () => clearTimeout(timer);
+};
+
+// One cumulative snapshot in flight, one latest replacement, no persistent outbox.
+export function createExposureTransport({ permitted, send, schedule = scheduleDefault }: Options) {
+  let pending: ExposureSnapshot | null = null;
+  let request: AbortController | null = null;
+  let cancelRetry: (() => void) | null = null;
+  let stopped = false;
+  let failures = 0;
+  let identity: string | null = null;
+  let acceptedMs = 0;
+  let queuedMs = 0;
+
+  const stop = () => {
+    stopped = true;
+    pending = null;
+    cancelRetry?.();
+    cancelRetry = null;
+    request?.abort();
+  };
+  const allowed = () => {
+    if (stopped) return false;
+    if (permitted()) return true;
+    stop();
+    return false;
+  };
+  const milliseconds = (snapshot: ExposureSnapshot) =>
+    snapshot.intervals.reduce((sum, interval) => sum + interval.endMs - interval.startMs, 0);
+
+  const drain = async () => {
+    if (!allowed() || request || cancelRetry || !pending) return;
+    const snapshot = pending;
+    pending = null;
+    const controller = new AbortController();
+    request = controller;
+    const cancelTimeout = schedule(() => controller.abort(), 10_000);
+    let retryable = false;
+    try {
+      const response = await send(snapshot, controller.signal);
+      if (!allowed()) return;
+      if (response.status === 429 || response.status >= 500) {
+        retryable = true;
+      } else if (response.status === 200) {
+        const body: unknown = await response.json().catch(() => null);
+        if (!allowed()) return;
+        if (body && typeof body === "object" && "accepted" in body && body.accepted === true) {
+          acceptedMs = Math.max(acceptedMs, milliseconds(snapshot));
+          failures = 0;
+        } else stop();
+      } else {
+        // Disabled, rejected or incompatible routes must not become retry loops.
+        stop();
+      }
+    } catch {
+      retryable = true;
+    } finally {
+      cancelTimeout();
+      request = null;
+    }
+    if (!allowed()) return;
+    if (retryable) {
+      failures += 1;
+      if (failures >= 3) {
+        stop();
+        return;
+      }
+      pending ??= snapshot;
+      cancelRetry = schedule(() => {
+        cancelRetry = null;
+        void drain();
+      }, failures * 2_000);
+      return;
+    }
+    void drain();
+  };
+
+  return {
+    enqueue(snapshot: ExposureSnapshot) {
+      if (!allowed() || snapshot.intervals.length === 0) return;
+      const key = JSON.stringify([snapshot.exposureId, snapshot.visitor_id, snapshot.session_id]);
+      if (identity !== null && identity !== key) {
+        stop();
+        return;
+      }
+      identity = key;
+      if (milliseconds(snapshot) <= Math.max(acceptedMs, queuedMs)) return;
+      if (pending && milliseconds(snapshot) <= milliseconds(pending)) return;
+      queuedMs = milliseconds(snapshot);
+      pending = { ...snapshot, intervals: snapshot.intervals.map((interval) => ({ ...interval })) };
+      void drain();
+    },
+    stop,
+  };
+}

@@ -94,6 +94,8 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-425 monta admissao HTTP desativada por padrao, revalidando permissao e
   sessao existente, sem criar exposicoes. Transporte frontend e emissor no feed
   ainda precisam ser conectados e validados juntos.
+- TASK-426 conecta o coletor a transporte limitado e binding opcional de entrega;
+  emissao publica confiavel e validacao ponta a ponta continuam pendentes.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

@@ -45,11 +45,17 @@ try {
     await video.play();
     window.permitted = true;
     window.samples = [];
-    window.stopTracking = tracker.observeDistributionPlayback({
-      video,
-      permitted: () => window.permitted,
-      onSnapshot: (snapshot) => window.samples.push(snapshot),
-    });
+    const accumulator = new tracker.DistributionPlaybackAccumulator();
+    const startedAt = performance.now();
+    window.attachTracking = (element) =>
+      tracker.observeDistributionPlayback({
+        video: element,
+        accumulator,
+        startedAt,
+        permitted: () => window.permitted,
+        onSnapshot: (snapshot) => window.samples.push(snapshot),
+      });
+    window.stopTracking = window.attachTracking(video);
   }, compiled);
   await page.waitForFunction(() => window.samples.length > 0, { timeout: 15000 });
   const total = () =>
@@ -65,18 +71,39 @@ try {
   await page.waitForTimeout(5500);
   const offscreenMs = await total();
   assert.ok(offscreenMs - visibleMs < 500, `offscreen gained: ${offscreenMs - visibleMs}`);
+  await page.evaluate(async () => {
+    const oldVideo = document.querySelector("video");
+    const oldCleanup = window.stopTracking;
+    oldCleanup();
+    const replacement = oldVideo.cloneNode();
+    replacement.srcObject = oldVideo.srcObject;
+    oldVideo.pause();
+    oldVideo.replaceWith(replacement);
+    window.scrollTo(0, 0);
+    await replacement.play();
+    window.stopTracking = window.attachTracking(replacement);
+    oldCleanup();
+  });
+  await page.waitForTimeout(5500);
+  const remountedMs = await total();
+  assert.ok(
+    remountedMs - offscreenMs >= 3500 && remountedMs - offscreenMs <= 5500,
+    `replacement gained: ${remountedMs - offscreenMs}`,
+  );
   await page.evaluate(() => {
     window.permitted = false;
     window.scrollTo(0, 0);
   });
   await page.waitForTimeout(5500);
-  assert.equal(await total(), offscreenMs);
+  assert.equal(await total(), remountedMs);
   await page.evaluate(() => {
     window.stopTracking();
     clearInterval(window.animationTimer);
     for (const track of document.querySelector("video").srcObject.getTracks()) track.stop();
   });
-  console.log(JSON.stringify({ visibleMs, offscreenMs, revokedMs: await total(), passed: true }));
+  console.log(
+    JSON.stringify({ visibleMs, offscreenMs, remountedMs, revokedMs: await total(), passed: true }),
+  );
 } finally {
   await browser.close();
 }

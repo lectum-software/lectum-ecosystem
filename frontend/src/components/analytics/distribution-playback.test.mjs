@@ -126,8 +126,11 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
       currentTime: 0,
       playbackRate: 1,
     });
+    const accumulator = new DistributionPlaybackAccumulator();
     const stop = observeDistributionPlayback({
       video,
+      accumulator,
+      startedAt: 0,
       permitted: () => permission,
       onSnapshot: (intervals) => snapshots.push(intervals),
     });
@@ -160,15 +163,30 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
       snapshots[2].reduce((sum, item) => sum + item.endMs - item.startMs, 0),
       15000,
     );
+    stop();
+    time += 30000;
+    const stopSecondPlayer = observeDistributionPlayback({
+      video,
+      accumulator,
+      startedAt: 0,
+      permitted: () => permission,
+      onSnapshot: (intervals) => snapshots.push(intervals),
+    });
+    intersection([{ target: video, isIntersecting: true, intersectionRatio: 0.8 }]);
+    for (let i = 0; i < 10; i++) tick();
+    stop(); // React may detach the previous ref after the replacement is mounted.
+    for (let i = 0; i < 10; i++) tick();
+    assert.equal(snapshots.length, 4);
+    assert.equal(total(accumulator), 20000);
     permission = false;
     tick();
     assert.equal(disconnected, true);
     assert.equal(cancelled, true);
     permission = true;
-    stop();
+    stopSecondPlayer();
     video.dispatchEvent(new Event("playing"));
     for (let i = 0; i < 20; i++) tick();
-    assert.equal(snapshots.length, 3);
+    assert.equal(snapshots.length, 4);
   } finally {
     if (originalObserver) globalThis.IntersectionObserver = originalObserver;
     else delete globalThis.IntersectionObserver;

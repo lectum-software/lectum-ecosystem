@@ -92,6 +92,8 @@ type PlaybackObserverOptions = {
   video: HTMLVideoElement;
   permitted: () => boolean;
   onSnapshot: (intervals: DistributionPlaybackInterval[]) => void;
+  accumulator?: DistributionPlaybackAccumulator;
+  startedAt?: number;
 };
 
 // The caller must bind this collector to a server-issued exposure and consent scope.
@@ -100,12 +102,14 @@ export function observeDistributionPlayback({
   video,
   permitted,
   onSnapshot,
+  accumulator = new DistributionPlaybackAccumulator(),
+  startedAt: sharedStartedAt,
 }: PlaybackObserverOptions) {
-  const accumulator = new DistributionPlaybackAccumulator();
   const doc = video.ownerDocument;
   const win = doc.defaultView;
   if (!win || !permitted() || typeof IntersectionObserver === "undefined") return () => {};
-  const startedAt = win.performance.now();
+  const startedAt = sharedStartedAt ?? win.performance.now();
+  accumulator.boundary();
   let visibleFraction = 0;
   let buffering = video.readyState < 3;
   let stopped = false;
@@ -221,6 +225,7 @@ export function observeDistributionPlayback({
     if (ticks % 20 === 0) flush();
   }, 250);
   return () => {
+    if (stopped) return;
     boundary();
     flush();
     cleanup();
