@@ -125,6 +125,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   preservando contexto e identidade da midia. Ainda sem ligacao ao feed publico.
 - TASK-437 prepara contagens de visita ao perfil por video/contexto, sem confundir
   visita precoce com exposicao qualificada ou resultado de WhatsApp.
+- TASK-438 persiste acoes auxiliares somente com exposicao confiavel e mutacao
+  real autenticada, com deduplicacao concorrente. Transporte frontend e consulta
+  conjunta de performance permanecem pendentes; API segue desligada por padrao.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

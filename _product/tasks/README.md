@@ -3018,3 +3018,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 435 | [TASK-435 - Consulta de conversao por video e contexto](TASK-435-conversion-evidence-cohorts.md) | Validada localmente; sem ativacao |
 | 436 | [TASK-436 - Conversao real na composicao interna do feed](TASK-436-feed-conversion-ranking.md) | Validada localmente; sem ativacao |
 | 437 | [TASK-437 - Evidencia de visitas ao perfil por video](TASK-437-profile-visit-evidence.md) | Validada localmente; sem ativacao |
+| 438 | [TASK-438 - Atribuicao confiavel das acoes auxiliares](TASK-438-video-action-attribution.md) | Validada localmente; sem ativacao |

@@ -757,3 +757,37 @@ Integracao e typecheck em Node 24.24.0; check padrao com 1774 aprovados e
 84 skips. Build e guards passaram; /health, /ready e /ping responderam 200
 no app compilado local, flags desligadas e versao conferida. Scripts pnpm
 ainda usam Node 24.16.0. Sem alteracao de toolchain nem ativacao produtiva.
+
+## TASK-438: atribuicao autenticada de acoes auxiliares
+
+Util, salvar, compartilhar e favoritar sao admitidos por exposicao emitida,
+com identidade, consentimento, catalogo e midia revalidados. A fonte precisa
+ser uma mutacao real do mesmo usuario e alvo posterior a entrega. O cliente
+nao fornece peso, horario ou identificador da fonte. Nao pontuar simples toque.
+
+Tabela distribution_video_actions preserva a primeira observacao positiva por
+exposicao/acao. Unicidade adicional da revisao da fonte impede atribui-la a
+varias entregas; lock transacional serializa disputas do mesmo ator/acao.
+Repeticoes da mesma entrega sao idempotentes. Acoes desfeitas nao admitem nova
+observacao positiva; registros admitidos sao historicos, nao espelhos do estado
+atual do botao. A consulta conjunta futura deve explicitar essa semantica.
+
+Rota /action usa as duas flags existentes de distribuicao no limite HTTP,
+ambas desativadas por padrao. Servico interno segue o padrao dos demais servicos:
+valida identidade/permissao, mas nao decide ativacao HTTP. Sem sessao criada
+implicitamente. Compartilhamento anonimo aguarda identidade confiavel entre
+dispositivo legado e visitante. Nao altera os pesos aprovados nem o ledger.
+
+Migration expansiva: aplicar antes do backend novo; codigo antigo ignora tabela.
+Rollback de codigo preserva tabela. FK cascade acompanha exclusao da exposicao.
+Volume limitado a quatro registros por entrega; sem backfill. Conferir migration
+aplicada e integridade dos dois indices unicos antes de habilitar a rota.
+Sem nova dependencia, segredo, flag ou layout. Frontend, coorte conjunta e
+rollup duravel continuam pendentes. Nao autoriza limpeza dos eventos de 90 dias.
+
+Validacao TASK-438 (0.1.979): migration/generate em banco isolado; 55 testes
+reais PostgreSQL/HTTP passaram sem skips. Backend check passou com 1774 testes
+aprovados e 84 skips opt-in. Build e typecheck passaram; app compilado respondeu
+200 em /health, /ready e /ping com flags desligadas e versao conferida.
+Integracao/typecheck direto em Node 24.24.0; scripts pnpm ainda em 24.16.0
+com aviso de engine, sem mudanca de toolchain. Sem push/deploy.

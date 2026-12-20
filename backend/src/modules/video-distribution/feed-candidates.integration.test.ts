@@ -600,6 +600,10 @@ test("feed catalog validates original and reply candidates before ranking", {
       const { verifyFeedConversion } = await import("./feed-conversion.integration-support");
       await verifyFeedConversion(nested, db, activationId, professionalId, slug);
     });
+    await t.test("auxiliary actions use real mutations and authenticated HTTP", async (nested) => {
+      const { verifyVideoActions } = await import("./video-action.integration-support");
+      await verifyVideoActions(nested, db, activationId, professionalId);
+    });
   } finally {
     await db.distribution_video_exposure.deleteMany({ where: { activation_id: activationId } });
     await db.distribution_initial_position.deleteMany({ where: { activation_id: activationId } });

@@ -1066,12 +1066,25 @@ model distribution_video_exposure {
   professional user @relation("exposure_professional", fields: [professional_id], references: [id], onDelete: Cascade)
   actor user? @relation("exposure_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
   profile_entries distribution_profile_entry[]
+  video_actions distribution_video_action[]
   attributed_contacts contact_request[] @relation("contact_video_exposure")
   @@index([activation_id, professional_id, context_key, qualified], map: "distribution_exposure_context_idx")
   @@index([activation_id, visitor_key, professional_id], map: "distribution_exposure_visitor_idx")
   @@index([actor_user_id])
   @@index([issued_at])
   @@map("distribution_video_exposures")
+}
+
+model distribution_video_action {
+  exposure_id String
+  action String
+  source_key String
+  occurred_at DateTime
+  exposure distribution_video_exposure @relation(fields: [exposure_id], references: [id], onDelete: Cascade)
+  @@id([exposure_id, action])
+  @@unique([action, source_key], map: "distribution_video_action_source_key")
+  @@index([occurred_at])
+  @@map("distribution_video_actions")
 }
 
 model distribution_profile_entry {
