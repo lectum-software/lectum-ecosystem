@@ -535,3 +535,25 @@ coleta daquela entrega para, sem loop ou impacto na reproducao.
 Nao ha mudanca de esquema, dependencia, tela ou fila. Duracao continua fixada
 no servidor; assets sem duracao nao recebem percentual inferido. Flags false.
 Consolidacao dos demais sinais e uso no feed adaptativo seguem pendentes.
+
+## TASK-431 - Coortes de retencao observada (2026-12-20)
+
+Consultar as exposicoes qualificadas persistidas em transacao RepeatableRead:
+videos candidatos e referencia devem ver o mesmo estado dos heartbeats. Isolar
+ativacao, contexto exato e janela [inicio, fim), com inicio nunca anterior a
+ativacao. Limitar candidatos a 100 e agregar no PostgreSQL, sem carregar
+historico individual nem devolver identificadores de visitantes.
+
+Referencia usa videos fora de TODOS os candidatos, incluindo autores diferentes.
+Faixas sao mutuamente exclusivas; uma atualizacao para 50% substitui 25%, nao
+produz duas observacoes. Retencao nullable vira oportunidade desconhecida,
+nao faixa zero. Totais de duracao/cobertura/tempo efetivo incluem somente
+medicoes completas. Expor separadamente oportunidades qualificadas e medidas
+para impedir que ausencia de telemetria seja interpretada como desinteresse.
+
+O leitor nao cria evidencia sintetica de conversao ou acoes, nao altera fila
+nem aplica escore ao feed. Consulta nao equivale a consolidacao persistente:
+nao habilita exclusao apos 90 dias. Atribuicao de contato, demais sinais e
+agregacao duravel continuam dependencias antes do classificador publico.
+Sem novo schema, rota, dependencia, layout ou flag; rollback de codigo.
+Reavaliar plano/indices e custo do baseline com volume antes da ativacao.

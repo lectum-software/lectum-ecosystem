@@ -3011,3 +3011,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 428 | [TASK-428 - Pesos aprovados dos sinais de video](TASK-428-approved-video-signal-weights.md) | Validada localmente; integracao pendente |
 | 429 | [TASK-429 - Retencao persistente por exposicao](TASK-429-retention-heartbeat-storage.md) | Validada localmente; desativada |
 | 430 | [TASK-430 - Retencao medida no navegador](TASK-430-browser-retention-evidence.md) | Validada localmente; desativada |
+| 431 | [TASK-431 - Consulta de evidencias reais de retencao](TASK-431-retention-evidence-cohorts.md) | Validada localmente; desativada |

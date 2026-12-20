@@ -108,6 +108,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-430 conecta trechos medidos no navegador ao heartbeat, negociando suporte
   com o backend antes de ampliar o contrato. Validacao local concluida;
   nao ativa coleta nem altera a fila.
+- TASK-431 prepara consulta consistente de retencao por video/contexto/periodo,
+  separando desconhecido de faixa zero e excluindo candidatos da referencia.
+  Validacao local concluida com PostgreSQL real; ainda sem classificador publico conectado.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.
