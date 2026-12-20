@@ -491,3 +491,24 @@ O peso 1,0 do WhatsApp nao autoriza transformar outras acoes em contatos.
 Nenhum modulo de fila ou persistencia de resultados e alterado. Coleta e
 consolidacao de sinais auxiliares seguem pendentes antes de conectar esta
 politica ao feed publico. Sem esquema, tela ou ativacao nova.
+
+## TASK-429 - Persistencia de retencao por exposicao (2026-12-20)
+
+Adicionar colunas nullable a distribution_video_exposures para duracao fixada
+na emissao, cobertura unica, tempo efetivo de retencao e maior faixa atingida.
+Duracao vem do video_asset validado; video legado sem metadado permanece sem
+percentual. Nunca copiar duracao enviada pelo navegador ou converter tempos
+historicos em cobertura. Heartbeats antigos continuam aceitos.
+
+Intervalos novos informam inicio/fim na midia e velocidade juntos. Relacao entre
+relogio de exposicao e avanco da midia e validada (tolerancia de 2ms para
+arredondamento), com continuidade temporal sem sobreposicoes. Replays nao
+ampliam cobertura; salto sem reproducao, stall e metadados parciais nao qualificam.
+Visibilidade, pausa, buffering e permissao seguem regras existentes.
+
+Atualizar maximos cumulativos sob o mesmo lock transacional da exposicao. Retries
+e chegada fora de ordem nao reduzem evidencia nem criam segunda oportunidade.
+Campos novos nao alteram a fila de contatos. Integracao real usa somente banco
+local isolado. Migration expansiva antes do backend; rollback de codigo preserva
+colunas. Flags continuam false. Frontend ainda nao envia esses campos; conectar
+coletor, consolidacao e ranking e trabalho posterior, nao uma capacidade ativa.

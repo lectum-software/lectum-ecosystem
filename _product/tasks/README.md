@@ -3009,3 +3009,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 426 | [TASK-426 - Transporte de exposicoes no navegador](TASK-426-exposure-browser-transport.md) | Validada localmente; emissor pendente |
 | 427 | [TASK-427 - Emissao de exposicoes nas entregas do feed](TASK-427-feed-exposure-emission.md) | Validada localmente; desativada |
 | 428 | [TASK-428 - Pesos aprovados dos sinais de video](TASK-428-approved-video-signal-weights.md) | Validada localmente; integracao pendente |
+| 429 | [TASK-429 - Retencao persistente por exposicao](TASK-429-retention-heartbeat-storage.md) | Validada localmente; desativada |

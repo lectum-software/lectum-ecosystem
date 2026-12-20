@@ -135,11 +135,55 @@ test("qualified exposure storage is durable, concurrent, permission-gated and co
       async () => true,
       () => now,
     );
+    const retained = { ...issued, id: randomUUID(), durationMs: 20000 };
+    const media = (endMs: number) => ({
+      ...interval(endMs),
+      mediaStartMs: 0,
+      mediaEndMs: endMs,
+      playbackRate: 1,
+    });
+    assert.equal(await repo.record(viewer, retained, []), "created");
+    await Promise.all(
+      [5000, 10000, 15000, 20000, 5000].map((ms) => repo.record(viewer, retained, [media(ms)])),
+    );
+    const stored = await db.distribution_video_exposure.findUniqueOrThrow({
+      where: { id: retained.id },
+    });
+    assert.equal(stored.duration_ms, 20000);
+    assert.equal(stored.unique_watched_ms, 20000);
+    assert.equal(stored.retention_effective_ms, 20000);
+    assert.equal(stored.retention_tier, 100);
+    assert.equal(stored.effective_ms, 20000);
+    assert.equal(await repo.record(viewer, retained, [media(5000)]), "unchanged");
+    await repo.record(viewer, retained, [interval(25000)]);
+    assert.equal(
+      (await db.distribution_video_exposure.findUniqueOrThrow({ where: { id: retained.id } }))
+        .retention_tier,
+      100,
+    );
+    assert.equal(
+      await repo.record({ ...viewer, measurementAllowed: false }, retained, [media(20000)]),
+      "not-permitted",
+    );
+    assert.equal(
+      await repo.record({ ...viewer, userId: otherActor }, retained, [media(20000)]),
+      "conflict",
+    );
+    assert.equal(
+      await repo.record(viewer, { ...retained, durationMs: 30000 }, [media(20000)]),
+      "conflict",
+    );
+    await assert.rejects(repo.record(viewer, retained, [media(20001)]));
+    assert.equal(
+      (await db.distribution_video_exposure.findUniqueOrThrow({ where: { id: issued.id } }))
+        .retention_tier,
+      null,
+    );
     assert.equal(
       (await fresh.qualifiedCounts(professional, issued.contextKey, [issued.videoKey])).get(
         issued.videoKey,
       ),
-      2,
+      3,
     );
     await db.user.update({ where: { id: professional }, data: { active: false } });
     assert.equal(await repo.record(viewer, issued, [interval(7000)]), "unavailable");

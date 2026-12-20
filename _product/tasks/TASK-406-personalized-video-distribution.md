@@ -102,6 +102,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-428 registra os pesos enviados pelo usuario e implementa avaliacao auxiliar
   por oportunidade, com faixas exclusivas de retencao e conversao primaria.
   Coleta/consolidacao desses sinais e conexao ao feed publico seguem pendentes.
+- TASK-429 prepara admissao e persistencia de retencao por exposicao, com
+  duracao confiavel do asset e compatibilidade com heartbeats antigos.
+  Frontend ainda nao envia os trechos de midia; coleta permanece desativada.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

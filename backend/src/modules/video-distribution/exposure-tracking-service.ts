@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { PrismaClient } from "@/external/generated/prisma/client";
+import { videoAssetIdFromReference } from "@/infra/video-stream/reference";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { DistributionExposureRepository } from "./exposure-repository";
@@ -9,6 +10,7 @@ import {
   DistributionFeedCandidatesRepository,
   type FeedVideoCandidate,
 } from "./feed-candidates-repository";
+import { measuredRetention, trustedVideoDurationMs } from "./retention-snapshot";
 
 const intervalSchema = z
   .object({
@@ -18,9 +20,18 @@ const intervalSchema = z
     playing: z.boolean(),
     buffering: z.boolean(),
     documentVisible: z.boolean(),
+    mediaStartMs: z.number().int().min(0).max(2_147_483_647).optional(),
+    mediaEndMs: z.number().int().min(1).max(2_147_483_647).optional(),
+    playbackRate: z.number().positive().max(16).optional(),
   })
   .strict()
-  .refine((interval) => interval.endMs > interval.startMs);
+  .refine((interval) => interval.endMs > interval.startMs)
+  .refine((interval) => {
+    const count = [interval.mediaStartMs, interval.mediaEndMs, interval.playbackRate].filter(
+      (value) => value !== undefined,
+    ).length;
+    return count === 0 || count === 3;
+  });
 
 export const exposureHeartbeatSchema = z
   .object({
@@ -74,6 +85,13 @@ export class DistributionExposureTracking {
     )
       return null;
     const contextKey = `${delivery.surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
+    const assetId = videoAssetIdFromReference(candidate.mediaUrl);
+    const asset = assetId
+      ? await this.db.video_asset.findUnique({
+          where: { id: assetId },
+          select: { duration_seconds: true },
+        })
+      : null;
     const status = await this.exposures.record(
       viewer,
       {
@@ -82,6 +100,7 @@ export class DistributionExposureTracking {
         videoKey: exposureVideoKey(candidate),
         contextKey,
         issuedAt: delivery.issuedAt,
+        durationMs: trustedVideoDurationMs(asset?.duration_seconds),
       },
       [],
     );
@@ -110,6 +129,11 @@ export class DistributionExposureTracking {
     const elapsed = this.now().getTime() - row.issued_at.getTime();
     if (elapsed < 0 || parsed.data.intervals.some((interval) => interval.endMs > elapsed))
       return "invalid" as const;
+    try {
+      measuredRetention(parsed.data.intervals, row.duration_ms);
+    } catch {
+      return "invalid" as const;
+    }
     return this.exposures.record(
       viewer,
       {
@@ -118,6 +142,7 @@ export class DistributionExposureTracking {
         videoKey: row.video_key,
         contextKey: row.context_key,
         issuedAt: row.issued_at,
+        durationMs: row.duration_ms,
       },
       parsed.data.intervals,
     );

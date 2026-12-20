@@ -1,7 +1,8 @@
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
 import type { DistributionViewer } from "./contacted-professionals-repository";
-import { type PlaybackInterval, qualifiedExposure } from "./exposure-policy";
+import { qualifiedExposure } from "./exposure-policy";
+import { type MeasuredPlaybackInterval, measuredRetention } from "./retention-snapshot";
 
 // Issued by the server after catalog validation, never copied from a client body.
 // An exposure ID is reused for every heartbeat/retry of the same delivered item.
@@ -11,6 +12,7 @@ export type IssuedVideoExposure = {
   videoKey: string;
   contextKey: string;
   issuedAt: Date;
+  durationMs?: number | null;
 };
 
 export class DistributionExposureRepository {
@@ -25,7 +27,7 @@ export class DistributionExposureRepository {
     viewer: DistributionViewer,
     issued: IssuedVideoExposure,
     // Complete normalized cumulative snapshot on the exposure clock, not deltas.
-    intervals: readonly PlaybackInterval[],
+    intervals: readonly MeasuredPlaybackInterval[],
   ) {
     if (!viewer.measurementAllowed || (!viewer.userId && !viewer.visitorKey))
       return "not-permitted" as const;
@@ -46,6 +48,14 @@ export class DistributionExposureRepository {
     )
       throw new Error("Invalid exposure snapshot");
     const evidence = qualifiedExposure(intervals);
+    if (
+      issued.durationMs != null &&
+      (!Number.isSafeInteger(issued.durationMs) ||
+        issued.durationMs <= 0 ||
+        issued.durationMs > 2_147_483_647)
+    )
+      throw new Error("Invalid exposure media duration");
+    const retention = measuredRetention(intervals, issued.durationMs);
     if (evidence.effectiveVisiblePlaybackMs > 2_147_483_647)
       throw new Error("Invalid exposure duration");
     if (viewer.userId === issued.professionalId) return "self-view" as const;
@@ -88,16 +98,36 @@ export class DistributionExposureRepository {
           existing.professional_id !== issued.professionalId ||
           existing.video_key !== issued.videoKey ||
           existing.context_key !== issued.contextKey ||
+          existing.duration_ms !== (issued.durationMs ?? null) ||
           existing.issued_at.getTime() !== issued.issuedAt.getTime()
         )
           return "conflict" as const;
-        if (evidence.effectiveVisiblePlaybackMs <= existing.effective_ms)
+        const retentionData = retention
+          ? {
+              unique_watched_ms: Math.max(
+                existing.unique_watched_ms ?? 0,
+                retention.uniqueWatchedMs,
+              ),
+              retention_effective_ms: Math.max(
+                existing.retention_effective_ms ?? 0,
+                retention.effectiveVisiblePlaybackMs,
+              ),
+              retention_tier: Math.max(existing.retention_tier ?? 0, retention.tier),
+            }
+          : {};
+        const retentionChanged =
+          retention &&
+          (existing.unique_watched_ms !== retentionData.unique_watched_ms ||
+            existing.retention_effective_ms !== retentionData.retention_effective_ms ||
+            existing.retention_tier !== retentionData.retention_tier);
+        if (evidence.effectiveVisiblePlaybackMs <= existing.effective_ms && !retentionChanged)
           return "unchanged" as const;
         await tx.distribution_video_exposure.update({
           where: { id: issued.id },
           data: {
-            effective_ms: evidence.effectiveVisiblePlaybackMs,
-            qualified: evidence.qualified,
+            effective_ms: Math.max(existing.effective_ms, evidence.effectiveVisiblePlaybackMs),
+            qualified: existing.qualified || evidence.qualified,
+            ...retentionData,
           },
         });
         return "updated" as const;
@@ -114,6 +144,10 @@ export class DistributionExposureRepository {
           issued_at: issued.issuedAt,
           effective_ms: evidence.effectiveVisiblePlaybackMs,
           qualified: evidence.qualified,
+          duration_ms: issued.durationMs,
+          unique_watched_ms: retention?.uniqueWatchedMs,
+          retention_effective_ms: retention?.effectiveVisiblePlaybackMs,
+          retention_tier: retention?.tier,
         },
       });
       return "created" as const;

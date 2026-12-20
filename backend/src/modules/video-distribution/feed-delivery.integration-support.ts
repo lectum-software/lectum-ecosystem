@@ -149,6 +149,43 @@ export async function verifyFeedDelivery(
     };
     assert.deepEqual(await (await request("/exposure", heartbeat)).json(), { accepted: true });
     assert.deepEqual(await (await request("/exposure", heartbeat)).json(), { accepted: true });
+    const replyExposureId = measured.find((post) => post.id === patientPostId)
+      ?.highlighted_professional_reply?.distribution_exposure_id;
+    assert.ok(replyExposureId);
+    const retentionHeartbeat = {
+      ...heartbeat,
+      exposureId: replyExposureId,
+      intervals: heartbeat.intervals.map((interval) => ({
+        ...interval,
+        mediaStartMs: 0,
+        mediaEndMs: 5000,
+        playbackRate: 1,
+      })),
+    };
+    assert.deepEqual(await (await request("/exposure", retentionHeartbeat)).json(), {
+      accepted: true,
+    });
+    assert.deepEqual(await (await request("/exposure", retentionHeartbeat)).json(), {
+      accepted: true,
+    });
+    const retentionRow = await db.distribution_video_exposure.findUniqueOrThrow({
+      where: { id: replyExposureId },
+    });
+    assert.equal(retentionRow.unique_watched_ms, 5000);
+    assert.equal(retentionRow.retention_tier, 50);
+    assert.equal(
+      (await request("/exposure", { ...retentionHeartbeat, durationMs: 1 })).status,
+      400,
+    );
+    assert.equal(
+      (
+        await request("/exposure", {
+          ...retentionHeartbeat,
+          intervals: [{ ...retentionHeartbeat.intervals[0], mediaEndMs: 10001 }],
+        })
+      ).status,
+      400,
+    );
     assert.equal(
       (await db.distribution_video_exposure.findUniqueOrThrow({ where: { id: exposureId } }))
         .effective_ms,

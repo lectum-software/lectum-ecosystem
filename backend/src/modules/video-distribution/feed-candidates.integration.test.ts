@@ -320,6 +320,10 @@ test("feed catalog validates original and reply candidates before ranking", {
     await t.test(
       "issued exposure admits only its viewer and unchanged eligible media",
       async () => {
+        await db.video_asset.update({
+          where: { id: replyAsset.id },
+          data: { duration_seconds: 10 },
+        });
         const issuedAt = new Date();
         const now = new Date(issuedAt.getTime() + 10_000);
         const tracking = new DistributionExposureTracking(
@@ -363,6 +367,30 @@ test("feed catalog validates original and reply candidates before ranking", {
         };
         assert.equal(await tracking.heartbeat(viewer, body), "updated");
         assert.equal(await tracking.heartbeat(viewer, body), "unchanged");
+        const retainedBody = {
+          ...body,
+          intervals: body.intervals.map((interval) => ({
+            ...interval,
+            mediaStartMs: 0,
+            mediaEndMs: 5000,
+            playbackRate: 1,
+          })),
+        };
+        assert.equal(await tracking.heartbeat(viewer, retainedBody), "updated");
+        assert.equal(await tracking.heartbeat(viewer, retainedBody), "unchanged");
+        const retainedRow = await db.distribution_video_exposure.findUniqueOrThrow({
+          where: { id: delivery.id },
+        });
+        assert.equal(retainedRow.duration_ms, 10000);
+        assert.equal(retainedRow.unique_watched_ms, 5000);
+        assert.equal(retainedRow.retention_tier, 50);
+        assert.equal(
+          await tracking.heartbeat(viewer, {
+            ...retainedBody,
+            intervals: [{ ...retainedBody.intervals[0], mediaEndMs: 10001 }],
+          }),
+          "invalid",
+        );
         assert.equal(await tracking.heartbeat(viewer, { ...body, professionalId }), "invalid");
         assert.equal(
           await tracking.heartbeat(viewer, { ...body, exposureId: randomUUID() }),

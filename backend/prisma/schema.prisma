@@ -1057,6 +1057,10 @@ model distribution_video_exposure {
   issued_at DateTime
   effective_ms Int @default(0)
   qualified Boolean @default(false)
+  duration_ms Int?
+  unique_watched_ms Int?
+  retention_effective_ms Int?
+  retention_tier Int?
   updated_at DateTime @default(now()) @updatedAt
   activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
   professional user @relation("exposure_professional", fields: [professional_id], references: [id], onDelete: Cascade)
