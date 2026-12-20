@@ -91,6 +91,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-424 implementa coletor de reproducao visivel no navegador, separado da
   analytics legada. Testado com video real no Chrome; binding de entrega e
   transporte continuam pendentes, sem coleta publica habilitada.
+- TASK-425 monta admissao HTTP desativada por padrao, revalidando permissao e
+  sessao existente, sem criar exposicoes. Transporte frontend e emissor no feed
+  ainda precisam ser conectados e validados juntos.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

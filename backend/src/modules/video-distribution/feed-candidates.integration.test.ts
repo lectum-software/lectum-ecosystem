@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import type { AddressInfo } from "node:net";
 import { test } from "node:test";
+import express from "express";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
 import { DistributionContactResults } from "./contact-results-repository";
 import { ContactedProfessionalsRepository } from "./contacted-professionals-repository";
@@ -434,6 +437,112 @@ test("feed catalog validates original and reply candidates before ranking", {
             .effective_ms,
           6000,
         );
+      },
+    );
+    await t.test(
+      "HTTP snapshots require flags, existing session and matching issued exposure",
+      async () => {
+        const { distributionExposureRoutes } = await import(
+          "@/modules/api/public/analytics/distribution-exposure"
+        );
+        const previousFlags = [
+          process.env.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED,
+          process.env.VIDEO_DISTRIBUTION_RESULTS_ENABLED,
+        ];
+        const visitorId = randomUUID();
+        const sessionId = randomUUID();
+        const deliveryId = randomUUID();
+        const app = express();
+        app.use(express.json());
+        app.use("/exposure", distributionExposureRoutes(db, activationId));
+        const server = app.listen(0, "127.0.0.1");
+        await once(server, "listening");
+        const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}/exposure`;
+        const payload = {
+          exposureId: deliveryId,
+          visitor_id: visitorId,
+          session_id: sessionId,
+          measurement_allowed: true,
+          intervals: [
+            {
+              startMs: 0,
+              endMs: 5000,
+              visibleFraction: 0.8,
+              playing: true,
+              buffering: false,
+              documentVisible: true,
+            },
+          ],
+        };
+        const request = (body: unknown = payload, headers = {}) =>
+          fetch(base, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...headers },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(5000),
+          });
+        try {
+          delete process.env.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED;
+          assert.equal((await request()).status, 204);
+          process.env.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED = "true";
+          process.env.VIDEO_DISTRIBUTION_RESULTS_ENABLED = "true";
+          assert.deepEqual(await (await request()).json(), { accepted: false });
+          await db.visitor_session.create({
+            data: { visitor_id: visitorId, session_id: sessionId },
+          });
+          const tracking = new DistributionExposureTracking(db, activationId);
+          assert.deepEqual(
+            await tracking.issue(
+              { userId: null, visitorKey: visitorId, measurementAllowed: true },
+              {
+                ...(await responses()).candidates[0],
+                id: deliveryId,
+                issuedAt: new Date(),
+                surface: "post",
+              },
+            ),
+            { exposureId: deliveryId },
+          );
+          await new Promise((resolve) => setTimeout(resolve, 5100));
+          assert.equal((await request({ ...payload, professionalId })).status, 400);
+          assert.deepEqual(
+            await (await request({ ...payload, measurement_allowed: false })).json(),
+            { accepted: false },
+          );
+          assert.deepEqual(await (await request(payload, { Authorization: "invalid" })).json(), {
+            accepted: false,
+          });
+          assert.deepEqual(await (await request({ ...payload, session_id: randomUUID() })).json(), {
+            accepted: false,
+          });
+          const accepted = await request();
+          assert.equal(accepted.headers.get("cache-control"), "no-store");
+          assert.deepEqual(await accepted.json(), { accepted: true });
+          assert.deepEqual(await (await request()).json(), { accepted: true });
+          assert.equal(
+            (await db.distribution_video_exposure.findUniqueOrThrow({ where: { id: deliveryId } }))
+              .effective_ms,
+            5000,
+          );
+          await db.visitor_session.updateMany({
+            where: { visitor_id: visitorId },
+            data: { user_id: patientId },
+          });
+          assert.deepEqual(await (await request()).json(), { accepted: false });
+        } finally {
+          for (const [key, value] of [
+            ["VIDEO_DISTRIBUTION_EXPOSURES_ENABLED", previousFlags[0]],
+            ["VIDEO_DISTRIBUTION_RESULTS_ENABLED", previousFlags[1]],
+          ]) {
+            if (value === undefined) delete process.env[key!];
+            else process.env[key!] = value;
+          }
+          server.closeAllConnections();
+          await new Promise<void>((resolve, reject) =>
+            server.close((error) => (error ? reject(error) : resolve())),
+          );
+          await db.visitor_session.deleteMany({ where: { visitor_id: visitorId } });
+        }
       },
     );
     await t.test("limits reject invalid values before querying", async () => {

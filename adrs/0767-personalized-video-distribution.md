@@ -394,3 +394,27 @@ ou dados de producao. Nao mede atencao mental nem garante ausencia de sobreposic
 geometria e declaracao do navegador nao sao prova contra cliente adulterado.
 Sem UI nova, schema, dependencia ou env obrigatoria. Rollback remove modulo.
 Conexao ao feed e ao adaptador HTTP permanece pendente; nenhuma coleta ativada.
+
+## TASK-425 - Transporte HTTP de snapshots emitidos (2026-12-20)
+
+POST /api/public/analytics/distribution-exposure aceita o contrato estrito de
+snapshot mais visitor_id, session_id e measurement_allowed. Nunca emite exposicao
+ou recebe dados de entrega. Reutiliza optionalAuth e guardMeasurementIdentity:
+credenciais presentes mas nao resolvidas nao permitem fallback de medicao anonima.
+Permissao da conta e consultada novamente; sessao existente deve estar disponivel
+e sem outro dono. Nao cria nem vincula sessao. Visitante anonimo usa o par aleatorio
+da sessao existente e ID opaco da entrega, nao prova de identidade humana.
+
+VIDEO_DISTRIBUTION_EXPOSURES_ENABLED=false por padrao, em conjunto com resultados
+habilitados e marco persistido. Flags ausentes retornam 204 antes de auth/banco.
+Limiter local existente: 240 pedidos/IP/minuto, alem do limiter global. Nao e
+quota distribuida por cluster; ajustar por observacao antes de ativacao real.
+Payload invalido retorna 400 generico; indisponibilidade, falta de permissao e
+outro visitante nao revelam registros; erro interno retorna 503 sem detalhes.
+Respostas no-store; nenhuma identidade, URL ou tema em logs novos.
+
+Teste HTTP real usa Express, middleware real e PostgreSQL isolado, cobrindo flags,
+sessao ausente/assumida por conta, credencial invalida, campos extras, permissao e
+idempotencia. Sem API simulada. Sem schema, UI ou dependencia nova. Flag opcional
+documentada; rollback desliga admissao preservando registros. Nao ligar antes de
+conectar emissor confiavel e transporte do frontend; nao ha coleta publica ativa.
