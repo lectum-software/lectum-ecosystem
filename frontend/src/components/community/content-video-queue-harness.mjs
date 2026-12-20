@@ -25,6 +25,10 @@ const modules = {
     readFileSync(new URL("./content-video-queue-interactions.ts", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
   ).outputText,
+  "./content-video-feed-selection": ts.transpileModule(
+    readFileSync(new URL("./content-video-feed-selection.ts", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText,
   "@/api/errors": ts.transpileModule(
     readFileSync(new URL("../../api/errors.ts", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
@@ -57,6 +61,7 @@ export const harness = `
   const { createRoot } = require('react-dom/client');
   const { flushSync } = require('react-dom');
   const { useContentVideoQueue, contentVideoKey } = require('queue');
+  window.feedEntries = require('./content-video-feed-selection').feedVideoEntries;
   let root;
   let initial;
   let watchedVideoKeys;

@@ -222,3 +222,24 @@ autenticado/permissao de visitante e respeitar as flags de ativacao existentes.
 A persistencia do funil e a montagem de home/comunidades/reels ainda nao estao
 conectadas: este incremento nao representa retorno visual funcionando ponta a ponta.
 Sem schema, dependencia ou layout novos; sem push/deploy.
+
+## TASK-417: transporte do destaque entre feed e reels
+
+Home e comunidade passam selection=featured e a identidade de cada video que
+o card realmente exibe. O consumidor de reels seleciona somente essa midia,
+revalidada pelo endpoint existente, em vez de expandir todas as respostas do post.
+Profissionais com post original usam a midia original; posts de pacientes usam
+a resposta destacada. Carrosseis de imagem nao criam entradas de video ocultas.
+
+Identidade de entrada inclui resposta/midia, permitindo voltar ao mesmo post
+com outro video quando o feed o fornecer. A ordem e o espacamento pertencem ao
+produtor do feed; reels nao reordena essa sequencia por engajamento do post.
+Revision da paginacao permite atravessar paginas sem videos sem timeout falso.
+Video clicado indisponivel exibe erro; destaque posterior removido e pulado,
+nunca trocado silenciosamente por outra resposta. Erros transitorios permitem retry.
+
+Discussoes dentro do post e contribuicoes do perfil preservam o contrato anterior.
+A descoberta legada ao esgotar o feed passa a selecionar apenas os destaques
+nas comunidades seguintes. Substituir essa descoberta e o ranking legado pela
+fila adaptativa continua pendente: isto nao ativa o motor global nem a retomada
+personalizada apos WhatsApp. Sem novo schema, tracking, permissao ou layout.

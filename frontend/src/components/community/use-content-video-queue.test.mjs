@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import { registerCommunityContinuationCases } from "./content-video-community-continuation-cases.mjs";
+import { registerFeedSelectionCases } from "./content-video-feed-selection-cases.mjs";
 import { harness } from "./content-video-queue-harness.mjs";
 import { registerQueueInteractionCases } from "./content-video-queue-interaction-cases.mjs";
 
@@ -34,6 +35,7 @@ describe("content video queue mounted in React", {
   const wait = (predicate) => page.waitForFunction(predicate, undefined, { timeout: 5000 });
   registerQueueInteractionCases({ getPage: () => page, wait, snapshot });
   registerCommunityContinuationCases({ getPage: () => page, wait, snapshot });
+  registerFeedSelectionCases({ getPage: () => page, wait });
 
   test("profile return skips watched videos but retains prefetched videos and fresh launches", async () => {
     await page.evaluate(() => {

@@ -24,6 +24,7 @@ import {
   isCommunityFeedExhausted,
 } from "@/components/community/community-recommendations";
 import { CommunityRecommendationsCarousel } from "@/components/community/community-recommendations-carousel";
+import { feedVideoEntries } from "@/components/community/content-video-feed-selection";
 import { ContentVideoScope } from "@/components/community/content-video-host";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
@@ -448,7 +449,9 @@ export const CommunityDetailLogic = ({
             {!isInitialPostsLoading && posts.length > 0 ? (
               <ContentVideoScope
                 mode="feed"
-                entries={posts.map((post) => ({ postId: post.id }))}
+                selection="featured"
+                revision={postsQuery.data?.pages.length ?? 0}
+                entries={feedVideoEntries(posts)}
                 hasNextPage={Boolean(hasNextCommunityPostsPage)}
                 onLoadMore={() => fetchNextCommunityPostsPage()}
               >

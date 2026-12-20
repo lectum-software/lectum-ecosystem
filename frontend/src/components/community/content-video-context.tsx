@@ -23,6 +23,8 @@ export const ContentVideoOpenContext = createContext(false);
 export type ContentVideoSource = {
   entries: ContentVideoSourceEntry[];
   mode: "discussion" | "feed" | "profile";
+  selection?: "featured";
+  revision?: number;
   hasNextPage?: boolean;
   onLoadMore?: () => unknown;
 };

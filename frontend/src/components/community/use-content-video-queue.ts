@@ -7,6 +7,11 @@ import { getPostContentVideos } from "@/api/req/posts";
 import { createContentVideoCommunityContinuation } from "./content-video-community-continuation";
 import type { ContentVideoSource, ContentVideoSourceEntry } from "./content-video-context";
 import {
+  feedVideoEntryKey,
+  matchesFeedVideoEntry,
+  selectFeedVideo,
+} from "./content-video-feed-selection";
+import {
   appendContentVideoPage,
   type ContentVideoInteractionState,
   contentVideoKey,
@@ -17,7 +22,13 @@ import {
 export { contentVideoKey } from "./content-video-queue-interactions";
 
 const sourceKey = (source: ContentVideoSource | null) =>
-  JSON.stringify([source?.mode, source?.hasNextPage, source?.entries]);
+  JSON.stringify([
+    source?.mode,
+    source?.selection,
+    source?.revision,
+    source?.hasNextPage,
+    source?.entries,
+  ]);
 
 const waitForSourceTick = (signal: AbortSignal) =>
   new Promise<void>((resolve) => {
@@ -91,28 +102,35 @@ export const useContentVideoQueue = (
     const state = cursor.current;
     let progressed = false;
     let requestedVideo = false;
+    let featured = false;
     const finish = () => {
       setEnded(true);
       setIndex((value) => Math.min(value, Math.max(0, state.seen.size - 1)));
     };
     try {
       const scope = sourceRef.current ?? { mode: "discussion", entries: [] };
+      featured = scope.mode === "feed" && scope.selection === "featured";
+      const entryKey = (entry: ContentVideoSourceEntry) =>
+        featured
+          ? feedVideoEntryKey(entry)
+          : `${entry.postId}:${scope.mode === "profile" ? (entry.replyId ?? "post") : "discussion"}`;
+      if (featured && state.page === 1 && state.visited.size === 0) {
+        const selected = scope.entries.find((entry) => matchesFeedVideoEntry(entry, state.entry));
+        if (selected) state.entry = { ...selected, ...state.entry };
+      }
       if (state.done) {
-        const position = scope.entries.findIndex(
-          (entry) =>
-            entry.postId === state.entry.postId &&
-            (scope.mode !== "profile" || (entry.replyId ?? null) === (state.entry.replyId ?? null)),
+        const position = scope.entries.findIndex((entry) =>
+          featured
+            ? matchesFeedVideoEntry(entry, state.entry)
+            : entry.postId === state.entry.postId &&
+              (scope.mode !== "profile" ||
+                (entry.replyId ?? null) === (state.entry.replyId ?? null)),
         );
         let next = continuation.current
           ? undefined
           : scope.entries
               .slice(Math.max(0, position + 1))
-              .find(
-                (entry) =>
-                  !state.visited.has(
-                    `${entry.postId}:${scope.mode === "profile" ? (entry.replyId ?? "post") : "discussion"}`,
-                  ),
-              );
+              .find((entry) => !state.visited.has(entryKey(entry)));
         if (!next) {
           if (!continuation.current && scope.hasNextPage && scope.onLoadMore) {
             const before = sourceKey(scope);
@@ -160,6 +178,7 @@ export const useContentVideoQueue = (
             scope.mode === "feed"
               ? interactionStateRef.current.items.at(-1)?.community.slug
               : undefined,
+            featured,
           );
           const discovered = await continuation.current.next(signal, state.visited);
           if (signal.aborted) return;
@@ -194,10 +213,13 @@ export const useContentVideoQueue = (
           result.next_cursor === state.nextCursor)
       )
         throw new Error("Invalid video continuation");
-      const candidates =
-        scope?.mode === "profile"
+      const candidates = featured
+        ? selectFeedVideo(result.data, state.entry)
+        : scope?.mode === "profile"
           ? result.data.filter((item) => (item.reply_id ?? null) === (state.entry.replyId ?? null))
           : result.data;
+      if (featured && state.visited.size === 0 && candidates.length === 0)
+        throw new Error("Requested video unavailable");
       // Post media fit in page one; prioritize the clicked media only for the initial entry.
       const focusedMediaIndex =
         state.page === 1 &&
@@ -233,21 +255,22 @@ export const useContentVideoQueue = (
       });
       state.page += 1;
       state.nextCursor = result.next_cursor ?? undefined;
-      state.done = result.next_cursor === null;
-      if (state.done)
-        state.visited.add(
-          `${state.entry.postId}:${scope?.mode === "profile" ? (state.entry.replyId ?? "post") : "discussion"}`,
-        );
+      state.done = featured || result.next_cursor === null;
+      if (state.done) {
+        state.visited.add(entryKey(state.entry));
+        if (featured) state.visited.add(`${state.entry.postId}:discussion`);
+      }
       setInteractionState((previous) => appendContentVideoPage(previous, added, requestedRevision));
       progressed = true;
     } catch (cause) {
       if (!signal.aborted) {
         if (
           requestedVideo &&
-          continuation.current &&
+          (continuation.current || (featured && state.visited.size > 0)) &&
           [403, 404].includes(getApiErrorHttpStatus(cause) ?? 0)
         ) {
           state.visited.add(`${state.entry.postId}:discussion`);
+          if (featured) state.visited.add(feedVideoEntryKey(state.entry));
           state.done = true;
           progressed = true;
           return;
