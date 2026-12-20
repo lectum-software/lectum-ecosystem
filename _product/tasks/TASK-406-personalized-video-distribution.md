@@ -111,6 +111,8 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-431 prepara consulta consistente de retencao por video/contexto/periodo,
   separando desconhecido de faixa zero e excluindo candidatos da referencia.
   Validacao local concluida com PostgreSQL real; ainda sem classificador publico conectado.
+- TASK-432 corrige a origem do primeiro resultado em conciliacao fora de ordem
+  e uniao visitante/conta; validada em PostgreSQL real, sem atribuicao por video.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

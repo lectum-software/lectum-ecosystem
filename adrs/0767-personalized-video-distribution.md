@@ -557,3 +557,22 @@ nao habilita exclusao apos 90 dias. Atribuicao de contato, demais sinais e
 agregacao duravel continuam dependencias antes do classificador publico.
 Sem novo schema, rota, dependencia, layout ou flag; rollback de codigo.
 Reavaliar plano/indices e custo do baseline com volume antes da ativacao.
+
+## TASK-432 - Origem atomica do resultado (2026-12-20)
+
+Antes de atribuir conversoes a videos, first_contact_at e source_contact_id
+devem representar o mesmo contato confirmado. Conciliacao atrasada substitui
+ambos em uma atualizacao; empate de data usa ID crescente como desempate
+tecnico deterministico, sem dar vantagem comercial ou alterar a contagem.
+
+A uniao visitante/conta usa o mesmo criterio e o lock transacional existente.
+Quando ambos ja possuem resultado, remover a linha visitante antes de
+transferir sua origem para a conta evita colidir com source_contact_id unico.
+Exclusao e atualizacao ocorrem na mesma transacao: falha reverte ambas.
+Quando so existe visitante, promover sua identidade preserva a origem.
+
+Sem mudanca de esquema, contrato publico, consentimento, janela de atribuicao
+ou politica de tres cliques/cinco iniciais. Nao reprocessar automaticamente
+resultados antigos ja marcados; eventual reparo historico exige tarefa
+separada e verificacao antes de ativar. Sem backfill, deploy ou ativacao.
+Rollback apenas de codigo; nao ha nova acao manual de deploy.

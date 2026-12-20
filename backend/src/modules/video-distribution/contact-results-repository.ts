@@ -3,6 +3,15 @@ import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurem
 import { orderProfessionalQueue } from "./queue-policy";
 import { type ProfessionalResults, summarizeResults } from "./result-policy";
 
+type ResultOrigin = { first_contact_at: Date; source_contact_id: string };
+
+function precedes(candidate: ResultOrigin, existing: ResultOrigin) {
+  const difference = candidate.first_contact_at.getTime() - existing.first_contact_at.getTime();
+  return (
+    difference < 0 || (difference === 0 && candidate.source_contact_id < existing.source_contact_id)
+  );
+}
+
 export class DistributionContactResults {
   constructor(
     private readonly db: PrismaClient,
@@ -74,12 +83,16 @@ export class DistributionContactResults {
                   },
                 });
                 if (existing || guest.professional_id === actorId) {
-                  if (existing && guest.first_contact_at < existing.first_contact_at)
+                  // Release the unique source before transferring it, within this transaction.
+                  await tx.distribution_contact_result.delete({ where: { id: guest.id } });
+                  if (existing && precedes(guest, existing))
                     await tx.distribution_contact_result.update({
                       where: { id: existing.id },
-                      data: { first_contact_at: guest.first_contact_at },
+                      data: {
+                        first_contact_at: guest.first_contact_at,
+                        source_contact_id: guest.source_contact_id,
+                      },
                     });
-                  await tx.distribution_contact_result.delete({ where: { id: guest.id } });
                 } else {
                   await tx.distribution_contact_result.update({
                     where: { id: guest.id },
@@ -119,19 +132,19 @@ export class DistributionContactResults {
         const existing = await tx.distribution_contact_result.findUnique({
           where: { activation_id_professional_id_visitor_key: key },
         });
+        const origin = { first_contact_at: contact.createdAt, source_contact_id: contact.id };
         if (!existing) {
           await tx.distribution_contact_result.create({
             data: {
               ...key,
               actor_user_id: actorId,
-              first_contact_at: contact.createdAt,
-              source_contact_id: contact.id,
+              ...origin,
             },
           });
-        } else if (contact.createdAt < existing.first_contact_at) {
+        } else if (precedes(origin, existing)) {
           await tx.distribution_contact_result.update({
             where: { id: existing.id },
-            data: { first_contact_at: contact.createdAt },
+            data: origin,
           });
         }
         await finish();
