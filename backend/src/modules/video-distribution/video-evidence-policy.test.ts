@@ -1,11 +1,31 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { hasConsolidatedEvidence, smoothContextualConversion } from "./video-evidence-policy";
+import {
+  hasConsolidatedEvidence,
+  INITIAL_CONVERSION_PRIOR_WEIGHT,
+  smoothContextualConversion,
+} from "./video-evidence-policy";
 
 const cohort = (opportunities: number, conversions: number, contextKey = "home:theme-a") => ({
   opportunities,
   conversions,
   contextKey,
+});
+
+test("approved initial prior equals thirty opportunities and remains configurable", () => {
+  assert.equal(INITIAL_CONVERSION_PRIOR_WEIGHT, 30);
+  const video = cohort(2, 1);
+  const context = cohort(100, 5);
+  assert.equal(
+    smoothContextualConversion(video, context),
+    smoothContextualConversion(video, context, 30),
+  );
+  assert.ok(Math.abs(smoothContextualConversion(video, context)! - 2.5 / 32) < 1e-12);
+  assert.ok(
+    smoothContextualConversion(video, context, 60)! < smoothContextualConversion(video, context)!,
+  );
+  assert.equal(hasConsolidatedEvidence(2), false);
+  assert.equal(smoothContextualConversion(video, cohort(0, 0)), null);
 });
 
 test("thirty qualified exposures establish sample eligibility, not performance", () => {

@@ -1,4 +1,5 @@
 export const MIN_CONSOLIDATED_EXPOSURES = 30;
+export const INITIAL_CONVERSION_PRIOR_WEIGHT = 30;
 
 export function hasConsolidatedEvidence(qualifiedExposures: number): boolean {
   if (!Number.isSafeInteger(qualifiedExposures) || qualifiedExposures < 0)
@@ -24,15 +25,15 @@ function validateEvidence(evidence: ConversionEvidence) {
     throw new Error("Invalid conversion evidence");
 }
 
-/** The caller supplies matching, non-overlapping cohorts and a versioned prior
- * weight. This does not establish a production weight or count raw button taps.
+/** The caller supplies matching, non-overlapping cohorts. The approved initial
+ * prior can be overridden by a versioned policy; it never counts raw button taps.
  * Opportunities must include confirmed conversions occurring before five seconds;
  * qualified exposure count remains separate for the consolidation threshold.
  */
 export function smoothContextualConversion(
   video: ConversionEvidence,
   otherVideos: ConversionEvidence,
-  priorWeight: number,
+  priorWeight: number = INITIAL_CONVERSION_PRIOR_WEIGHT,
 ): number | null {
   validateEvidence(video);
   validateEvidence(otherVideos);

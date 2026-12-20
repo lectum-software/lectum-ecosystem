@@ -20,8 +20,9 @@ contextual. Criar contratos puros testaveis, sem ativar feed ou telemetria.
 ConversionEvidence representa oportunidades deduplicadas e quantas converteram,
 na mesma janela/contexto. O conjunto contextual exclui o proprio video para nao
 duplicar sua evidencia. O chamador fornece priorWeight positivo e versionado.
-O valor 30 nos testes de suavizacao e uma fixture, nao uma configuracao aprovada
-para producao. O minimo aprovado de 30 exposicoes e uma constante independente.
+Inicialmente o valor 30 nos testes era somente uma fixture. A aprovacao posterior
+do usuario definiu 30 oportunidades como peso inicial configuravel (TASK-412).
+O minimo de 30 exposicoes continua sendo uma constante independente.
 
 Oportunidades de conversao incluem contatos confirmados antes de cinco segundos;
 o minimo de consolidacao usa somente exposicoes qualificadas. Nenhum clique bruto

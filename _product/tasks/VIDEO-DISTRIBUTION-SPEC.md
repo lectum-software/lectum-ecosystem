@@ -398,7 +398,10 @@ implementacao com numeros inventados:
   sem invalidar interesse apenas porque outro video reteve mais. Saltos nao
   contam como conteudo assistido; retransmissoes nao duplicam tempo. Minimo de
   amostra para ranking aprovado: 30 exposicoes qualificadas.
-- Pesos auxiliares e suavizacao; exploracao limitada a 20% e tres primeiras
+- Suavizacao aprovada: media do mesmo contexto com peso inicial equivalente a
+  30 oportunidades, configuravel e independente do minimo de consolidacao.
+  Ausencia de media continua desconhecida; nao usar taxa bruta como substituto.
+- Pesos auxiliares ainda pendentes; exploracao limitada a 20% e tres primeiras
   posicoes protegidas aprovadas em 2026-12-20; atribuicao pelo perfil aprovada
   com janela de 24h e visita isolada aprovada para manter a proxima dobra.
 - Descarte de eventos individuais apos 90 dias aprovado SOMENTE depois de

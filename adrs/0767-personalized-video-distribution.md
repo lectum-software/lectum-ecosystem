@@ -129,3 +129,11 @@ Media ausente e desconhecida, nao zero. O contrato puro exige peso explicito,
 contextos iguais e coortes sem sobreposicao; nao estabelece peso de producao.
 Contatos precoces integram oportunidades de conversao sem aumentar artificialmente
 as exposicoes qualificadas. Agregacao e ranking HTTP ainda pendem de integracao.
+
+## TASK-412: peso inicial da suavizacao
+
+Aprovacao posterior em 2026-12-20: 30 oportunidades equivalentes como prior
+inicial. A politica usa constante nomeada como default e permite override
+explicito validado. Este numero nao aumenta a amostra observada nem torna um
+video consolidado. Media contextual ausente permanece desconhecida. Nao altera
+a contagem de resultados ou ativa consumidores ainda nao integrados.

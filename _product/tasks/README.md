@@ -2992,3 +2992,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 409 | [TASK-409 - Modal inicial e persistencia de temas](TASK-409-initial-theme-selection.md) | Implementada localmente; montagem no feed pendente |
 | 410 | [TASK-410 - Evidencia minima de videos](TASK-410-video-evidence-policy.md) | Implementada localmente; integracao pendente |
 | 411 | [TASK-411 - Resultados confirmados persistentes](TASK-411-confirmed-distribution-results.md) | Concluida localmente, sem ativacao |
+| 412 | [TASK-412 - Peso inicial aprovado da suavizacao](TASK-412-approved-conversion-prior.md) | Validada localmente; integracao pendente |
