@@ -854,3 +854,27 @@ com 1774 testes aprovados e 85 skips opt-in no check geral; nova integracao
 executada explicitamente. /health, /ready e /ping compilados responderam 200
 com versao conferida. Integracao/smoke em Node 24.24.0; pnpm em 24.16.0
 com aviso preexistente. Sem ativacao, push ou deploy.
+
+## TASK-441 - Evidencia individual da dobra
+
+O compositor adaptativo deve ler interesse do visitante na entrega observada,
+nao o score agregado do video. A leitura interna aceita ate cinco IDs distintos
+emitidos pelo servidor e revalida identidade, permissao, ativacao e catalogo.
+Entregas indisponiveis ou inacessiveis nao retornam evidencia.
+
+Retencao usa o acumulado admitido com 80% visivel: 50% de cobertura unica e
+15 segundos efetivos, ou 60 segundos efetivos. Ausencia de medicao fica null.
+Visita ao perfil exige o mesmo exposure_id e horario entre emissao e leitura;
+a janela de atribuicao de contato de 24 horas nao e reutilizada para interesse.
+Um novo video ou entrega nao herda visitas anteriores.
+
+O retorno e evidencia positiva, nao uma decisao de encerrar observacao.
+Interested=false ainda nao significa not_interested: o orquestrador futuro
+deve distinguir observacao pendente de observacao encerrada.
+Nenhum peso auxiliar novo, rota, schema, dependencia ou flag. Leitura nao move
+fila nem emite resultados. Rollback de codigo, sem acao manual em producao.
+Esta etapa nao conecta nem ativa as dobras no feed publico.
+
+Validacao TASK-441 (0.1.982): 36 testes reais PostgreSQL/HTTP aprovados, sem
+skips, cinco cenarios novos; check geral das quatro aplicacoes, build backend
+e saude compilada (/health, /ready, /ping 200) aprovados. Nenhum push/deploy.

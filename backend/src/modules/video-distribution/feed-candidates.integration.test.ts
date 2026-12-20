@@ -600,6 +600,10 @@ test("feed catalog validates original and reply candidates before ranking", {
       const { verifyFeedConversion } = await import("./feed-conversion.integration-support");
       await verifyFeedConversion(nested, db, activationId, professionalId, slug);
     });
+    await t.test("individual batch interest uses real delivery evidence", async (nested) => {
+      const { verifyBatchInterest } = await import("./batch-interest.integration-support");
+      await verifyBatchInterest(nested, db, activationId, professionalId, patientId, slug);
+    });
     await t.test("auxiliary actions use real mutations and authenticated HTTP", async (nested) => {
       const { verifyVideoActions } = await import("./video-action.integration-support");
       await verifyVideoActions(nested, db, activationId, professionalId);

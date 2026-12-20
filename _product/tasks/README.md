@@ -3021,3 +3021,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 438 | [TASK-438 - Atribuicao confiavel das acoes auxiliares](TASK-438-video-action-attribution.md) | Validada localmente; sem ativacao |
 | 439 | [TASK-439 - Transporte das acoes auxiliares no frontend](TASK-439-video-action-frontend.md) | Validada localmente; sem ativacao |
 | 440 | [TASK-440 - Coorte conjunta de performance dos videos](TASK-440-video-performance-evidence.md) | Validada localmente; sem ativacao |
+| 441 | [TASK-441 - Interesse individual por entrega da dobra](TASK-441-batch-interest-evidence.md) | Validada localmente; sem ativacao |
