@@ -15,6 +15,8 @@ model user {
   distribution_actor_results distribution_contact_result[] @relation("distribution_actor")
   distribution_visitor_claims distribution_visitor_claim[]
   distribution_initial_position distribution_initial_position?
+  distribution_exposures distribution_video_exposure[] @relation("exposure_professional")
+  distribution_actor_exposures distribution_video_exposure[] @relation("exposure_actor")
   editorial_schedules editorial_schedule[]
   marketing_delivery_jobs marketing_delivery_job[]
   marketing_consent marketing_consent?
@@ -1039,8 +1041,30 @@ model distribution_activation {
   activated_at DateTime @default(now())
   positions    distribution_initial_position[]
   results      distribution_contact_result[]
+  exposures    distribution_video_exposure[]
 
   @@map("distribution_activations")
+}
+
+model distribution_video_exposure {
+  id String @id
+  activation_id String
+  professional_id String
+  actor_user_id String?
+  visitor_key String
+  video_key String
+  context_key String
+  issued_at DateTime
+  effective_ms Int @default(0)
+  qualified Boolean @default(false)
+  updated_at DateTime @default(now()) @updatedAt
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+  professional user @relation("exposure_professional", fields: [professional_id], references: [id], onDelete: Cascade)
+  actor user? @relation("exposure_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  @@index([activation_id, professional_id, context_key, qualified], map: "distribution_exposure_context_idx")
+  @@index([actor_user_id])
+  @@index([issued_at])
+  @@map("distribution_video_exposures")
 }
 
 model distribution_initial_position {

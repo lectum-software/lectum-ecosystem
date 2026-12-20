@@ -309,3 +309,34 @@ analytics como exposicoes qualificadas. Repositorio de evidencias, ordem auxilia
 e integracao com exploracao ainda sao necessarios antes de conectar ao feed.
 Sem schema, flags, UI ou ativacao. Nenhuma mudanca remota; rollback do modulo
 nao altera dados persistidos.
+
+## TASK-422 - Persistencia de exposicoes (2026-12-20)
+
+Tabela aditiva distribution_video_exposures guarda um snapshot cumulativo por
+ID de exposicao emitido pelo servidor. O contrato interno recebe identidade,
+contexto e video ja validados no catalogo; nao e um endpoint para aceitar IDs
+arbitrarios do navegador. ID e issuedAt devem ser reutilizados em retries.
+Advisory lock por ID serializa leituras/escritas entre replicas; colisao de hash
+apenas serializa IDs diferentes e nunca substitui comparacao de identidade.
+
+Tempo efetivo so cresce, e intervalos sobrepostos nao sao somados duas vezes.
+Reenvio atrasado e no-op. Recusa, falta do marco, visualizacao propria, conta
+inativa ou visitante anonimo ja associado a conta nao geram nova medicao.
+Vinculos visitante/profissional/video/contexto/marco/instante sao imutaveis.
+Snapshot deve caber no tempo decorrido desde emissao; nao armazenamos intervalos
+brutos, telefone, mensagens ou URLs de playback. Limite tecnico de 1000 intervalos
+por snapshot; admissao HTTP e compactacao de intervalos devem respeita-lo.
+
+Contagem agrupada limitada a 100 chaves retorna somente exposicoes qualificadas,
+nao denominador de conversao: contatos anteriores a cinco segundos precisam de
+uniao deduplicada em etapa posterior. Referencias do catalogo devem ser revalidadas
+na entrega e antes de admitir medicao; este repositorio nao substitui esse gate.
+Ainda faltam emissao persistente, admissao autenticada dos heartbeats, atribuicao
+e agregados historicos. Nao ativar coleta ou exclusao automatica nesta etapa.
+
+Migracao apenas cria tabela/indices/constraints, sem backfill ou alteracao de
+registros existentes. Aplicada em PostgreSQL local isolado com db:migrate; sem
+acesso a ambientes publicados. Deploy futuro: migrar antes de ligar consumidor;
+rollback preserva tabela e desliga consumidor. FKs de usuario usam cascade,
+marco usa restrict. A limpeza apos 90 dias depende da consolidacao verificada,
+nao foi implementada e nao apaga deduplicacao de contatos. Sem env obrigatoria.

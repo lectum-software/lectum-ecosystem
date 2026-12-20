@@ -3002,3 +3002,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 419 | [TASK-419 - Candidatos do feed por profissional](TASK-419-feed-professional-candidates.md) | Validada localmente; consumidor adaptativo pendente |
 | 420 | [TASK-420 - Composicao da dobra com catalogo e fila](TASK-420-feed-batch-composition.md) | Validada localmente; integracao publica pendente |
 | 421 | [TASK-421 - Hierarquia de conversao na classificacao](TASK-421-conversion-ranking-hierarchy.md) | Validada localmente; integracao pendente |
+| 422 | [TASK-422 - Persistencia de exposicoes qualificadas](TASK-422-qualified-exposure-storage.md) | Validada localmente; coleta publica pendente |

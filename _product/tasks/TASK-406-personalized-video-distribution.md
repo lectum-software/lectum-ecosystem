@@ -82,6 +82,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-421 implementa a precedencia aprovada da conversao suavizada sobre a
   ordem auxiliar. Repositorio de evidencias e composicao auxiliar ainda pendentes;
   essa politica isolada nao representa ranking publico ativado.
+- TASK-422 adiciona persistencia idempotente de exposicoes qualificadas e consulta
+  por contexto/video, sem habilitar coleta. Emissao de exposicoes, validacao de
+  heartbeat HTTP e consolidacao historica continuam pendentes.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.
