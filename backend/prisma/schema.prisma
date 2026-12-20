@@ -11,6 +11,9 @@ datasource db {
 }
 
 model user {
+  distribution_results distribution_contact_result[] @relation("distribution_professional")
+  distribution_actor_results distribution_contact_result[] @relation("distribution_actor")
+  distribution_visitor_claims distribution_visitor_claim[]
   distribution_initial_position distribution_initial_position?
   editorial_schedules editorial_schedule[]
   marketing_delivery_jobs marketing_delivery_job[]
@@ -1035,6 +1038,7 @@ model distribution_activation {
   id           String @id
   activated_at DateTime @default(now())
   positions    distribution_initial_position[]
+  results      distribution_contact_result[]
 
   @@map("distribution_activations")
 }
@@ -1059,13 +1063,41 @@ model contact_request {
   user_id         String?
   psychologist_id String
   channel         String    @default("whatsapp")
+  distribution_confirmed Boolean @default(false)
+  distribution_processed_at DateTime?
   visitor_key     String?
   user            user?     @relation("contact_request_user", fields: [user_id], references: [id], onDelete: SetNull)
   psychologist    user      @relation("contact_request_psychologist", fields: [psychologist_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([psychologist_id, createdAt])
+  @@index([distribution_confirmed, distribution_processed_at, createdAt], map: "contact_distribution_pending_idx")
   @@map("contact_requests")
+}
+
+model distribution_visitor_claim {
+  visitor_key String @id
+  user_id String
+  user user @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  @@index([user_id])
+  @@map("distribution_visitor_claims")
+}
+
+model distribution_contact_result {
+  id String @id @default(cuid())
+  activation_id String
+  professional_id String
+  visitor_key String
+  actor_user_id String?
+  first_contact_at DateTime
+  source_contact_id String @unique
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+  professional user @relation("distribution_professional", fields: [professional_id], references: [id], onDelete: Cascade)
+  actor user? @relation("distribution_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  @@unique([activation_id, professional_id, visitor_key], map: "distribution_results_visitor_key")
+  @@index([activation_id, professional_id, first_contact_at], map: "distribution_results_time_idx")
+  @@index([actor_user_id])
+  @@map("distribution_contact_results")
 }
 
 model profile_view_event {

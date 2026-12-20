@@ -431,7 +431,7 @@ export const PsychologistWhatsAppRedirectButton = ({
     const guestTokenAtStart = allowedAtStart ? guestMeasurementToken() : null;
     let nextUrl: string;
     try {
-      const data = await tracking.mutateAsync();
+      const data = await tracking.mutateAsync(true);
       if (contactSession.current !== session) return;
       nextUrl = preserveFallbackWhatsAppText(fallbackUrl, data.whatsapp_url, psychologist);
     } catch (error) {

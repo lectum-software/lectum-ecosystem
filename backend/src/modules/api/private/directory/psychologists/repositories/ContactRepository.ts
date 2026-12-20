@@ -1,6 +1,7 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
 import prisma from "@/infra/database/prisma";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
+import { recordDistributionContactSafely } from "@/modules/video-distribution/contact-results-service";
 import { hashWhatsappVisitor } from "@/modules/whatsapp-reports/policy";
 import {
   buildProfessionalFullDisplayName,
@@ -91,14 +92,6 @@ export class ContactRepository implements IContactRepository {
           is: {
             published: true,
             deleted: false,
-            video_url: {
-              not: null,
-            },
-            NOT: [
-              {
-                video_url: "",
-              },
-            ],
           },
         },
       },
@@ -158,12 +151,14 @@ export class ContactRepository implements IContactRepository {
         visitor_key: hashWhatsappVisitor(data.b?.visitor_id),
         psychologist_id: psychologist.id,
         channel: "whatsapp",
+        distribution_confirmed: data.b?.contact_confirmed === true,
       },
       select: {
         id: true,
       },
     });
 
+    if (data.b?.contact_confirmed === true) void recordDistributionContactSafely(contact.id);
     return {
       ok: true,
       data: toContactResponse(psychologist, psychologistPhone, contact.id),
@@ -190,14 +185,6 @@ export class ContactRepository implements IContactRepository {
           is: {
             published: true,
             deleted: false,
-            video_url: {
-              not: null,
-            },
-            NOT: [
-              {
-                video_url: "",
-              },
-            ],
           },
         },
       },
@@ -248,6 +235,9 @@ export class ContactRepository implements IContactRepository {
       };
     }
 
+    const distributionConfirmed =
+      data.b.contact_confirmed === true &&
+      (await allowsInternalMeasurement(data.b.measurement_allowed, actorId));
     const contact = await prisma.$transaction(async (tx) => {
       if (data.auth?.role === "paciente" && actorId) {
         await tx.patient_profile.updateMany({
@@ -267,6 +257,7 @@ export class ContactRepository implements IContactRepository {
           visitor_key: hashWhatsappVisitor(data.b.visitor_id),
           psychologist_id: psychologist.id,
           channel: "whatsapp",
+          distribution_confirmed: distributionConfirmed,
         },
         select: {
           id: true,
@@ -274,6 +265,7 @@ export class ContactRepository implements IContactRepository {
       });
     });
 
+    if (distributionConfirmed) void recordDistributionContactSafely(contact.id);
     return {
       ok: true,
       data: toContactResponse(psychologist, psychologistPhone, contact.id),

@@ -36,6 +36,10 @@ import {
   startAutomaticCaptions,
   stopAutomaticCaptions,
 } from "@/modules/video-assets/captions/scheduler";
+import {
+  startDistributionResults,
+  stopDistributionResults,
+} from "@/modules/video-distribution/contact-results-service";
 import { toSafeErrorLog } from "@/utils/safe-error-log";
 import app from "./app";
 import { env } from "./environment";
@@ -53,6 +57,7 @@ const server = app.listen(env.PORT, () => {
   startAutomaticCaptions();
   startAttributionRetention();
   startMetaDeliveryScheduler();
+  startDistributionResults();
 });
 
 let shuttingDown = false;
@@ -72,6 +77,7 @@ const shutdown = async () => {
   stopAutomaticCaptions();
   await stopAttributionRetention();
   await stopMetaDeliveryScheduler();
+  await stopDistributionResults();
   soc?.disconnectSockets(true);
 
   const forceCloseTimer = setTimeout(() => {

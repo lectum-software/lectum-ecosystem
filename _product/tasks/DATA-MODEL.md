@@ -1,5 +1,19 @@
 # Modelo de Dados Lectum
 
+## Adicao TASK-411: resultados da distribuicao
+
+- contact_requests: distribution_confirmed (boolean default false) e
+  distribution_processed_at (timestamp nullable); indice de pendencias.
+- distribution_contact_results: id, activation_id, professional_id, visitor_key,
+  actor_user_id nullable, first_contact_at, source_contact_id unico. Unicidade
+  composta ativacao/profissional/visitante. FKs para ativacao e contas.
+- distribution_visitor_claims: visitor_key chave primaria, user_id FK indexada.
+  Primeiro vinculo prevalece; nao unir contas distintas em navegador compartilhado.
+- Primeiro contato por par e separado do historico detalhado de reproducao.
+  Exclusao fisica de contas remove resultados/vinculos por cascade.
+- Contratos de contato aceitam contact_confirmed e measurement_allowed opcionais.
+  Confirmacao de consulta paga nao substitui permissao de medicao.
+
 Fonte única de verdade para os modelos Prisma e contratos de API ainda não implementados.
 
 Este documento existe porque a auditoria de 2026-06-03 identificou que as tasks nomeavam modelos e endpoints sem definir campos, enums, relações ou DTOs — forçando cada agente a inventar o schema, com risco de definições divergentes entre tasks que compartilham o mesmo modelo (`community_post`, `professional_review`, `psychologist_profile`, etc.).

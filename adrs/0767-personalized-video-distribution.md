@@ -94,6 +94,33 @@ exploration-policy valida os contadores e permite cold start sem criar cota extr
 O consumidor deve filtrar contexto/disponibilidade e reservar oportunidades
 atomicamente; esta politica nao ativa o feed nem define amostra minima.
 
+## TASK-411: contatos confirmados persistentes
+
+O CTA compartilhado e a pagina legada de contato enviam contact_confirmed apenas
+apos o aviso de preco. O servidor valida perfil publicado, telefone e permissao
+de medicao antes de admitir o resultado. Video de apresentacao nao e requisito
+de contato: respostas e posts originais possuem elegibilidade independente.
+
+contact_requests guarda confirmacao e processamento para retomar falhas sem
+bloquear encaminhamento. O ledger minimo separado guarda primeiro instante por
+ativacao/profissional/identidade e referencia do contato; nao guarda telefone,
+CPF, mensagem ou tema. A referencia nao e FK para permitir retencao independente.
+
+Lock transacional PostgreSQL serializa deduplicacao e associacao de identidade.
+O primeiro vinculo do visitante com conta prevalece; outra conta no navegador
+nao e fundida. Conflitos conservam o primeiro contato, sem credito duplo.
+Exclusao fisica remove vinculos; conta logicamente excluida sai da projecao.
+Identidade first-party nao reconhece pessoas entre browsers ou apos limpar dados.
+
+VIDEO_DISTRIBUTION_RESULTS_ENABLED=false por padrao exige tambem ativacao
+persistente, nunca criada no boot. Scheduler retoma contatos confirmados novos;
+falhas mantem pendencia e logs genericos. Lock global conservador para o volume
+inicial; observar latencia antes de particionar reconciliacao de identidades.
+
+Migration expansiva 20261220120000 precede backend e frontend novos. Clientes
+antigos continuam funcionais sem entrar na contagem. Rollback desliga opt-in,
+sem remover tabelas. Sem push, deploy ou ativacao remota nesta etapa.
+
 ## TASK-410: evidencia minima aprovada
 
 Em 2026-12-20 foi aprovado o minimo de 30 exposicoes qualificadas e a suavizacao

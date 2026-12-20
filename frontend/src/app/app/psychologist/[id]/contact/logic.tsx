@@ -245,6 +245,7 @@ export const PsychologistContactLogic = () => {
     contact.mutate({
       patient_phone: toContactPhoneE164(values.patient_phone),
       consent_accepted: values.consent_accepted,
+      contact_confirmed: true,
     });
   });
 

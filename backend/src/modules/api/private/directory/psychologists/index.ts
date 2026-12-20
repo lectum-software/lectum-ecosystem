@@ -32,7 +32,7 @@ routes.get(
     }),
   index,
 );
-routes.post("/:id/contact", optionalAuth, contactValidator, contact);
+routes.post("/:id/contact", optionalAuth, guardMeasurementIdentity, contactValidator, contact);
 routes.post(
   "/:id/contact-click",
   optionalAuth,

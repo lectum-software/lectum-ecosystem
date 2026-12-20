@@ -113,6 +113,7 @@ export type DirectoryPsychologistProfile = DirectoryPsychologist & {
 export type DirectoryPsychologistContactPayload = {
   patient_phone: string;
   consent_accepted: boolean;
+  contact_confirmed?: boolean;
 };
 
 export type DirectoryPsychologistContactResponse = {

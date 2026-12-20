@@ -150,7 +150,8 @@ export const useDirectoryPsychologistContactClick = (
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => api.createDirectoryPsychologistContactClick(id),
+    mutationFn: (contactConfirmed: boolean = false) =>
+      api.createDirectoryPsychologistContactClick(id, contactConfirmed),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: keys.patient.profile() });
       queryClient.invalidateQueries({ queryKey: keys.directory.psychologist(id) });
