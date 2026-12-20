@@ -105,6 +105,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-429 prepara admissao e persistencia de retencao por exposicao, com
   duracao confiavel do asset e compatibilidade com heartbeats antigos.
   Frontend ainda nao envia os trechos de midia; coleta permanece desativada.
+- TASK-430 conecta trechos medidos no navegador ao heartbeat, negociando suporte
+  com o backend antes de ampliar o contrato. Validacao local concluida;
+  nao ativa coleta nem altera a fila.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

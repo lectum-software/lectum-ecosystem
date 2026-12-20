@@ -147,8 +147,14 @@ export async function verifyFeedDelivery(
         },
       ],
     };
-    assert.deepEqual(await (await request("/exposure", heartbeat)).json(), { accepted: true });
-    assert.deepEqual(await (await request("/exposure", heartbeat)).json(), { accepted: true });
+    assert.deepEqual(await (await request("/exposure", heartbeat)).json(), {
+      accepted: true,
+      retentionSupported: true,
+    });
+    assert.deepEqual(await (await request("/exposure", heartbeat)).json(), {
+      accepted: true,
+      retentionSupported: true,
+    });
     const replyExposureId = measured.find((post) => post.id === patientPostId)
       ?.highlighted_professional_reply?.distribution_exposure_id;
     assert.ok(replyExposureId);
@@ -164,9 +170,11 @@ export async function verifyFeedDelivery(
     };
     assert.deepEqual(await (await request("/exposure", retentionHeartbeat)).json(), {
       accepted: true,
+      retentionSupported: true,
     });
     assert.deepEqual(await (await request("/exposure", retentionHeartbeat)).json(), {
       accepted: true,
+      retentionSupported: true,
     });
     const retentionRow = await db.distribution_video_exposure.findUniqueOrThrow({
       where: { id: replyExposureId },

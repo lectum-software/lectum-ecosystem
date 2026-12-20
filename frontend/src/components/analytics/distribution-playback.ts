@@ -5,6 +5,9 @@ export type DistributionPlaybackInterval = {
   playing: boolean;
   buffering: boolean;
   documentVisible: boolean;
+  mediaStartMs?: number;
+  mediaEndMs?: number;
+  playbackRate?: number;
 };
 
 export type PlaybackSample = {
@@ -27,6 +30,7 @@ const eligible = (sample: PlaybackSample) =>
   sample.mediaSeconds >= 0 &&
   Number.isFinite(sample.playbackRate) &&
   sample.playbackRate > 0 &&
+  sample.playbackRate <= 16 &&
   sample.visibleFraction >= 0.8 &&
   sample.visibleFraction <= 1 &&
   sample.playing &&
@@ -63,12 +67,34 @@ export class DistributionPlaybackAccumulator {
       return;
 
     // A stalled playhead cannot earn wall-clock time; faster playback earns real time only.
-    const startMs = Math.ceil(previous.elapsedMs);
-    const endMs = Math.floor(previous.elapsedMs + Math.min(wallMs, mediaMs / current.playbackRate));
+    const startMs = Math.round(previous.elapsedMs);
+    let endMs = Math.round(previous.elapsedMs + Math.min(wallMs, mediaMs / current.playbackRate));
     if (endMs <= startMs || endMs > 2_147_483_647) return;
+    const mediaStartMs = Math.round(previous.mediaSeconds * 1_000);
+    const observedMediaEndMs = Math.round(current.mediaSeconds * 1_000);
+    let predictedMediaEndMs = mediaStartMs + (endMs - startMs) * current.playbackRate;
+    if (predictedMediaEndMs - observedMediaEndMs > 2) {
+      endMs = startMs + Math.floor((observedMediaEndMs - mediaStartMs) / current.playbackRate);
+      predictedMediaEndMs = mediaStartMs + (endMs - startMs) * current.playbackRate;
+    }
+    if (endMs <= startMs) return;
+    // Preserve actual boundaries when integer clock rounding explains the difference.
+    const mediaEndMs =
+      Math.abs(observedMediaEndMs - predictedMediaEndMs) <= 2
+        ? observedMediaEndMs
+        : Math.min(Math.round(current.mediaSeconds * 1_000), Math.round(predictedMediaEndMs));
+    if (mediaEndMs <= mediaStartMs || !Number.isSafeInteger(mediaEndMs)) return;
     const last = this.intervals.at(-1);
-    if (last && startMs <= last.endMs) {
-      last.endMs = Math.max(last.endMs, endMs);
+    if (
+      last &&
+      startMs === last.endMs &&
+      mediaStartMs === last.mediaEndMs &&
+      current.playbackRate === last.playbackRate &&
+      last.mediaStartMs !== undefined &&
+      Math.abs(mediaEndMs - last.mediaStartMs - (endMs - last.startMs) * current.playbackRate) <= 2
+    ) {
+      last.endMs = endMs;
+      last.mediaEndMs = mediaEndMs;
       return;
     }
     // Never evict earlier intervals: the server consumes monotonic cumulative evidence.
@@ -80,6 +106,9 @@ export class DistributionPlaybackAccumulator {
       playing: true,
       buffering: false,
       documentVisible: true,
+      mediaStartMs,
+      mediaEndMs,
+      playbackRate: current.playbackRate,
     });
   }
 
@@ -130,14 +159,14 @@ export function observeDistributionPlayback({
     cleanup();
     return false;
   };
-  const sample = () => {
+  const sample = (finishing = false) => {
     if (!allowed()) return;
     accumulator.sample({
       elapsedMs: win.performance.now() - startedAt,
       mediaSeconds: video.currentTime,
       playbackRate: video.playbackRate,
       visibleFraction,
-      playing: !video.paused && !video.ended && !video.seeking,
+      playing: !video.seeking && (finishing || (!video.paused && !video.ended)),
       buffering: buffering || video.readyState < 3,
       documentVisible: pageActive && doc.visibilityState === "visible",
     });
@@ -194,6 +223,8 @@ export function observeDistributionPlayback({
   }
   for (const name of ["pause", "ended", "ratechange"]) {
     listen(video, name, () => {
+      // The playhead may advance after the last timer tick before pause/end.
+      if (name !== "ratechange") sample(true);
       boundary();
       flush();
     });

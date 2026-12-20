@@ -20,6 +20,94 @@ const snapshot = (endMs = 5000) => ({
 });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const accepted = () => Response.json({ accepted: true });
+const measured = (endMs = 5000) => {
+  const body = snapshot(endMs);
+  Object.assign(body.intervals[0], { mediaStartMs: 0, mediaEndMs: endMs, playbackRate: 1 });
+  return body;
+};
+
+test("old servers only receive legacy intervals even when coverage is available", async () => {
+  const calls = [];
+  const transport = createExposureTransport({
+    permitted: () => true,
+    send: async (body) => {
+      calls.push(body);
+      return accepted();
+    },
+  });
+  transport.enqueue(measured());
+  await tick();
+  transport.enqueue(measured(6000));
+  await tick();
+  assert.deepEqual(calls, [snapshot(), snapshot(6000)]);
+  transport.stop();
+});
+
+test("capability confirmation backfills coverage once on the same exposure", async () => {
+  const calls = [];
+  const transport = createExposureTransport({
+    permitted: () => true,
+    send: async (body) => {
+      calls.push(body);
+      return Response.json({ accepted: true, retentionSupported: true });
+    },
+  });
+  transport.enqueue(measured());
+  await tick();
+  assert.deepEqual(calls, [snapshot(), measured()]);
+  transport.enqueue(measured());
+  await tick();
+  assert.equal(calls.length, 2);
+  transport.enqueue(measured(6000));
+  await tick();
+  assert.deepEqual(calls[2], measured(6000));
+  transport.stop();
+});
+
+test("revoked permission prevents capability upgrade and backfill", async () => {
+  let permitted = true;
+  let calls = 0;
+  const transport = createExposureTransport({
+    permitted: () => permitted,
+    send: async () => {
+      calls += 1;
+      permitted = false;
+      return Response.json({ accepted: true, retentionSupported: true });
+    },
+  });
+  transport.enqueue(measured());
+  await tick();
+  assert.equal(calls, 1);
+});
+
+test("capability upgrade keeps the latest queued coverage and retries it without downgrading", async () => {
+  const calls = [];
+  const timers = scheduler();
+  let finishNegotiation;
+  const transport = createExposureTransport({
+    permitted: () => true,
+    schedule: timers.schedule,
+    send: async (body) => {
+      calls.push(body);
+      if (calls.length === 1)
+        return new Promise((resolve) => {
+          finishNegotiation = resolve;
+        });
+      if (calls.length === 2) throw new Error("offline");
+      return Response.json({ accepted: true, retentionSupported: true });
+    },
+  });
+  transport.enqueue(measured());
+  transport.enqueue(measured(6000));
+  finishNegotiation(Response.json({ accepted: true, retentionSupported: true }));
+  await tick();
+  assert.deepEqual(calls, [snapshot(), measured(6000)]);
+  timers.fire(2000);
+  await tick();
+  assert.deepEqual(calls[2], measured(6000));
+  assert.equal(timers.size, 0);
+  transport.stop();
+});
 const scheduler = () => {
   const timers = new Set();
   return {

@@ -512,3 +512,26 @@ Campos novos nao alteram a fila de contatos. Integracao real usa somente banco
 local isolado. Migration expansiva antes do backend; rollback de codigo preserva
 colunas. Flags continuam false. Frontend ainda nao envia esses campos; conectar
 coletor, consolidacao e ranking e trabalho posterior, nao uma capacidade ativa.
+
+## TASK-430 - Evidencia do navegador e negociacao (2026-12-20)
+
+O coletor inclui inicio/fim da midia e velocidade em intervalos cumulativos.
+So compacta intervalos contiguos nos dois relogios, na mesma velocidade e
+dentro da tolerancia do servidor. Busca e replay conservam trechos separados;
+o backend calcula sua uniao. Arredondamento preserva cobertura continua em
+velocidade normal sem fabricar tempo; em velocidades altas limita evidencia
+ao avanco realmente observado. Pause/end capturam o fragmento final entre ticks,
+sem creditar buffering, busca, aba oculta ou tempo sem consentimento.
+
+Cada transporte inicia no contrato antigo. Resposta aceita com
+retentionSupported=true habilita evidencia enriquecida apenas naquele binding.
+Reenvia o snapshot cumulativo no mesmo exposureId, inclusive se o player ja
+terminou, para preencher retencao sem criar outra oportunidade. Snapshot mais
+novo substitui o anterior na espera. Backend antigo nunca recebe campos novos;
+recusa, revogacao e erro definitivo mantem interrupcao e retries limitados.
+Rollback durante um binding pode rejeitar o formato ampliado: nesse caso a
+coleta daquela entrega para, sem loop ou impacto na reproducao.
+
+Nao ha mudanca de esquema, dependencia, tela ou fila. Duracao continua fixada
+no servidor; assets sem duracao nao recebem percentual inferido. Flags false.
+Consolidacao dos demais sinais e uso no feed adaptativo seguem pendentes.

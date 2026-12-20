@@ -545,8 +545,11 @@ test("feed catalog validates original and reply candidates before ranking", {
           });
           const accepted = await request();
           assert.equal(accepted.headers.get("cache-control"), "no-store");
-          assert.deepEqual(await accepted.json(), { accepted: true });
-          assert.deepEqual(await (await request()).json(), { accepted: true });
+          assert.deepEqual(await accepted.json(), { accepted: true, retentionSupported: true });
+          assert.deepEqual(await (await request()).json(), {
+            accepted: true,
+            retentionSupported: true,
+          });
           assert.equal(
             (await db.distribution_video_exposure.findUniqueOrThrow({ where: { id: deliveryId } }))
               .effective_ms,

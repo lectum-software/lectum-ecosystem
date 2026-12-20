@@ -6,6 +6,10 @@ import ts from "typescript";
 // Uses an already installed local browser toolchain; never a personal browser session.
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+// Run the backend build first: verify real browser evidence against its admission policy.
+const {
+  measuredRetention,
+} = require("../../backend/dist/modules/video-distribution/retention-snapshot.js");
 const source = await readFile(
   new URL("../src/components/analytics/distribution-playback.ts", import.meta.url),
   "utf8",
@@ -90,6 +94,12 @@ try {
     remountedMs - offscreenMs >= 3500 && remountedMs - offscreenMs <= 5500,
     `replacement gained: ${remountedMs - offscreenMs}`,
   );
+  const intervals = await page.evaluate(() => window.samples.at(-1));
+  const durationMs = Math.max(...intervals.map((interval) => interval.mediaEndMs));
+  const retention = measuredRetention(intervals, durationMs);
+  assert.ok(retention);
+  assert.ok(retention.uniqueWatchedMs > 0);
+  assert.ok(retention.uniqueWatchedMs <= durationMs);
   await page.evaluate(() => {
     window.permitted = false;
     window.scrollTo(0, 0);
@@ -102,7 +112,15 @@ try {
     for (const track of document.querySelector("video").srcObject.getTracks()) track.stop();
   });
   console.log(
-    JSON.stringify({ visibleMs, offscreenMs, remountedMs, revokedMs: await total(), passed: true }),
+    JSON.stringify({
+      visibleMs,
+      offscreenMs,
+      remountedMs,
+      revokedMs: await total(),
+      uniqueWatchedMs: retention.uniqueWatchedMs,
+      retentionTier: retention.tier,
+      passed: true,
+    }),
   );
 } finally {
   await browser.close();

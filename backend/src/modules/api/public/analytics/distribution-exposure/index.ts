@@ -81,6 +81,7 @@ export function distributionExposureRoutes(db: PrismaClient = prisma, activation
         );
         res.status(status === "invalid" ? 400 : 200).json({
           accepted: status === "updated" || status === "unchanged" || status === "created",
+          retentionSupported: true,
         });
       } catch {
         // Never expose database details, visitor identity or topic through analytics failures.

@@ -29,6 +29,7 @@ export function createExposureTransport({ permitted, send, schedule = scheduleDe
   let identity: string | null = null;
   let acceptedMs = 0;
   let queuedMs = 0;
+  let retentionSupported = false;
 
   const stop = () => {
     stopped = true;
@@ -55,7 +56,21 @@ export function createExposureTransport({ permitted, send, schedule = scheduleDe
     const cancelTimeout = schedule(() => controller.abort(), 10_000);
     let retryable = false;
     try {
-      const response = await send(snapshot, controller.signal);
+      const enriched = retentionSupported;
+      const payload = enriched
+        ? snapshot
+        : {
+            ...snapshot,
+            intervals: snapshot.intervals.map((interval) => ({
+              startMs: interval.startMs,
+              endMs: interval.endMs,
+              visibleFraction: interval.visibleFraction,
+              playing: interval.playing,
+              buffering: interval.buffering,
+              documentVisible: interval.documentVisible,
+            })),
+          };
+      const response = await send(payload, controller.signal);
       if (!allowed()) return;
       if (response.status === 429 || response.status >= 500) {
         retryable = true;
@@ -65,6 +80,12 @@ export function createExposureTransport({ permitted, send, schedule = scheduleDe
         if (body && typeof body === "object" && "accepted" in body && body.accepted === true) {
           acceptedMs = Math.max(acceptedMs, milliseconds(snapshot));
           failures = 0;
+          if (!enriched && "retentionSupported" in body && body.retentionSupported === true) {
+            retentionSupported = true;
+            // Backfill the same issued exposure, even if playback has already ended.
+            if (snapshot.intervals.some((interval) => interval.mediaStartMs !== undefined))
+              pending ??= snapshot;
+          }
         } else stop();
       } else {
         // Disabled, rejected or incompatible routes must not become retry loops.
