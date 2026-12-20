@@ -21,6 +21,7 @@ export const ContentVideoLaunchContext = createContext<
 export const useContentVideoLauncher = () => useContext(ContentVideoLaunchContext);
 export const ContentVideoOpenContext = createContext(false);
 export type ContentVideoSource = {
+  orderToken?: string;
   entries: ContentVideoSourceEntry[];
   mode: "discussion" | "feed" | "profile";
   selection?: "featured";

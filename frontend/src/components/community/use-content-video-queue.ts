@@ -26,6 +26,7 @@ const sourceKey = (source: ContentVideoSource | null) =>
     source?.mode,
     source?.selection,
     source?.revision,
+    source?.orderToken,
     source?.hasNextPage,
     source?.entries,
   ]);
@@ -198,6 +199,9 @@ export const useContentVideoQueue = (
       requestedVideo = true;
       const result = await getPostContentVideos(state.entry.postId, {
         limit: 20,
+        ...(!state.nextCursor && scope.orderToken && scope.entries[0]?.postId === state.entry.postId
+          ? { orderToken: scope.orderToken }
+          : {}),
         ...(state.nextCursor
           ? { cursor: state.nextCursor }
           : state.entry.replyId

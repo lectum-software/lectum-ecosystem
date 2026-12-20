@@ -12,6 +12,8 @@ const canonical = parse(await readFile(new URL(".env.example", backendRoot), "ut
 test("directory distribution stays opt-in in both environment templates", () => {
   assert.equal(env.VIDEO_DISTRIBUTION_DIRECTORY_ENABLED, "false");
   assert.equal(canonical.VIDEO_DISTRIBUTION_DIRECTORY_ENABLED, "false");
+  assert.equal(env.VIDEO_DISTRIBUTION_POST_ENABLED, "false");
+  assert.equal(canonical.VIDEO_DISTRIBUTION_POST_ENABLED, "false");
 });
 
 // Somente o modelo versionado e lido. Nunca carregar .env ou .env.production reais.

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
+import { discussionOrders } from "@/modules/video-distribution/discussion-order";
 import { crpExperienceYears } from "@/utils/professional-experience";
 import type { IPostContentVideosDTO } from "../../DTOs/IPostContentVideoDTO";
 import type { AuthorResult, PostResult, ReplyBaseResult } from "../support/post-response";
@@ -43,6 +44,38 @@ const author: AuthorResult = {
     ],
   },
 };
+test("discussion snapshot outranks live queue and clicked reply starts its reels", async () => {
+  const secondAuthor = { ...author, id: "second" };
+  const rows = [reply("a"), reply("b", { author: secondAuthor, author_id: "second" })];
+  let reads = 0;
+  const { list } = harness({
+    replies: rows,
+    eligible: [author.id, "second"],
+    queueOrder: async () => {
+      reads++;
+      return ["second", author.id];
+    },
+  });
+  assert.deepEqual(
+    (await list())!.data.map((item) => item.id),
+    ["b", "post", "a"],
+  );
+  const token = discussionOrders.create({
+    postId: "post",
+    replyIds: ["a", "b"],
+    professionalIds: [author.id, "second"],
+    featuredReplyId: "a",
+  });
+  const result = await list({ orderToken: token });
+  assert.equal(result!.data[0]!.reply_id, "a");
+  assert.equal(reads, 1);
+  assert.equal((await list({ orderToken: token, focusReplyId: "b" }))!.data[0]!.reply_id, "b");
+  const first = await list({ orderToken: token, limit: 1 });
+  const second = await list({ cursor: first!.next_cursor!, limit: 1 });
+  assert.notEqual(first!.data[0]!.id, second!.data[0]!.id);
+  await assert.rejects(list({ orderToken: "missing" }), /expired/);
+});
+
 const now = new Date("2026-10-28T10:00:00Z");
 const post: PostResult = {
   editorial_name: null,
@@ -105,6 +138,7 @@ const harness = (
     assets?: Array<{ id: string; owner_id: string; context_id: string; purpose: string }>;
     anonymous?: boolean;
     author?: AuthorResult;
+    queueOrder?: (ids: readonly string[]) => Promise<string[]>;
   } = {},
 ) => {
   const calls: Array<{ model: string; query: Query }> = [];
@@ -177,6 +211,8 @@ const harness = (
   const repository = new PostContentVideoRepository(
     client as unknown as ConstructorParameters<typeof PostContentVideoRepository>[0],
     async () => new Map(),
+    undefined,
+    options.queueOrder,
   );
   const list = (q: IPostContentVideosDTO["q"] = {}) =>
     repository.list({

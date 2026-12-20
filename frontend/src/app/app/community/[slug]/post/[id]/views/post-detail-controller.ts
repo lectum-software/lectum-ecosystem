@@ -14,6 +14,7 @@ import {
   useUploadPostReplyMedia,
   useVotePost,
 } from "@/api/callers/posts";
+import { useDiscussionOrder } from "@/api/callers/posts/use-discussion-order";
 import type { PostReply } from "@/api/generator/types/posts";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { useAppSelector } from "@/hooks/redux";
@@ -28,6 +29,7 @@ import {
   findPostReplyInTree,
 } from "@/utils/lectum-share-target";
 import {
+  normalizePublicCommunityFocusReplyId,
   publicCommunityFocusedReplyThreadHref,
   publicCommunityPostFocusedReplyHref,
 } from "@/utils/public-routes";
@@ -97,15 +99,34 @@ export const usePostDetailController = ({
   const loadMoreRepliesRef = useRef<HTMLDivElement | null>(null);
   const mediaPermission = useReplyMediaPermission();
   const postQuery = usePostDetail(postId);
+  const featuredReplyId = embedded
+    ? undefined
+    : normalizePublicCommunityFocusReplyId(searchParams.get("featuredReplyId") ?? undefined);
+  const discussionOrder = useDiscussionOrder(
+    postId,
+    featuredReplyId,
+    !embedded && Boolean(postQuery.data),
+  );
+  const orderToken = embedded ? undefined : discussionOrder.data?.order_token;
+  const orderReady = embedded || discussionOrder.isSuccess;
   const replyPageQueries = usePostRepliesPages(
     postId,
-    loadedReplyPages.map((page) => ({ page, limit: REPLIES_LIMIT })),
-    Boolean(postQuery.data),
+    loadedReplyPages.map((page) => ({
+      page,
+      limit: REPLIES_LIMIT,
+      ...(orderToken ? { orderToken } : {}),
+    })),
+    Boolean(postQuery.data) && orderReady,
   );
   const focusReplyLookupQuery = usePostReplies(
     postId,
-    { focusReplyId: focusLookupReplyId ?? undefined, page: 1, limit: REPLIES_LIMIT },
-    Boolean(postQuery.data && focusLookupReplyId),
+    {
+      focusReplyId: focusLookupReplyId ?? undefined,
+      page: 1,
+      limit: REPLIES_LIMIT,
+      ...(orderToken ? { orderToken } : {}),
+    },
+    Boolean(postQuery.data && focusLookupReplyId) && orderReady,
   );
   const voteMutation = useVotePost(postId);
   const saveMutation = useSavePost(postId);
@@ -150,13 +171,19 @@ export const usePostDetailController = ({
   );
   const highestLoadedReplyPage = loadedReplyPages[loadedReplyPages.length - 1] ?? 1;
   const isRepliesFetching =
-    focusReplyLookupQuery.isFetching || replyPageQueries.some((query) => query.isFetching);
+    discussionOrder.isFetching ||
+    focusReplyLookupQuery.isFetching ||
+    replyPageQueries.some((query) => query.isFetching);
   const isInitialRepliesLoading =
-    replies.length === 0 && replyPageQueries.some((query) => query.isLoading || query.isPending);
+    replies.length === 0 &&
+    !discussionOrder.isError &&
+    ((!embedded && discussionOrder.isPending) ||
+      replyPageQueries.some((query) => query.isLoading || query.isPending));
   const hasMoreReplies = totalReplyPages > 0 && highestLoadedReplyPage < totalReplyPages;
   const canLoadMoreReplies = hasMoreReplies && !isRepliesFetching;
   const isLoadingMoreReplies = replies.length > 0 && isRepliesFetching;
-  const repliesQueryError = replyPageQueries.find((query) => query.isError)?.error;
+  const repliesQueryError =
+    discussionOrder.error ?? replyPageQueries.find((query) => query.isError)?.error;
   const postError = postQuery.isError ? resolvePostError(postQuery.error) : null;
   const repliesError = repliesQueryError ? resolvePostError(repliesQueryError) : null;
   const hasDesktopReplyTargets = !isMobile && Object.keys(desktopReplyTargets).length > 0;
@@ -587,6 +614,7 @@ export const usePostDetailController = ({
   }, [conversion, focusMainComposer, handleReplyTarget, post, replies, saveMutation]);
 
   return {
+    orderToken,
     activeFocusReplyId,
     activeMobileReplyTarget,
     closeDesktopReplyTarget,
@@ -622,6 +650,10 @@ export const usePostDetailController = ({
     reportTarget,
     requestNextRepliesPage,
     retryReplies: () => {
+      if (!orderReady) {
+        void discussionOrder.refetch();
+        return;
+      }
       for (const query of replyPageQueries) void query.refetch();
     },
     router,

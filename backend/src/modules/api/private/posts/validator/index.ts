@@ -59,6 +59,16 @@ export const repliesSchema: IValidatorRequest = {
   params: idParams,
   query: [
     ...paginationQuery,
+    { key: "order", coerse: "string", method: "string", min: 1, max: 16, optional: true },
+    { key: "orderToken", coerse: "string", method: "string", min: 36, max: 36, optional: true },
+    {
+      key: "featuredReplyId",
+      coerse: "string",
+      method: "string",
+      min: 1,
+      max: 120,
+      optional: true,
+    },
     {
       key: "focusReplyId",
       coerse: "string",

@@ -9,6 +9,9 @@ export type PostReplyParams = PostParams & {
 };
 
 export type PostRepliesQuery = {
+  order?: string;
+  orderToken?: string;
+  featuredReplyId?: string;
   focusReplyId?: string;
   page?: number;
   limit?: number;
@@ -221,6 +224,7 @@ export type PostListResponse = {
 };
 
 export type PostRepliesResponse = {
+  order_token?: string;
   data: PostReplyDTO[];
   page: number;
   pages: number;

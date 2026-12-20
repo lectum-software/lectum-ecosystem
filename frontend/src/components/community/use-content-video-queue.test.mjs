@@ -174,7 +174,7 @@ describe("content video queue mounted in React", {
     assert.deepEqual(await page.evaluate(() => queue.items.map((item) => item.id)), ["a", "b"]);
   });
 
-  test("sets reply focus initially and continues with only cursor and limit", async () => {
+  test("shares discussion order initially, never with later pages or other posts", async () => {
     await page.evaluate(() => {
       responses["p:1"] = response([video("p", "deep", "deep")], 1, 2);
       responses["p:2"] = response([video("p", "root")], 2, 2);
@@ -183,6 +183,7 @@ describe("content video queue mounted in React", {
         { postId: "p", replyId: "deep" },
         {
           mode: "discussion",
+          orderToken: "discussion-snapshot",
           entries: [{ postId: "p" }, { postId: "other" }],
         },
       );
@@ -191,7 +192,7 @@ describe("content video queue mounted in React", {
     await page.evaluate(() => action("next"));
     await wait(() => queue.ended);
     assert.deepEqual(await page.evaluate(() => calls), [
-      { id: "p", limit: 20, focusReplyId: "deep" },
+      { id: "p", limit: 20, orderToken: "discussion-snapshot", focusReplyId: "deep" },
       { id: "p", limit: 20, cursor: "2" },
       { id: "other", limit: 20 },
     ]);

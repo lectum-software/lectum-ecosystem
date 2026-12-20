@@ -243,3 +243,18 @@ A descoberta legada ao esgotar o feed passa a selecionar apenas os destaques
 nas comunidades seguintes. Substituir essa descoberta e o ranking legado pela
 fila adaptativa continua pendente: isto nao ativa o motor global nem a retomada
 personalizada apos WhatsApp. Sem novo schema, tracking, permissao ou layout.
+
+## TASK-418 - Ordem da discussao (2026-12-20)
+
+Ao abrir o post, o consumidor novo solicita snapshot de IDs das respostas raiz
+e da ordem dos profissionais. A fila e consultada uma vez, com flag opcional
+VIDEO_DISTRIBUTION_POST_ENABLED e RESULTS_ENABLED; sem marco/flag/falha usa a
+ordem elegivel legada. A resposta de origem elegivel precede a fila. Filhos
+continuam nas arvores originais. O frontend nao aplica novamente ranking local.
+
+Token opaco, sem identidade do visitante, compartilhado com reels do post.
+Snapshot limitado ao processo, 30 minutos e capacidade limitada; expiracao ou
+reinicio exige reabrir, nunca reordena paginas silenciosamente. Remocoes deixam
+slots vazios; novas respostas entram no fim sem deslocar slots existentes.
+Cada entrega consulta disponibilidade atual. Nao ha schema ou dependencia nova.
+Isto nao ativa o motor adaptativo do feed nem a persistencia de interesse.

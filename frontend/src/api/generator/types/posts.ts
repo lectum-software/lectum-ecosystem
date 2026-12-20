@@ -21,6 +21,7 @@ export type PostContentVideo = {
 };
 
 export type PostContentVideosQuery = {
+  orderToken?: string;
   page?: number;
   limit?: number;
   /** Initial request only; continuations inherit the snapshot's focus. */
@@ -161,12 +162,16 @@ export type PostDetailResponse = {
 };
 
 export type PostRepliesQuery = {
+  order?: string;
+  orderToken?: string;
+  featuredReplyId?: string;
   focusReplyId?: string;
   page?: number;
   limit?: number;
 };
 
 export type PostRepliesResponse = {
+  order_token?: string;
   data: PostReply[];
   page: number;
   pages: number;

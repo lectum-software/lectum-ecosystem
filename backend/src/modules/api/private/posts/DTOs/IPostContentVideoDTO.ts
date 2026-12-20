@@ -2,6 +2,7 @@ import type { user } from "@/interfaces/objects";
 import type { PostAuthorDTO, PostCommunityDTO, PostParams } from "./IPostDTO";
 
 export type PostContentVideosQuery = {
+  orderToken?: string;
   page?: number;
   limit?: number;
   /** Keep this value on every page of the same queue. */

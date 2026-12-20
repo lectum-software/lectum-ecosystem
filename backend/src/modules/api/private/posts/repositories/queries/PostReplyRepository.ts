@@ -3,6 +3,7 @@ import prisma from "@/infra/database/prisma";
 import { isVideoAssetPlaybackReference } from "@/infra/video-stream";
 import { canAssociateVideoAssetReferences } from "@/modules/video-assets/association-guard";
 import { resolveReadyOwnedVideoAssetReference } from "@/modules/video-assets/service";
+import { discussionOrders } from "@/modules/video-distribution/discussion-order";
 import { ensureCommunityMembership } from "@/utils/community-membership";
 import { getCommunityMentorRankingSignals } from "@/utils/community-mentor-ranking";
 import { withSerializableTransaction } from "@/utils/prisma-transaction";
@@ -14,6 +15,7 @@ import type {
   PostRepliesResponse,
   PostReplyDTO,
 } from "../../DTOs/IPostDTO";
+import { createDiscussionOrder } from "../support/discussion-order";
 import {
   type CurrentVote,
   INLINE_REPLY_DESCENDANT_DEPTH,
@@ -67,19 +69,34 @@ export class PostReplyRepository extends PostRepositoryContext {
       }),
     ]);
     const descendantCounts = countReplyDescendants(replyParents);
-    const sortedItems = await sortRepliesForDisplay(post.community_id, topLevelItems);
+    const defaultItems = await sortRepliesForDisplay(post.community_id, topLevelItems);
+    const orderToken =
+      data.q.orderToken ??
+      (data.q.order === "queue"
+        ? await createDiscussionOrder(post.id, defaultItems, data.q.featuredReplyId)
+        : undefined);
+    const snapshot = orderToken
+      ? discussionOrders.resolve(
+          orderToken,
+          post.id,
+          defaultItems.map((item) => item.id),
+        )
+      : null;
+    const currentItems = new Map(defaultItems.map((item) => [item.id, item]));
+    // Keep removed slots until after slicing so later pages cannot skip other replies.
+    const sortedIds = snapshot?.replyIds ?? defaultItems.map((item) => item.id);
     const focusRootReplyId = await findRootReplyId(post.id, data.q.focusReplyId);
-    const focusRootIndex = focusRootReplyId
-      ? sortedItems.findIndex((reply) => reply.id === focusRootReplyId)
-      : -1;
+    const focusRootIndex = focusRootReplyId ? sortedIds.indexOf(focusRootReplyId) : -1;
     const effectivePage =
       focusRootIndex >= 0 ? Math.floor(focusRootIndex / pagination.limit) + 1 : pagination.page;
     const effectiveSkip =
       focusRootIndex >= 0 ? (effectivePage - 1) * pagination.limit : pagination.skip;
-    const paginatedTopLevelItems = sortedItems.slice(
-      effectiveSkip,
-      effectiveSkip + pagination.limit,
-    );
+    const paginatedTopLevelItems = sortedIds
+      .slice(effectiveSkip, effectiveSkip + pagination.limit)
+      .flatMap((id) => {
+        const item = currentItems.get(id);
+        return item ? [item] : [];
+      });
     const baseDescendants = await loadReplyDescendants(
       post.id,
       paginatedTopLevelItems.map((reply) => reply.id),
@@ -141,6 +158,7 @@ export class PostReplyRepository extends PostRepositoryContext {
     }
 
     return {
+      ...(orderToken ? { order_token: orderToken } : {}),
       data: items.map((item) =>
         toReplyResponse(
           item,
@@ -154,8 +172,8 @@ export class PostReplyRepository extends PostRepositoryContext {
         ),
       ),
       page: effectivePage,
-      pages: Math.ceil(count / pagination.limit),
-      count,
+      pages: Math.ceil((snapshot?.replyIds.length ?? count) / pagination.limit),
+      count: snapshot?.replyIds.length ?? count,
     };
   }
 

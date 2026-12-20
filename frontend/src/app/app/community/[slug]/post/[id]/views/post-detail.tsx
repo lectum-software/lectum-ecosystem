@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import type { PostDetail } from "@/api/generator/types/posts";
+import { ContentVideoScope } from "@/components/community/content-video-context";
 import { PostActionButton } from "@/components/community/post-action-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -198,6 +199,7 @@ export const PostDetailLogic = ({
   const scrollFrameRef = useRef<number | null>(null);
   const reportReturnFocusRef = useRef<HTMLButtonElement | null>(null);
   const {
+    orderToken,
     activeFocusReplyId,
     activeMobileReplyTarget,
     closeDesktopReplyTarget,
@@ -292,204 +294,215 @@ export const PostDetailLogic = ({
   };
 
   return (
-    <PrivateTemplate
-      allowAnonymous
-      contentClassName="bg-background px-0 py-0"
-      navigationTheme="solidWhite"
-      showHeader
+    <ContentVideoScope
+      mode="discussion"
+      entries={post ? [{ postId: post.id }] : []}
+      orderToken={orderToken}
     >
-      <section className="mx-auto min-h-screen w-full max-w-[430px] bg-background text-foreground dark:text-foreground sm:max-w-2xl lg:max-w-3xl">
-        {postQuery.isLoading || postQuery.isPending ? (
-          <div className="grid min-h-[70vh] place-items-center px-5">
-            <LoadingState label="Carregando post" />
-          </div>
-        ) : null}
+      <PrivateTemplate
+        allowAnonymous
+        contentClassName="bg-background px-0 py-0"
+        navigationTheme="solidWhite"
+        showHeader
+      >
+        <section className="mx-auto min-h-screen w-full max-w-[430px] bg-background text-foreground dark:text-foreground sm:max-w-2xl lg:max-w-3xl">
+          {postQuery.isLoading || postQuery.isPending ? (
+            <div className="grid min-h-[70vh] place-items-center px-5">
+              <LoadingState label="Carregando post" />
+            </div>
+          ) : null}
 
-        {postError ? (
-          <div className="px-5 pt-6">
-            <EmptyState
-              action={
-                <Button asChild variant="outline">
-                  <Link href={DEFAULT_COMMUNITY_FEED_HREF}>Voltar ao feed</Link>
-                </Button>
-              }
-              description={postError}
-              icon={MessageCircle}
-              title="Post indisponível"
-            />
-          </div>
-        ) : null}
+          {postError ? (
+            <div className="px-5 pt-6">
+              <EmptyState
+                action={
+                  <Button asChild variant="outline">
+                    <Link href={DEFAULT_COMMUNITY_FEED_HREF}>Voltar ao feed</Link>
+                  </Button>
+                }
+                description={postError}
+                icon={MessageCircle}
+                title="Post indisponível"
+              />
+            </div>
+          ) : null}
 
-        {post ? (
-          <>
-            <PostDetailFloatingHeader
-              onBack={handlePostBack}
-              onInteractionStart={lockFloatingHeaderInteraction}
-              onShare={sharePost}
-              onToggleSave={handleTogglePostSave}
-              post={post}
-              savePending={saveMutation.isPending}
-              visible={floatingHeaderVisible}
-            />
-            <article className="overflow-hidden bg-surface shadow-lectum-soft dark:bg-surface sm:mt-4 sm:rounded-[26px] sm:border sm:border-border">
-              <PostHeader
-                onShowTranscript={() => setTranscriptPostId(post.id)}
+          {post ? (
+            <>
+              <PostDetailFloatingHeader
                 onBack={handlePostBack}
-                onDeleted={() => router.replace(`/comunidades/${post.community.slug}`)}
-                onReport={(trigger) => {
-                  reportReturnFocusRef.current = trigger;
-                  setReportError(null);
-                  setReportTarget({ type: "post" });
-                }}
-                post={post}
-              />
-              <PostBody
-                post={post}
-                transcriptOpen={transcriptPostId === post.id}
-                onCloseTranscript={() => setTranscriptPostId(null)}
-              />
-              <PostVoteBar
-                currentVote={post.current_user_vote}
-                disabled={voteMutation.isPending || saveMutation.isPending}
-                onFocusCommentComposer={focusMainComposer}
+                onInteractionStart={lockFloatingHeaderInteraction}
                 onShare={sharePost}
                 onToggleSave={handleTogglePostSave}
-                onVote={handleVotePost}
                 post={post}
+                savePending={saveMutation.isPending}
+                visible={floatingHeaderVisible}
               />
-            </article>
+              <article className="overflow-hidden bg-surface shadow-lectum-soft dark:bg-surface sm:mt-4 sm:rounded-[26px] sm:border sm:border-border">
+                <PostHeader
+                  onShowTranscript={() => setTranscriptPostId(post.id)}
+                  onBack={handlePostBack}
+                  onDeleted={() => router.replace(`/comunidades/${post.community.slug}`)}
+                  onReport={(trigger) => {
+                    reportReturnFocusRef.current = trigger;
+                    setReportError(null);
+                    setReportTarget({ type: "post" });
+                  }}
+                  post={post}
+                />
+                <PostBody
+                  post={post}
+                  transcriptOpen={transcriptPostId === post.id}
+                  onCloseTranscript={() => setTranscriptPostId(null)}
+                />
+                <PostVoteBar
+                  currentVote={post.current_user_vote}
+                  disabled={voteMutation.isPending || saveMutation.isPending}
+                  onFocusCommentComposer={focusMainComposer}
+                  onShare={sharePost}
+                  onToggleSave={handleTogglePostSave}
+                  onVote={handleVotePost}
+                  post={post}
+                />
+              </article>
 
-            <div className="grid gap-4 px-5 pt-4 pb-[calc(104px_+_var(--lectum-safe-area-bottom))] sm:px-0 sm:pb-6">
-              {shareFeedback ? (
-                <InlineAlert title="Link preparado" variant="success">
-                  Link copiado ou enviado para compartilhamento.
-                </InlineAlert>
-              ) : null}
+              <div className="grid gap-4 px-5 pt-4 pb-[calc(104px_+_var(--lectum-safe-area-bottom))] sm:px-0 sm:pb-6">
+                {shareFeedback ? (
+                  <InlineAlert title="Link preparado" variant="success">
+                    Link copiado ou enviado para compartilhamento.
+                  </InlineAlert>
+                ) : null}
 
-              {voteMutation.isError || saveMutation.isError ? (
-                <InlineAlert title="Interação não atualizada" variant="error">
-                  A ação foi desfeita localmente. Tente novamente em alguns instantes.
-                </InlineAlert>
-              ) : null}
+                {voteMutation.isError || saveMutation.isError ? (
+                  <InlineAlert title="Interação não atualizada" variant="error">
+                    A ação foi desfeita localmente. Tente novamente em alguns instantes.
+                  </InlineAlert>
+                ) : null}
 
-              {deleteReplyError ? (
-                <InlineAlert title="Comentário não excluído" variant="error">
-                  {deleteReplyError}
-                </InlineAlert>
-              ) : null}
+                {deleteReplyError ? (
+                  <InlineAlert title="Comentário não excluído" variant="error">
+                    {deleteReplyError}
+                  </InlineAlert>
+                ) : null}
 
-              <ReplyComposer
-                apiError={!isMobile && hasDesktopReplyTargets ? null : replyError}
-                autoFocus={Boolean(activeMobileReplyTarget)}
-                disabled={createReplyMutation.isPending || uploadReplyMediaMutation.isPending}
-                formRef={composerRef}
-                mediaPermission={mediaPermission}
-                onCancelContext={() => {
-                  setReplyError(null);
-                  setReplyComposerActive(false);
-                  setMobileReplyTarget(null);
-                }}
-                onComposerActiveChange={setReplyComposerActive}
-                onSubmit={(values, mediaFile, videoUploadOperation) =>
-                  submitReply(
-                    values,
-                    activeMobileReplyTarget?.id ?? null,
-                    mediaFile,
-                    videoUploadOperation,
-                  )
-                }
-                replyToName={getCommunityAuthorDisplayName(post.author)}
-                replyTarget={activeMobileReplyTarget}
-              />
+                <ReplyComposer
+                  apiError={!isMobile && hasDesktopReplyTargets ? null : replyError}
+                  autoFocus={Boolean(activeMobileReplyTarget)}
+                  disabled={createReplyMutation.isPending || uploadReplyMediaMutation.isPending}
+                  formRef={composerRef}
+                  mediaPermission={mediaPermission}
+                  onCancelContext={() => {
+                    setReplyError(null);
+                    setReplyComposerActive(false);
+                    setMobileReplyTarget(null);
+                  }}
+                  onComposerActiveChange={setReplyComposerActive}
+                  onSubmit={(values, mediaFile, videoUploadOperation) =>
+                    submitReply(
+                      values,
+                      activeMobileReplyTarget?.id ?? null,
+                      mediaFile,
+                      videoUploadOperation,
+                    )
+                  }
+                  replyToName={getCommunityAuthorDisplayName(post.author)}
+                  replyTarget={activeMobileReplyTarget}
+                />
 
-              <RepliesList
-                activeInlineReplyFormRef={inlineReplyFormRef}
-                currentUserId={currentUserId}
-                deleteReplyPending={deleteReplyMutation.isPending}
-                errorMessage={repliesError}
-                focusReplyId={activeFocusReplyId}
-                inlineReplyTargets={visibleInlineReplyTargets}
-                loading={isInitialRepliesLoading}
-                loadedPageCount={highestLoadedReplyPage}
-                restorePending={isRepliesFetching}
-                mediaPermission={mediaPermission}
-                onCancelInlineReplyTarget={closeDesktopReplyTarget}
-                onInlineReplyDraftChange={setInlineReplyDraftState}
-                onDeleteReply={(reply) =>
-                  deleteReplyMutation.mutate({ postId: post.id, replyId: reply.id })
-                }
-                onReply={handleReplyTarget}
-                onReportReply={(reply, trigger) => {
-                  reportReturnFocusRef.current = trigger;
+                <RepliesList
+                  preserveOrder={Boolean(orderToken)}
+                  activeInlineReplyFormRef={inlineReplyFormRef}
+                  currentUserId={currentUserId}
+                  deleteReplyPending={deleteReplyMutation.isPending}
+                  errorMessage={repliesError}
+                  focusReplyId={activeFocusReplyId}
+                  inlineReplyTargets={visibleInlineReplyTargets}
+                  loading={isInitialRepliesLoading}
+                  loadedPageCount={highestLoadedReplyPage}
+                  restorePending={isRepliesFetching}
+                  mediaPermission={mediaPermission}
+                  onCancelInlineReplyTarget={closeDesktopReplyTarget}
+                  onInlineReplyDraftChange={setInlineReplyDraftState}
+                  onDeleteReply={(reply) =>
+                    deleteReplyMutation.mutate({ postId: post.id, replyId: reply.id })
+                  }
+                  onReply={handleReplyTarget}
+                  onReportReply={(reply, trigger) => {
+                    reportReturnFocusRef.current = trigger;
+                    setReportError(null);
+                    setReportTarget({ reply, type: "reply" });
+                  }}
+                  onShare={shareReply}
+                  onSubmitReply={(values, parentReplyId, mediaFile, videoUploadOperation) =>
+                    submitReply(values, parentReplyId, mediaFile, videoUploadOperation)
+                  }
+                  onVote={handleVoteReply}
+                  postId={post.id}
+                  postSourceText={post.title}
+                  postAuthorId={post.author.id}
+                  replies={replies}
+                  replyApiError={replyError}
+                  replyComposerTargetId={
+                    replyComposerActive ? (activeMobileReplyTarget?.id ?? null) : null
+                  }
+                  replyDisabled={
+                    createReplyMutation.isPending || uploadReplyMediaMutation.isPending
+                  }
+                  threadHrefBase={`/comunidades/${post.community.slug}/publicacao/${post.id}/resposta`}
+                  votePending={voteMutation.isPending}
+                />
+
+                {hasMoreReplies || isLoadingMoreReplies ? (
+                  <div
+                    aria-live="polite"
+                    className="grid min-h-10 place-items-center px-4 py-2 text-xs font-semibold text-muted"
+                    ref={loadMoreRepliesRef}
+                  >
+                    {isLoadingMoreReplies ? (
+                      <span className="inline-flex items-center gap-2">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        Carregando mais respostas
+                      </span>
+                    ) : (
+                      <span className="sr-only">
+                        Continue rolando para carregar mais respostas.
+                      </span>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+
+              <PostReportModal
+                apiError={reportError}
+                disabled={reportMutation.isPending || reportReplyMutation.isPending}
+                onClose={() => setReportTarget(null)}
+                onSubmit={async (values) => {
+                  if (!post) return;
+
                   setReportError(null);
-                  setReportTarget({ reply, type: "reply" });
-                }}
-                onShare={shareReply}
-                onSubmitReply={(values, parentReplyId, mediaFile, videoUploadOperation) =>
-                  submitReply(values, parentReplyId, mediaFile, videoUploadOperation)
-                }
-                onVote={handleVoteReply}
-                postId={post.id}
-                postSourceText={post.title}
-                postAuthorId={post.author.id}
-                replies={replies}
-                replyApiError={replyError}
-                replyComposerTargetId={
-                  replyComposerActive ? (activeMobileReplyTarget?.id ?? null) : null
-                }
-                replyDisabled={createReplyMutation.isPending || uploadReplyMediaMutation.isPending}
-                threadHrefBase={`/comunidades/${post.community.slug}/publicacao/${post.id}/resposta`}
-                votePending={voteMutation.isPending}
-              />
+                  if (reportTarget?.type === "reply") {
+                    await reportReplyMutation.mutateAsync({
+                      body: toPostReportPayload(values),
+                      id: post.id,
+                      replyId: reportTarget.reply.id,
+                    });
+                    return;
+                  }
 
-              {hasMoreReplies || isLoadingMoreReplies ? (
-                <div
-                  aria-live="polite"
-                  className="grid min-h-10 place-items-center px-4 py-2 text-xs font-semibold text-muted"
-                  ref={loadMoreRepliesRef}
-                >
-                  {isLoadingMoreReplies ? (
-                    <span className="inline-flex items-center gap-2">
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                      Carregando mais respostas
-                    </span>
-                  ) : (
-                    <span className="sr-only">Continue rolando para carregar mais respostas.</span>
-                  )}
-                </div>
-              ) : null}
-            </div>
-
-            <PostReportModal
-              apiError={reportError}
-              disabled={reportMutation.isPending || reportReplyMutation.isPending}
-              onClose={() => setReportTarget(null)}
-              onSubmit={async (values) => {
-                if (!post) return;
-
-                setReportError(null);
-                if (reportTarget?.type === "reply") {
-                  await reportReplyMutation.mutateAsync({
+                  await reportMutation.mutateAsync({
                     body: toPostReportPayload(values),
                     id: post.id,
-                    replyId: reportTarget.reply.id,
                   });
-                  return;
-                }
-
-                await reportMutation.mutateAsync({
-                  body: toPostReportPayload(values),
-                  id: post.id,
-                });
-              }}
-              open={Boolean(reportTarget)}
-              returnFocusRef={reportReturnFocusRef}
-              subject={reportTarget?.type === "reply" ? reportTarget.reply.content : post.title}
-              title={reportTarget?.type === "reply" ? "Denunciar comentário" : "Denunciar post"}
-            />
-          </>
-        ) : null}
-      </section>
-    </PrivateTemplate>
+                }}
+                open={Boolean(reportTarget)}
+                returnFocusRef={reportReturnFocusRef}
+                subject={reportTarget?.type === "reply" ? reportTarget.reply.content : post.title}
+                title={reportTarget?.type === "reply" ? "Denunciar comentário" : "Denunciar post"}
+              />
+            </>
+          ) : null}
+        </section>
+      </PrivateTemplate>
+    </ContentVideoScope>
   );
 };
