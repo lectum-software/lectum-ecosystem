@@ -123,6 +123,8 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   exposicoes e origens canonicas do ledger; nao substitui consolidacao duravel.
 - TASK-436 conecta conversao real ao compositor interno de catalogo/fila/dobra,
   preservando contexto e identidade da midia. Ainda sem ligacao ao feed publico.
+- TASK-437 prepara contagens de visita ao perfil por video/contexto, sem confundir
+  visita precoce com exposicao qualificada ou resultado de WhatsApp.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

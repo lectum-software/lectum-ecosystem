@@ -728,3 +728,32 @@ Integracoes, politicas e typecheck em Node 24.24.0. Check padrao: 1774
 passaram e 83 skips; scripts pnpm ainda usam 24.16.0. Build e guards
 passaram. App compilado local: /health, /ready e /ping 200, versao conferida.
 Sem bootstrap de schedulers, publicacao ou ativacao.
+
+## TASK-437 - Visitas ao perfil como evidencia propria
+
+Consulta interna le apenas entradas persistidas pela admissao existente, com
+EXISTS por exposicao: retries e varias entradas no mesmo video entregue nao
+multiplicam o sinal. Periodo usa entregas em [from, until), limitado pela largada;
+entrada precisa ocorrer entre a emissao e until. Contexto, profissional e
+identidade completa de midia isolam candidatos. Referencia exclui todas as
+identidades candidatas; snapshot RepeatableRead mantem consistencia.
+
+Oportunidades deste sinal sao entregas qualificadas OU com visita valida;
+uma visita antes de cinco segundos nao e ignorada nem promove a entrega a
+qualificada. O contador de contatos e a fila nao mudam. Este denominador
+especifico nao deve ser combinado diretamente com o de conversao na politica
+de performance. Faltam admissao dos demais sinais e coorte conjunta antes do
+score auxiliar completo, cujo peso de visita continua 0.2.
+
+Consulta retorna contagens, nao visitantes/entradas individuais. Exclui atores
+com conta excluida; visitantes sem conta permanecem agregados. Nao e rollup
+duravel e nao autoriza remocao dos eventos de 90 dias. Limite tecnico de 10000
+candidatos e erro explicito, nao truncamento. Sem schema, migracao, dependencia,
+endpoint, permissao, flag ou UI nova. Rollback de codigo, sem push/deploy.
+
+Validacao TASK-437 (0.1.978): 18 testes reais PostgreSQL/HTTP passaram sem
+skips, incluindo transporte frontend e rotas reais de perfil/WhatsApp.
+Integracao e typecheck em Node 24.24.0; check padrao com 1774 aprovados e
+84 skips. Build e guards passaram; /health, /ready e /ping responderam 200
+no app compilado local, flags desligadas e versao conferida. Scripts pnpm
+ainda usam Node 24.16.0. Sem alteracao de toolchain nem ativacao produtiva.

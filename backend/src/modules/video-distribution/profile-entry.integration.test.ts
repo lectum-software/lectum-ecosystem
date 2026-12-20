@@ -420,6 +420,35 @@ test("profile entries and confirmed contacts preserve trusted video attribution"
     );
 
     await t.test(
+      "real profile route contributes one visit per video delivery, separately from contacts",
+      async () => {
+        const { DistributionProfileVisitEvidence } = await import(
+          "./profile-visit-evidence-repository"
+        );
+        const rows = await db.distribution_video_exposure.findMany({
+          where: { id: { in: deliveries } },
+        });
+        assert.equal(rows.length, 2);
+        const result = (await new DistributionProfileVisitEvidence(db, activationId).read({
+          professionalId,
+          contextKey: rows[0].context_key,
+          videoKeys: rows.map((row) => row.video_key),
+          from: base,
+          until: new Date(Date.now() + 1000),
+        }))!;
+        for (const row of rows) {
+          assert.equal(result.videos.get(row.video_key)!.profileVisits, 1);
+          assert.equal(result.videos.get(row.video_key)!.qualifiedOpportunities, 0);
+          assert.equal(result.videos.get(row.video_key)!.opportunities, 1);
+        }
+        assert.equal(
+          await db.distribution_contact_result.count({ where: { activation_id: activationId } }),
+          1,
+        );
+      },
+    );
+
+    await t.test(
       "deleted attribution falls back without preventing contact; account claim cannot inherit guest entries",
       async () => {
         await db.distribution_profile_entry.delete({ where: { id: second.eventId } });
