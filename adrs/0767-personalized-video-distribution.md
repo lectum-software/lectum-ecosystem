@@ -137,3 +137,17 @@ inicial. A politica usa constante nomeada como default e permite override
 explicito validado. Este numero nao aumenta a amostra observada nem torna um
 video consolidado. Media contextual ausente permanece desconhecida. Nao altera
 a contagem de resultados ou ativa consumidores ainda nao integrados.
+
+## TASK-413: diretorio
+
+O consumidor aplica a fila global depois dos filtros de busca e antes de paginar.
+Verificados permanecem antes de gratuitos. Uma vaga por cinco antecipa um membro
+com menos de cinco resultados; os demais seguem a fila ordinaria. Video visto nao
+exclui perfil. Assets de apresentacao exigem estado ready, finalidade e dono corretos;
+URLs legadas ficam limitadas ao prefixo publico ja usado pelo produto.
+
+Flag opcional VIDEO_DISTRIBUTION_DIRECTORY_ENABLED=false exige contagem ligada e
+ativacao persistente. Falhas retornam a ordem anterior, sem travar busca. Snapshot
+sem algum elegivel preserva ordem anterior ate completar ingresso de novatos.
+Nao ativar enquanto essa integracao e os demais consumidores estiverem pendentes.
+Sem migration; rollback pela flag. A resposta HTTP conserva seu contrato.

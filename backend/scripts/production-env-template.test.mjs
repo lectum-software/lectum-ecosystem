@@ -9,6 +9,11 @@ const env = parse(template);
 const activeKeys = [...template.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]);
 const canonical = parse(await readFile(new URL(".env.example", backendRoot), "utf8"));
 
+test("directory distribution stays opt-in in both environment templates", () => {
+  assert.equal(env.VIDEO_DISTRIBUTION_DIRECTORY_ENABLED, "false");
+  assert.equal(canonical.VIDEO_DISTRIBUTION_DIRECTORY_ENABLED, "false");
+});
+
 // Somente o modelo versionado e lido. Nunca carregar .env ou .env.production reais.
 test("template production e dotenv valido, sem duplicatas, envs inventadas ou segredos", () => {
   assert.equal(new Set(activeKeys).size, activeKeys.length);

@@ -1,5 +1,6 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma, { type ORM } from "@/infra/database/prisma";
+import { rankDirectoryDistributionSafely } from "@/modules/video-distribution/directory-service";
 import { crpExperienceYears } from "@/utils/professional-experience";
 import { resolveProfessionalExperienceTagVisibility } from "@/utils/professional-experience-tag";
 import {
@@ -411,7 +412,10 @@ export class IndexRepository implements IIndexRepository {
       }),
       this.getFilters(),
     ]);
-    const rankedCandidates = (await rankPsychologistCandidates(candidates, viewerId ?? null))
+    const legacyRanking = await rankPsychologistCandidates(candidates, viewerId ?? null);
+    const distributionRanking = await rankDirectoryDistributionSafely(legacyRanking);
+    const resultCount = distributionRanking ? distributionRanking.length : count;
+    const rankedCandidates = (distributionRanking ?? legacyRanking)
       .slice(pagination.skip, pagination.skip + pagination.limit)
       .map(({ item }) => item);
 
@@ -472,8 +476,8 @@ export class IndexRepository implements IIndexRepository {
       }),
       filters,
       page: pagination.page,
-      pages: Math.ceil(count / pagination.limit),
-      count,
+      pages: Math.ceil(resultCount / pagination.limit),
+      count: resultCount,
     };
   }
 

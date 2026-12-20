@@ -63,3 +63,14 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TypeScript inicial aprovado. A falta de DATABASE_URL foi resolvida para os
   testes com PostgreSQL local isolado; nenhum banco produtivo acessado.
 - Sorteio e marco de ativacao persistidos na etapa TASK-407. Integracao pendente.
+
+## Progresso posterior (2026-12-20)
+
+- TASK-411 concluiu ledger persistente, deduplicacao concorrente, conciliacao de
+  identidade e retomada de contatos confirmados. A contagem permanece opt-in.
+- TASK-412 aplicou peso inicial aprovado de 30 oportunidades na suavizacao.
+- TASK-413 conecta a fila ao diretorio apos filtros e antes da paginacao,
+  com validacao de assets e fallback. Ainda nao habilitado.
+- Continuam pendentes ingresso posterior a largada, consumidores home/comunidade/
+  reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
+  e validacao integrada. Os criterios globais acima nao estao concluidos.
