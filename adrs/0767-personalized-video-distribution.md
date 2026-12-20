@@ -275,3 +275,22 @@ Sem escrita, cadastro de visitante, schema ou novo endpoint. A consulta prepara
 o consumidor adaptativo, mas nao substitui o feed legado nesta etapa. Ranking,
 observacoes persistidas e revalidacao na entrega permanecem responsabilidade
 das etapas de integracao, nao de uma ordenacao arbitraria deste catalogo.
+
+## TASK-420 - Composicao interna da dobra (2026-12-20)
+
+DistributionFeedBatch conecta o snapshot da fila, as paginas das duas fontes
+de videos e DistributionBatchResume. O classificador e uma dependencia explicita:
+deve retornar uma permutacao dos candidatos do proprio profissional; nao pode
+injetar URL, profissional ou conteudo, duplicar nem truncar. Nenhum score fake
+ou voto do post e utilizado como fallback. A falta do marco retorna disabled.
+
+Chaves de selecao incluem tipo, post, resposta e midia, sem URL de playback;
+transportam a identidade exata ao consumidor. Paginas vazias continuam ate o
+fim; cursor ciclico ou contexto divergente falha explicitamente. O catalogo
+nao escreve na fila nem reingressa profissionais. Consulta de contatos ocorre
+ao montar o resultado, incluindo os pendentes confirmados antes do worker.
+
+Nao conectar ao HTTP ainda: faltam classificador com evidencia persistida,
+orcamento de leitura retomavel, apresentacoes e persistencia das dobras. O
+servico consome apenas estado validado no servidor, nunca progresso arbitrario
+do navegador. Recusa de medicao preserva o comportamento da TASK-416.

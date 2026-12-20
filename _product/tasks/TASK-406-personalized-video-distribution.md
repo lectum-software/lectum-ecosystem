@@ -77,6 +77,8 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-416 prepara retomada do lote apos contato; TASK-417 transporta o destaque
   exato do feed aos reels; TASK-418 compartilha a ordem da fila dentro do post.
   TASK-419 prepara candidatos por profissional, sem ranking por votos do post.
+- TASK-420 compoe fila, catalogo paginado e retomada de contatos em servico
+  interno testado; o classificador com evidencias ainda precisa ser conectado.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

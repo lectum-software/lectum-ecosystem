@@ -3000,3 +3000,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 417 | [TASK-417 - Sequencia de destaques do feed nos reels](TASK-417-featured-feed-reels.md) | Validada localmente; sem publicacao |
 | 418 | [TASK-418 - Ordem da fila na discussao](TASK-418-discussion-queue-order.md) | Validada localmente; sem publicacao |
 | 419 | [TASK-419 - Candidatos do feed por profissional](TASK-419-feed-professional-candidates.md) | Validada localmente; consumidor adaptativo pendente |
+| 420 | [TASK-420 - Composicao da dobra com catalogo e fila](TASK-420-feed-batch-composition.md) | Validada localmente; integracao publica pendente |

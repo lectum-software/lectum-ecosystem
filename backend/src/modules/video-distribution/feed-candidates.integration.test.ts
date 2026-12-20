@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
+import { DistributionContactResults } from "./contact-results-repository";
+import { ContactedProfessionalsRepository } from "./contacted-professionals-repository";
+import { DistributionFeedBatch } from "./feed-batch-service";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
 
 test("feed catalog validates original and reply candidates before ranking", {
@@ -17,6 +20,7 @@ test("feed catalog validates original and reply candidates before ranking", {
   const communityId = randomUUID();
   const slug = `qa-${communityId}`;
   const planId = randomUUID();
+  const activationId = randomUUID();
   const repo = new DistributionFeedCandidatesRepository(db);
   const asset = (purpose: string, context: string, status = "ready") =>
     db.video_asset.create({
@@ -256,11 +260,66 @@ test("feed catalog validates original and reply candidates before ranking", {
       });
       assert.equal((await responses()).candidates.length, 1);
     });
+    await t.test(
+      "real queue, catalog and pending contact compose a batch without re-enrollment",
+      async () => {
+        const service = new DistributionFeedBatch(
+          new DistributionContactResults(db, activationId),
+          repo,
+          new ContactedProfessionalsRepository(db, activationId, async () => true),
+          // Explicit test order: production classification is a separate dependency.
+          async (rows) => rows.map(({ key }) => key),
+        );
+        const viewer = { userId: patientId, visitorKey: null, measurementAllowed: true };
+        const request = {
+          professionalIds: [professionalId],
+          communitySlug: slug,
+          previous: [],
+          seenVideoIds: new Set<string>(),
+          skippedVideoIds: new Set<string>(),
+          hiddenProfessionalIds: new Set<string>(),
+          recentPostIds: [],
+        };
+        assert.equal((await service.next(viewer, request)).status, "disabled");
+        await db.distribution_activation.create({ data: { id: activationId } });
+        await db.distribution_initial_position.create({
+          data: {
+            professional_id: professionalId,
+            activation_id: activationId,
+            position: 0,
+          },
+        });
+        const first = await service.next(viewer, request);
+        assert.equal(first.status, "ready");
+        assert.equal(first.members.length, 1);
+        assert.equal(first.members[0].professionalId, professionalId);
+        if (first.status === "ready") assert.equal(first.members[0].candidate.postId, oldPost.id);
+        const next = await service.next(viewer, {
+          ...request,
+          seenVideoIds: new Set([first.members[0].videoId]),
+          previous: [
+            { professionalId, interestedBatches: 0, weakBatches: 0, signal: "interested" },
+          ],
+        });
+        assert.equal(next.members[0].reason, "continuation");
+        if (next.status === "ready") assert.equal(next.members[0].candidate.replyId, reply.id);
+        await db.contact_request.create({
+          data: {
+            psychologist_id: professionalId,
+            user_id: patientId,
+            distribution_confirmed: true,
+          },
+        });
+        assert.deepEqual(await service.next(viewer, request), { status: "ready", members: [] });
+      },
+    );
     await t.test("limits reject invalid values before querying", async () => {
       for (const limit of [0, -1, 101, 1.5, Number.NaN])
         await assert.rejects(() => originals(undefined, limit));
     });
   } finally {
+    await db.distribution_initial_position.deleteMany({ where: { activation_id: activationId } });
+    await db.distribution_activation.deleteMany({ where: { id: activationId } });
     await db.community.deleteMany({ where: { id: communityId } });
     await db.user.deleteMany({ where: { id: { in: [professionalId, patientId] } } });
     await db.subscription_plan.deleteMany({ where: { id: planId } });
