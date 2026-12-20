@@ -294,3 +294,18 @@ Nao conectar ao HTTP ainda: faltam classificador com evidencia persistida,
 orcamento de leitura retomavel, apresentacoes e persistencia das dobras. O
 servico consome apenas estado validado no servidor, nunca progresso arbitrario
 do navegador. Recusa de medicao preserva o comportamento da TASK-416.
+
+## TASK-421 - Hierarquia aprovada da classificacao (2026-12-20)
+
+Conversao suavizada precede a ordem auxiliar de retencao/interesse; empate ou
+referencia ausente preserva a ordem auxiliar. Nao transformar acoes em cliques.
+Politica pura usa uma referencia comum do mesmo contexto que exclui todos os
+candidatos, evitando contaminacao e comparadores nao transitivos com nulos.
+Identidades duplicadas, contagens invalidas e mistura de contextos sao recusadas.
+Ordenacao nao modifica evidencias, fila ou orcamento de exploracao.
+
+Esta etapa nao inventa pesos auxiliares nem reutiliza segundos antigos de
+analytics como exposicoes qualificadas. Repositorio de evidencias, ordem auxiliar
+e integracao com exploracao ainda sao necessarios antes de conectar ao feed.
+Sem schema, flags, UI ou ativacao. Nenhuma mudanca remota; rollback do modulo
+nao altera dados persistidos.

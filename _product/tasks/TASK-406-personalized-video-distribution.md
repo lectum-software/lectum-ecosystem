@@ -79,6 +79,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   TASK-419 prepara candidatos por profissional, sem ranking por votos do post.
 - TASK-420 compoe fila, catalogo paginado e retomada de contatos em servico
   interno testado; o classificador com evidencias ainda precisa ser conectado.
+- TASK-421 implementa a precedencia aprovada da conversao suavizada sobre a
+  ordem auxiliar. Repositorio de evidencias e composicao auxiliar ainda pendentes;
+  essa politica isolada nao representa ranking publico ativado.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

@@ -133,8 +133,8 @@ Com menos de cinco elegiveis, entregar os disponiveis sem duplicacoes artificiai
 - Aprovado em 2026-12-20: minimo inicial de 30 exposicoes qualificadas para
   considerar a amostra consolidada; suavizar conversao pela media do mesmo
   contexto. Consolidado nao significa alta conversao. Sem media disponivel,
-  preservar estado desconhecido, sem taxa inventada. O peso numerico da
-  suavizacao continua configuracao pendente antes da ativacao.
+  preservar estado desconhecido, sem taxa inventada. Peso inicial aprovado:
+  30 oportunidades, configuravel independentemente do minimo de consolidacao.
 
 ## 7. Visualizacao, passagem e repeticao
 
@@ -194,6 +194,12 @@ Com menos de cinco elegiveis, entregar os disponiveis sem duplicacoes artificiai
 Resultado primario: encaminhamento confirmado e deduplicado ao WhatsApp.
 Sinais auxiliares: visita ao perfil pelo video, favorito do profissional,
 retencao, compartilhamento, salvamento e voto util.
+
+Hierarquia aprovada em 2026-12-20: priorizar conversao suavizada; em empate ou
+sem referencia suficiente para estima-la, usar retencao e acoes de interesse.
+Nao somar favoritos, compartilhamentos ou visitas como se fossem contatos.
+Isso ordena videos dentro do contexto/profissional, nao substitui a fila.
+Os pesos internos dos sinais auxiliares continuam pendentes.
 
 - Voto util isolado nao basta para manter aprofundamento.
 - As acoes possuem intencoes diferentes; nao soma-las como se fossem cliques.
