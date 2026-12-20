@@ -2,9 +2,10 @@
 import { Reply } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useSavePost, useSaveReply, useVotePost } from "@/api/callers/posts";
 import { useContentAttentionTracking } from "@/components/analytics/content-attention-tracker";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import { CommunityActionBar } from "@/components/community/community-action-bar";
 import { CommunityMediaBlock } from "@/components/community/community-media-frame";
 import { PostCardContact } from "@/components/community/community-post-card-contact";
@@ -21,6 +22,7 @@ import {
   createReplySocialPreviewTarget,
   createSocialVideoPreviewOverlayAction,
 } from "@/components/community/social-video-preview-action";
+import { usePendingPostSave } from "@/components/community/use-pending-post-save";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { VerifiedBadgeIcon } from "@/components/ui/verified-badge";
 import { useAppSelector } from "@/hooks/redux";
@@ -220,6 +222,10 @@ const CommunityPostCardContent = ({
     };
 
     setVoteOverride(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(
+      (primaryReply ?? post).distribution_exposure_id,
+      "useful",
+    );
     voteMutation.mutate(
       { value, ...(primaryReply ? { replyId: primaryReply.id } : {}) },
       {
@@ -228,6 +234,7 @@ const CommunityPostCardContent = ({
         },
         onSuccess: (data) => {
           if (data.target_type !== (primaryReply ? "reply" : "post")) return;
+          void confirmAction(data.value === 1);
 
           setVoteOverride({
             currentVote: data.value,
@@ -263,11 +270,16 @@ const CommunityPostCardContent = ({
     };
 
     setSaveOverride(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(
+      primaryReply ? primaryReply.distribution_exposure_id : post.distribution_exposure_id,
+      "save",
+    );
     saveMutation.mutate(saveSnapshot.saved, {
       onError: () => {
         setSaveOverride(previousOverride);
       },
       onSuccess: (data) => {
+        void confirmAction(data.saved === true);
         setSaveOverride({
           postId: interactionId,
           saved: data.saved,
@@ -278,6 +290,7 @@ const CommunityPostCardContent = ({
   }, [
     conversion,
     post.id,
+    post.distribution_exposure_id,
     primaryReply,
     interactionId,
     saveMutation,
@@ -286,21 +299,7 @@ const CommunityPostCardContent = ({
     saveSnapshot.saves,
   ]);
 
-  useEffect(() => {
-    if (!conversion.isAuthenticated || saveSnapshot.saved) return;
-
-    const intent = conversion.consumePendingIntent(
-      (candidate) =>
-        candidate.type === (primaryReply ? "save_reply" : "save_post") &&
-        String(candidate.payload?.postId ?? "") === post.id &&
-        (!primaryReply || String(candidate.payload?.replyId ?? "") === primaryReply.id),
-    );
-
-    if (!intent) return;
-
-    window.setTimeout(handleToggleSave, 0);
-  }, [conversion, handleToggleSave, post.id, primaryReply, saveSnapshot.saved]);
-
+  usePendingPostSave(post.id, saveSnapshot.saved, handleToggleSave, primaryReply?.id);
   const saveAction = saveActionOverride ?? {
     active: saveSnapshot.saved,
     count: saveSnapshot.saves,
@@ -501,7 +500,10 @@ const CommunityPostCardContent = ({
                   ) : null}
                   {isPsychologistPost && !profilePublicationMode ? (
                     <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                      <FeedFavoriteButton author={displayAuthor} />
+                      <FeedFavoriteButton
+                        author={displayAuthor}
+                        distributionExposureId={(primaryReply ?? post).distribution_exposure_id}
+                      />
                     </span>
                   ) : null}
                   {hasCommunityIdentity ? (

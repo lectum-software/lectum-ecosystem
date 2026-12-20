@@ -6,6 +6,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { useSavePost, useSaveReply, useVotePost } from "@/api/callers/posts";
 import type { PostContentVideo } from "@/api/generator/types/posts";
 import { useContentVideoWatchTracking } from "@/components/analytics/content-video-watch-tracker";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { PsychologistWhatsAppRedirectButton } from "@/components/psychologists/psychologist-whatsapp-redirect-button";
 import {
@@ -424,10 +425,15 @@ export const ContentVideoSlide = ({
                     });
                     return;
                   }
+                  const confirmAction = prepareDistributionVideoAction(
+                    item.distribution_exposure_id,
+                    "useful",
+                  );
                   voteMutation.mutate(
                     { value: 1, ...(item.reply_id ? { replyId: item.reply_id } : {}) },
                     {
                       onSuccess: (data) => {
+                        void confirmAction(data.value === 1);
                         onInteraction({
                           current_user_vote: data.value,
                           upvotes_count: data.upvotes_count,
@@ -475,8 +481,13 @@ export const ContentVideoSlide = ({
                     return;
                   }
                   const mutation = item.reply_id ? replySave : postSave;
+                  const confirmAction = prepareDistributionVideoAction(
+                    item.distribution_exposure_id,
+                    "save",
+                  );
                   mutation.mutate(saved, {
                     onSuccess: (data) => {
+                      void confirmAction(data.saved === true);
                       onInteraction({ saved: data.saved });
                     },
                     onError: () => setActionError(true),
@@ -493,6 +504,7 @@ export const ContentVideoSlide = ({
                 onClick={() => {
                   videoRef.current?.pause();
                   void shareLectumTarget({
+                    distributionExposureId: item.distribution_exposure_id,
                     kind: "link",
                     postId: item.post_id,
                     replyId: item.reply_id,

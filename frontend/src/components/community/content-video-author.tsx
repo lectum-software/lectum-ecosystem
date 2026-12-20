@@ -36,7 +36,7 @@ export const ContentVideoAuthor = ({
         {author.verified ? (
           <VerifiedBadgeIcon className={styles.badge} aria-label="Perfil verificado" />
         ) : null}
-        <FeedFavoriteButton author={author} />
+        <FeedFavoriteButton author={author} distributionExposureId={distributionExposureId} />
       </span>
     </div>
     <div className={styles.role}>

@@ -791,3 +791,32 @@ aprovados e 84 skips opt-in. Build e typecheck passaram; app compilado respondeu
 200 em /health, /ready e /ping com flags desligadas e versao conferida.
 Integracao/typecheck direto em Node 24.24.0; scripts pnpm ainda em 24.16.0
 com aviso de engine, sem mudanca de toolchain. Sem push/deploy.
+
+## TASK-439: confirmacoes auxiliares no navegador
+
+Cards compartilhados, cards de comunidade e reels capturam exposicao e escopo
+de consentimento antes da mutacao. Util/salvar/favoritar enviam somente resultado
+positivo confirmado. Compartilhar exige canal concluido e persistencia da acao
+legada antes da atribuicao; cancelamento, download sem canal e erro nao pontuam.
+O ID viaja como metadado local do alvo, nao no link publico ou texto compartilhado.
+Resposta sem entrega propria nunca herda entrega do post original.
+
+Transporte em memoria, ate 20 envios simultaneos e deadline de 1,5 segundo,
+sem retry automatico, fila persistente ou alteracao da acao principal.
+Revalida conta, permissao, visitante e sessao antes do envio; sem identificador
+emitido pelo servidor ou sem conta/permissao, nao envia. Backend continua sendo
+autoridade para fonte real, midia, consentimento e deduplicacao.
+
+Retomada de salvar apos login foi extraida para helper comum, sem mudar regras,
+para manter ambos os cards dentro do limite arquitetural. Sem layout novo.
+Superficies sem exposicao emitida continuam sem atribuicao. Sem habilitar flags,
+alterar pesos ou mover a fila. Backend antigo/desligado falha silenciosamente
+para esta telemetria opcional. Sem schema, dependencia ou segredo novo.
+Rollback de frontend; consulta conjunta, ranking adaptativo e rollup pendentes.
+
+Validacao TASK-439 (0.1.980): frontend check/build aprovados; 32 testes de
+transporte/reproducao e 29 testes PostgreSQL/HTTP sem skips. Regressao focal
+com 102 aprovados e um skip preexistente; guards e typecheck backend aprovados.
+Frontend compilado respondeu /version 200 com versao conferida.
+Integracao/smoke/typecheck backend em Node 24.24.0; pnpm ainda em 24.16.0.
+Sem ativacao, alteracao visual, push ou deploy.

@@ -128,6 +128,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-438 persiste acoes auxiliares somente com exposicao confiavel e mutacao
   real autenticada, com deduplicacao concorrente. Transporte frontend e consulta
   conjunta de performance permanecem pendentes; API segue desligada por padrao.
+- TASK-439 conecta confirmacoes de util/salvar/compartilhar/favoritar no frontend
+  quando existe entrega emitida. Sem ativacao; a consulta conjunta dos sinais
+  e o ranking adaptativo publico continuam pendentes.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

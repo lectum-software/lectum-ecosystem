@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
 import type { TestContext } from "node:test";
+import { pathToFileURL } from "node:url";
 import express from "express";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { generateToken } from "@/modules/api/middlewares/_auth/utils/generateToken";
@@ -148,8 +150,32 @@ export async function verifyVideoActions(
     );
 
     await t.test(
-      "actual mutations admit all four signals without a five-second threshold",
+      "frontend confirmations reach authenticated HTTP after all four real mutations",
       async () => {
+        const moduleUrl = pathToFileURL(
+          resolve(
+            process.cwd(),
+            "../frontend/src/components/analytics/distribution-video-action-transport.ts",
+          ),
+        ).href;
+        const { createDistributionVideoActionTransport } = await import(moduleUrl);
+        const statuses: number[] = [];
+        const transport = createDistributionVideoActionTransport({
+          context: () => ({
+            scope: "account-consent",
+            visitor_id: visitorId,
+            session_id: sessionId,
+          }),
+          timeoutMs: 10_000,
+          send: async (body: Record<string, unknown>) => {
+            const response = await request(body);
+            statuses.push(response.status);
+            assert.deepEqual(await response.json(), { accepted: true });
+          },
+        });
+        const confirmations = ["useful", "save", "share", "favoriteProfessional"].map((action) =>
+          transport.prepare(first, action),
+        );
         assert.equal(
           (await engagement.vote({ auth, p: { id: original.postId }, b: { value: 1 } })).kind,
           "ok",
@@ -169,12 +195,8 @@ export async function verifyVideoActions(
           "ok",
         );
         await new FavoriteRepository().favorite(actorId, professionalId);
-        for (const action of ["useful", "save", "share", "favoriteProfessional"] as const) {
-          const response = await request({ exposureId: first, action });
-          assert.equal(response.status, 200);
-          assert.equal(response.headers.get("cache-control"), "no-store");
-          assert.deepEqual(await response.json(), { accepted: true });
-        }
+        for (const confirm of confirmations) await confirm(true);
+        assert.deepEqual(statuses, [200, 200, 200, 200]);
         assert.equal(await count(), 4);
         const exposure = await db.distribution_video_exposure.findUniqueOrThrow({
           where: { id: first },

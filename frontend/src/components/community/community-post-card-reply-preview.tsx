@@ -122,7 +122,10 @@ export const ProfessionalReplyPreview = ({
                     />
                   ) : null}
                   <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                    <FeedFavoriteButton author={reply.author} />
+                    <FeedFavoriteButton
+                      author={reply.author}
+                      distributionExposureId={reply.distribution_exposure_id}
+                    />
                   </span>
                   <CaptionOverflowMenu
                     reference={reply.media_type === "video" ? reply.media_url : null}
@@ -223,7 +226,10 @@ export const ProfessionalReplyPreview = ({
                 <VerifiedBadgeIcon className="h-3 w-3 shrink-0" aria-label="Perfil verificado" />
               ) : null}
               <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                <FeedFavoriteButton author={reply.author} />
+                <FeedFavoriteButton
+                  author={reply.author}
+                  distributionExposureId={reply.distribution_exposure_id}
+                />
               </span>
               <CaptionOverflowMenu
                 reference={reply.media_type === "video" ? reply.media_url : null}

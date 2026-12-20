@@ -158,7 +158,7 @@ test("all post headers and comments share the persistent favorite toggle", () =>
   assert.doesNotMatch(replies, /hideFavorited=\{false\}/);
   for (const file of ["./community-post-card.tsx", "./community-post-card-reply-preview.tsx"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");
-    assert.match(source, /FeedFavoriteButton author=\{(?:reply.author|displayAuthor)\}/);
+    assert.match(source, /FeedFavoriteButton\s+author=\{(?:reply.author|displayAuthor)\}/);
     assert.match(source, /ml-1 flex h-0 w-\[66px\] shrink-0 items-center justify-start/);
   }
   const favorite = readFileSync(new URL("./feed-favorite-button.tsx", import.meta.url), "utf8");

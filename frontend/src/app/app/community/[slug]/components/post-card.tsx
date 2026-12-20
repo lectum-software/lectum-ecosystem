@@ -13,6 +13,7 @@ import {
 } from "react";
 import { useSavePost, useVotePost } from "@/api/callers/posts";
 import type { CommunityPost } from "@/api/generator/types/community";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import {
   CommunityActionBar,
   type CommunityActionBarProps,
@@ -38,6 +39,7 @@ import {
   createSocialVideoPreviewOverlayAction,
 } from "@/components/community/social-video-preview-action";
 import { useInteractionSnapshot } from "@/components/community/use-interaction-snapshot";
+import { usePendingPostSave } from "@/components/community/use-pending-post-save";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { LoadingState } from "@/components/ui/loading-state";
 import { CaptionOverflowMenu } from "@/components/video-captions/transcript";
@@ -214,7 +216,10 @@ export const ProfessionalReplyPreview = ({
             <AuthorIdentityLine
               action={
                 <>
-                  <FeedFavoriteButton author={reply.author} />
+                  <FeedFavoriteButton
+                    author={reply.author}
+                    distributionExposureId={reply.distribution_exposure_id}
+                  />
                   <CaptionOverflowMenu reference={reply.media_url} authorId={reply.author.id} />
                 </>
               }
@@ -393,8 +398,8 @@ const PostCardContent = ({
     }
 
     const optimisticSnapshot = resolveVoteSnapshot(voteSnapshot, value);
-
     const operation = beginVote(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(post.distribution_exposure_id, "useful");
     voteMutation.mutate(
       { value },
       {
@@ -411,6 +416,7 @@ const PostCardContent = ({
             postId: post.id,
             upvotes: data.upvotes_count,
           });
+          void confirmAction(data.value === 1);
         },
       },
     );
@@ -435,8 +441,8 @@ const PostCardContent = ({
       saved: nextSaved,
       saves: Math.max(0, previousSnapshot.saves + (nextSaved ? 1 : -1)),
     };
-
     const operation = beginSave(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(post.distribution_exposure_id, "save");
     saveMutation.mutate(previousSnapshot.saved, {
       onError: operation.onError,
       onSuccess: (data) => {
@@ -448,23 +454,12 @@ const PostCardContent = ({
           saved: data.saved,
           saves: data.saves_count ?? optimisticSnapshot.saves,
         });
+        void confirmAction(data.saved === true);
       },
     });
-  }, [beginSave, conversion, post.id, saveMutation, saveSnapshot]);
+  }, [beginSave, conversion, post.id, post.distribution_exposure_id, saveMutation, saveSnapshot]);
 
-  useEffect(() => {
-    if (!conversion.isAuthenticated || saveSnapshot.saved) return;
-
-    const intent = conversion.consumePendingIntent(
-      (candidate) =>
-        candidate.type === "save_post" && String(candidate.payload?.postId ?? "") === post.id,
-    );
-
-    if (!intent) return;
-
-    window.setTimeout(handleToggleSave, 0);
-  }, [conversion, handleToggleSave, post.id, saveSnapshot.saved]);
-
+  usePendingPostSave(post.id, saveSnapshot.saved, handleToggleSave);
   const handlePostNavigationCapture = (event: ReactMouseEvent<HTMLElement>) => {
     if (
       event.defaultPrevented ||
@@ -554,7 +549,14 @@ const PostCardContent = ({
           />
           <div className="grid min-w-0 flex-1 gap-0.5">
             <AuthorIdentityLine
-              action={isPsychologistPost ? <FeedFavoriteButton author={post.author} /> : undefined}
+              action={
+                isPsychologistPost ? (
+                  <FeedFavoriteButton
+                    author={post.author}
+                    distributionExposureId={post.distribution_exposure_id}
+                  />
+                ) : undefined
+              }
               community={showCommunityHeader ? post.community : undefined}
               href={psychologistProfileHref}
               name={getOriginalPostAuthorDisplayName(post.author, isAnonymousPatient)}
