@@ -115,10 +115,12 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   e uniao visitante/conta; validada em PostgreSQL real, sem atribuicao por video.
 - TASK-433 implementa persistencia e API de entrada no perfil a partir do video,
   com atribuicao de contato direto ou via perfil por 24h. Validada com 28 testes
-  reais PostgreSQL/HTTP; frontend e agregacao por video ainda nao conectados.
+  reais PostgreSQL/HTTP; base para a conexao frontend da TASK-434.
 - TASK-434 conecta origem de perfil/contato no frontend compartilhado e
   post original; validada contra rotas reais, sem ativacao. Nova aba e
   superficies sem entrega emitida permanecem sem nova atribuicao.
+- TASK-435 adiciona consulta interna de conversao por video/contexto sobre
+  exposicoes e origens canonicas do ledger; nao substitui consolidacao duravel.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

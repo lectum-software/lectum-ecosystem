@@ -663,3 +663,34 @@ Check backend: 1774 testes passaram, 82 skips, nenhuma falha. Smoke local
 com next start: /version HTTP 200 confirmou 0.1.975.
 Nenhuma migration adicional. Revalidar scripts em runtime suportado antes
 da publicacao (pnpm reporta Node 24.16.0, requisito >=24.22.1).
+
+## TASK-435 - Evidencia de conversao por video
+
+Consulta interna somente leitura, em snapshot RepeatableRead, une entregas ao
+source_contact_id canonico do ledger. Apenas WhatsApp confirmado, nao excluido,
+do mesmo profissional e ativacao recebe credito. A origem pode ser direta ou
+via perfil; repeticoes nao criam conversoes adicionais. Reconciliacao tardia e
+uniao visitante/conta transferem o credito para a primeira origem efetiva.
+Primeiro contato sem origem nao concede credito a videos de contatos posteriores.
+
+Coorte temporal por issued_at em [from, until), limitada pela ativacao; contatos
+devem ocorrer entre a entrega e until. A referencia usa o mesmo contexto e
+periodo, excluindo todas as chaves candidatas, inclusive de outros profissionais.
+Oportunidades sao a uniao de entregas qualificadas e entregas convertidas;
+o clique antes de cinco segundos nao cria taxa acima de 100%. O contador de
+qualificadas permanece separado para consolidacao minima de 30 exposicoes.
+Sem referencia, a suavizacao existente retorna desconhecido, nao zero inventado.
+
+Agregacao ocorre no PostgreSQL e devolve somente totais por video e referencia,
+sem identificadores de visitantes. Nao e rollup duravel, nao autoriza expurgo
+dos eventos de 90 dias e ainda nao alimenta o classificador publico. Demais
+sinais auxiliares e consolidacao duravel permanecem pendentes.
+Sem migration, novo endpoint, dependencia, flag ou alteracao de layout.
+Rollback de codigo. Nenhuma ativacao, push ou deploy nesta etapa.
+
+Validacao TASK-435: oito testes novos PostgreSQL reais; rodada conjunta de 21
+testes de origem/conversao/retencao sem skips. Check backend e build aprovados;
+smoke local do app compilado sem schedulers confirmou /health, /ready e /ping
+200, versao 0.1.976. Integracao, typecheck e suite integral (1774 passaram,
+83 skips) repetidos diretamente em Node
+24.24.0, sem alterar toolchain (scripts pnpm ainda reportam 24.16.0).

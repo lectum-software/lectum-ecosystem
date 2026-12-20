@@ -3015,3 +3015,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 432 | [TASK-432 - Origem consistente do resultado unico](TASK-432-contact-result-source-consistency.md) | Validada localmente; desativada |
 | 433 | [TASK-433 - Atribuicao backend de video, perfil e contato](TASK-433-video-profile-contact-attribution.md) | Validada localmente; desativada |
 | 434 | [TASK-434 - Conexao frontend da origem de contatos por video](TASK-434-frontend-video-contact-attribution.md) | Validada localmente; desativada |
+| 435 | [TASK-435 - Consulta de conversao por video e contexto](TASK-435-conversion-evidence-cohorts.md) | Validada localmente; sem ativacao |
