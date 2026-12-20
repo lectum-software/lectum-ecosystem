@@ -820,3 +820,37 @@ com 102 aprovados e um skip preexistente; guards e typecheck backend aprovados.
 Frontend compilado respondeu /version 200 com versao conferida.
 Integracao/smoke/typecheck backend em Node 24.24.0; pnpm ainda em 24.16.0.
 Sem ativacao, alteracao visual, push ou deploy.
+
+## TASK-440: evidencia conjunta no compositor interno
+
+A consulta de performance agrega cada entrega uma unica vez: exposicao
+qualificada OU contato canonico OU visita ao perfil OU acao positiva admitida.
+Conversao e interesse compartilham este denominador; nao somamos denominadores
+das consultas independentes. Qualificacao de cinco segundos permanece separada:
+uma acao precoce entra na base, mas nao inventa reproducao qualificada.
+
+EXISTS para contato/visitas e agregado lateral das quatro acoes evitam
+multiplicacao de linhas. WhatsApp exige origem canonica do ledger, canal,
+confirmacao e limites temporais. Referencia exclui todos os candidatos.
+Consulta por ativacao, contexto, profissional e identidade completa da midia,
+em RepeatableRead, sem retornar identificadores de visitantes. Atores excluidos
+nao entram; historico de acao positiva segue sem virar espelho do estado atual.
+
+Retencao usa apenas a maior faixa atingida, com contadores separados para
+medicao conhecida e desconhecida. O ranking usa pesos aprovados e prior de 30;
+conversao suavizada tem precedencia sobre os sinais auxiliares. Os slots de
+autor/tema nao competem por taxas de contextos distintos. Sem referencia,
+preservar ordem em vez de inventar uma taxa.
+
+O periodo seleciona entregas e limita timestamps das acoes. Reproducao ainda
+usa o acumulado atual da entrega: esta consulta nao reconstrui snapshots
+historicos de playback. Nao e rollup duravel e nao autoriza apagar eventos.
+Nenhuma rota, flag, schema, dependencia, segredo ou layout novo. Rollback de
+codigo; sem backfill ou acao manual. Feed adaptativo publico permanece pendente.
+
+Validacao TASK-440 (0.1.981): 39 testes reais PostgreSQL/HTTP sem skips;
+check completo nas quatro aplicacoes e build backend aprovados. Backend
+com 1774 testes aprovados e 85 skips opt-in no check geral; nova integracao
+executada explicitamente. /health, /ready e /ping compilados responderam 200
+com versao conferida. Integracao/smoke em Node 24.24.0; pnpm em 24.16.0
+com aviso preexistente. Sem ativacao, push ou deploy.

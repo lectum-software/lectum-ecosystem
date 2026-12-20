@@ -131,6 +131,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-439 conecta confirmacoes de util/salvar/compartilhar/favoritar no frontend
   quando existe entrega emitida. Sem ativacao; a consulta conjunta dos sinais
   e o ranking adaptativo publico continuam pendentes.
+- TASK-440 une conversao canonica, acoes, visitas e retencao por entrega no
+  compositor interno, com denominador comum e pesos aprovados. Validada com
+  PostgreSQL/HTTP reais; sem ativacao publica ou limpeza de eventos.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

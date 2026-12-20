@@ -4,7 +4,6 @@ import type { TestContext } from "node:test";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
 import { DistributionContactResults } from "./contact-results-repository";
-import { DistributionConversionEvidence } from "./conversion-evidence-repository";
 import { exposureContextKey } from "./exposure-context";
 import { exposureVideoKey } from "./exposure-video-identity";
 import { feedCandidateKey } from "./feed-batch-service";
@@ -13,6 +12,7 @@ import {
   createConversionRankedFeedBatch,
   DistributionFeedConversionRanking,
 } from "./feed-conversion-ranking";
+import { DistributionPerformanceEvidence } from "./performance-evidence-repository";
 
 export async function verifyFeedConversion(
   t: TestContext,
@@ -36,7 +36,7 @@ export async function verifyFeedConversion(
   const exposures: string[] = [];
   const contacts: string[] = [];
   const extraPosts: string[] = [];
-  const store = new DistributionConversionEvidence(db, activationId);
+  const store = new DistributionPerformanceEvidence(db, activationId);
   const ranking = new DistributionFeedConversionRanking(store);
   const add = async (videoKey: string, converted: boolean, key = contextKey) => {
     const id = randomUUID();
@@ -68,6 +68,7 @@ export async function verifyFeedConversion(
       contacts.push(contact.id);
       await new DistributionContactResults(db, activationId).record(contact.id);
     }
+    return id;
   };
   try {
     await t.test("absent baseline preserves order without invented scores", async () => {
@@ -77,7 +78,7 @@ export async function verifyFeedConversion(
         rows.map((row) => row.key),
       );
       const disabled = new DistributionFeedConversionRanking(
-        new DistributionConversionEvidence(db, randomUUID()),
+        new DistributionPerformanceEvidence(db, randomUUID()),
       );
       assert.deepEqual(
         await disabled.rank(rows, context),
@@ -109,8 +110,8 @@ export async function verifyFeedConversion(
         from,
         until,
       });
-      assert.equal(replaced!.videos.get(replacedKey)!.conversions, 0);
-      assert.equal(replaced!.videos.get(replacedKey)!.opportunities, 0);
+      assert.equal(replaced!.videos.get(replacedKey)!.conversion.conversions, 0);
+      assert.equal(replaced!.videos.get(replacedKey)!.conversion.opportunities, 0);
     });
     await t.test(
       "contexts retain their slots instead of competing by incomparable rates",
@@ -155,6 +156,30 @@ export async function verifyFeedConversion(
       },
     );
     await t.test(
+      "composed ranker uses confirmed auxiliary weights and keeps conversion primary",
+      async () => {
+        const key = exposureContextKey("community", slug);
+        const a = await add(exposureVideoKey(original), false, key);
+        const b = await add(exposureVideoKey(reply), false, key);
+        await add(`reference-${randomUUID()}`, false, key);
+        await db.distribution_video_action.createMany({
+          data: [
+            { exposure_id: a, action: "save", source_key: randomUUID(), occurred_at: issuedAt },
+            {
+              exposure_id: b,
+              action: "favoriteProfessional",
+              source_key: randomUUID(),
+              occurred_at: issuedAt,
+            },
+          ],
+        });
+        const localContext = { ...context, surface: "community" as const };
+        assert.deepEqual(await ranking.rank(rows, localContext), [rows[1].key, rows[0].key]);
+        await add(exposureVideoKey(original), true, key);
+        assert.deepEqual(await ranking.rank(rows, localContext), [rows[0].key, rows[1].key]);
+      },
+    );
+    await t.test(
       "large portfolios share one baseline and invalid identities fail explicitly",
       async () => {
         const community = await db.community.findUniqueOrThrow({ where: { slug } });
@@ -186,7 +211,7 @@ export async function verifyFeedConversion(
         const videoKeys = portfolio.map(exposureVideoKey);
         const result = await store.read({ professionalId, contextKey, videoKeys, from, until });
         assert.equal(result!.videos.size, 101);
-        assert.equal(result!.reference.conversions, 0);
+        assert.equal(result!.reference.conversion.conversions, 0);
         const ordered = await ranking.rank(portfolio.toReversed(), context);
         assert.equal(ordered.length, 101);
         assert.equal(new Set(ordered).size, 101);

@@ -1,17 +1,17 @@
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { DistributionContactResults } from "./contact-results-repository";
 import { ContactedProfessionalsRepository } from "./contacted-professionals-repository";
-import { DistributionConversionEvidence } from "./conversion-evidence-repository";
 import { type ExposureSurface, exposureContextKey } from "./exposure-context";
 import { exposureVideoKey } from "./exposure-video-identity";
 import { DistributionFeedBatch, type RankedCandidate } from "./feed-batch-service";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
-import { rankVideosByConversion } from "./video-ranking-policy";
+import { DistributionPerformanceEvidence } from "./performance-evidence-repository";
+import { rankVideosByPerformance } from "./video-ranking-policy";
 
 export type FeedRankingContext = { surface: ExposureSurface; from: Date; until: Date };
 
 export class DistributionFeedConversionRanking {
-  constructor(private readonly evidence: DistributionConversionEvidence) {}
+  constructor(private readonly evidence: DistributionPerformanceEvidence) {}
 
   async rank(candidates: readonly RankedCandidate[], context: FeedRankingContext) {
     if (
@@ -46,10 +46,10 @@ export class DistributionFeedConversionRanking {
         until: context.until,
       });
       const keys = cohort
-        ? rankVideosByConversion(
+        ? rankVideosByPerformance(
             rows.map((row, index) => ({
               videoId: row.key,
-              conversion: cohort.videos.get(mediaKeys[index])!,
+              ...cohort.videos.get(mediaKeys[index])!,
             })),
             cohort.reference,
           )
@@ -64,15 +64,15 @@ export class DistributionFeedConversionRanking {
   }
 }
 
-// Internal composition only. Exploration and auxiliary evidence are separate
-// dependencies; this factory does not enable the public adaptive feed.
+// Internal composition only. Conversion stays primary; auxiliary observations
+// share its denominator. This factory does not enable the public adaptive feed.
 export function createConversionRankedFeedBatch(
   db: PrismaClient,
   context: FeedRankingContext,
   activationId = "global-v1",
 ) {
   const ranker = new DistributionFeedConversionRanking(
-    new DistributionConversionEvidence(db, activationId),
+    new DistributionPerformanceEvidence(db, activationId),
   );
   const snapshot = { ...context, from: new Date(context.from), until: new Date(context.until) };
   return new DistributionFeedBatch(
