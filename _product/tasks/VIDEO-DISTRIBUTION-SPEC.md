@@ -126,8 +126,11 @@ Com menos de cinco elegiveis, entregar os disponiveis sem duplicacoes artificiai
   Nao impedir entrada de profissional sem historico.
 - Registrar quando um segundo video perde interesse para ajustar sua ordenacao
   futura, sem concluir que todo o profissional e inadequado.
-- Taxa exata de exploracao, suavizacao e protecao das primeiras posicoes sao
-  parametros a fechar, nao numeros presumidos como aprovados.
+- Aprovado em 2026-12-20: proteger os tres primeiros videos com os melhores
+  consolidados disponiveis. Depois, explorar em ate 20% das oportunidades do
+  proprio profissional, sem cota extra por publicacao. Sem consolidados, usar
+  os videos disponiveis normalmente. A suavizacao e a amostra minima ainda
+  dependem de aprovacao.
 
 ## 7. Visualizacao, passagem e repeticao
 
@@ -233,9 +236,10 @@ Reutilizar a modal existente de aviso de atendimento pago em todas as origens.
 
 ### Selecao inicial
 
-Layout PENDENTE de aprovacao especifica, conforme esclarecimento do usuario.
-As previas de preferencias e pergunta contextual nao aprovam esta modal.
-Nao ativar nem considerar aprovada antes de apresentar sua propria previa.
+Layout APROVADO explicitamente em 2026-12-19: segunda revisao de theme-selection.html.
+Usar nomes completos das comunidades ativas, carregados de todas as paginas do
+catalogo. Novas comunidades entram automaticamente. Lista extensa tem rolagem
+vertical propria, mantendo Pular e Continuar acessiveis.
 
 - Modal somente na home, com selecao multipla e sem icones nos temas.
 - "Pular" no canto superior direito.
@@ -243,8 +247,9 @@ Nao ativar nem considerar aprovada antes de apresentar sua propria previa.
 - Nao reapresentar automaticamente apos selecao; manter entrada para editar.
 - Registrar separadamente exibicao, pulo e selecao vazia.
 - Nao confundir escolher tema com seguir comunidade.
-- A regra inicial sugerida de redirecionar para comunidade ao escolher so um
-  tema nao esta confirmada como decisao final; nao implementar por inferencia.
+- Uma comunidade selecionada abre seu feed ao confirmar; duas ou mais mantem
+  a home personalizada. Pular permanece na home. Redirecionar so na confirmacao,
+  nunca durante hidratacao ou retornos futuros a home.
 
 ### Aprendizado e controles
 
@@ -299,8 +304,7 @@ Previas locais em out/content-preferences-preview:
 - Fontes Manrope do app, tokens reais e componentes existentes sao referencia.
 - As previas anteriores foram aprovadas; o ultimo ajuste do cabecalho foi pedido
   pelo usuario e esta na referencia. Nao converter HTML de mockup em fonte de dados.
-- A modal inicial de temas NAO esta nessas previas e continua pendente de
-  aprovacao visual. Manter esse gate separado das telas ja aprovadas.
+- theme-selection.html (segunda revisao): modal inicial aprovada, com comunidades reais.
 - Implementacao responsiva mobile-first, acessibilidade, tema escuro e navegacao
   devem ser validados no produto real, nao apenas no HTML local.
 
@@ -390,7 +394,8 @@ implementacao com numeros inventados:
   sem invalidar interesse apenas porque outro video reteve mais. Saltos nao
   contam como conteudo assistido; retransmissoes nao duplicam tempo. A margem
   de amostra para ranking ainda precisa ser definida.
-- Pesos auxiliares, suavizacao e exploracao; atribuicao pelo perfil aprovada
+- Pesos auxiliares e suavizacao; exploracao limitada a 20% e tres primeiras
+  posicoes protegidas aprovadas em 2026-12-20; atribuicao pelo perfil aprovada
   com janela de 24h e visita isolada aprovada para manter a proxima dobra.
 - Descarte de eventos individuais apos 90 dias aprovado SOMENTE depois de
   confirmar a consolidacao das estatisticas por video/profissional/periodo.

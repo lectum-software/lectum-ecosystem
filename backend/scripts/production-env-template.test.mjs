@@ -144,6 +144,7 @@ test("todas as envs canonicas estao cobertas ou excluidas com justificativa expl
     "LECTUM_REFERRAL_TRIAL_SMOKE",
     "WHATSAPP_CONSENT_DB_TEST",
     "PRICING_NOTICE_DB_TEST",
+    "THEME_PREFERENCES_DB_TEST",
     "LECTUM_ATTRIBUTION_BROWSER_TESTS",
     // Local browser harness dependency path, never a production setting.
     "PLAYWRIGHT_MODULE",

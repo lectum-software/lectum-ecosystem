@@ -2989,3 +2989,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 406 | [TASK-406 - Distribuicao de videos e personalizacao](TASK-406-personalized-video-distribution.md) | Implementacao parcial local; integracao pendente |
 | 407 | [TASK-407 - Nucleo e largada persistente da distribuicao](TASK-407-distribution-initial-activation.md) | Validada localmente; sem ativacao |
 | 408 | [TASK-408 - Retencao e atribuicao pelo perfil](TASK-408-distribution-retention-attribution.md) | Validada localmente; integracao pendente |
+| 409 | [TASK-409 - Modal inicial e persistencia de temas](TASK-409-initial-theme-selection.md) | Implementada localmente; montagem no feed pendente |

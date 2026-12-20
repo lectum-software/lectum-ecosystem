@@ -51,6 +51,21 @@ Nao existe rota publica ou chamada no startup para ativar o algoritmo.
 
 ## Implantacao e rollback
 
+### Selecao inicial de comunidades (TASK-409)
+
+Aprovacao visual recebida para a segunda revisao de theme-selection.html. Usar catalogo paginado,
+nomes completos, selecao multipla sem icones e rolagem vertical.
+Uma escolha redireciona a comunidade somente apos confirmar e gravar; varias
+mantem a home. Seguir comunidades e consentir medicao sao acoes independentes.
+Reutilizar user_backgrounds com tipo content_theme_preferences_v1 e chave
+deterministica por conta, como os recibos privados existentes. Pulo nao apaga
+selecao; nao existe identidade recebida do cliente. Falha no catalogo nao pode
+gravar IDs invalidos; falha de leitura da conta nao pode abrir como usuario novo.
+Anonimos usam armazenamento local com fallback em memoria. Nao transferir
+interesses sensiveis entre guest e conta automaticamente em browser compartilhado.
+Sem schema novo, tracking, campanha, job ou ativacao produtiva. O consumidor
+de onboarding aguarda a integracao do feed para ser montado em pagina publica.
+
 As politicas de retencao e atribuicao permanecem puras e separadas do saldo:
 15s efetivos com metade do conteudo ou 60s efetivos qualificam interesse,
 com 80% visivel. Tempo de sessao e trechos unicos de midia sao medidas distintas.
@@ -70,3 +85,11 @@ nem saldos. Configuracao e migracoes concretas serao documentadas nas etapas
 de implementacao. Nenhum deploy autorizado por esta consolidacao.
 Aplicar a migration expansiva antes de integrar consumidores. Rollback do codigo
 mantem as tabelas e dados, sem apagar a largada ou sortear novamente.
+
+## Adendo 2026-12-20: exploracao aprovada
+
+Proteger os tres primeiros videos com consolidados disponiveis; depois limitar
+exploracao a 20% das oportunidades do proprio profissional. O dominio puro
+exploration-policy valida os contadores e permite cold start sem criar cota extra.
+O consumidor deve filtrar contexto/disponibilidade e reservar oportunidades
+atomicamente; esta politica nao ativa o feed nem define amostra minima.

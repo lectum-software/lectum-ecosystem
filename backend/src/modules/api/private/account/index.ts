@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireReadyAccount } from "@/modules/api/middlewares/_auth";
+import contentPreferences from "./content-preferences";
 import {
   deleteGoogleIntent,
   destroy,
@@ -20,6 +21,7 @@ import {
 import whatsappPricing from "./whatsapp-pricing";
 
 const routes = Router();
+routes.use("/content-preferences", requireReadyAccount, contentPreferences);
 routes.use("/whatsapp-pricing", requireReadyAccount, whatsappPricing);
 
 routes.get("/security", security);

@@ -1,0 +1,48 @@
+export type StoredThemePreferences = {
+  action: "select" | "skip";
+  communityIds: string[];
+};
+const prefix = "lectum:content-themes:v1:";
+const memory = new Map<string, StoredThemePreferences>();
+const key = (userId: string | null) => `${prefix}${userId ? `user:${userId}` : "guest"}`;
+
+export const parseStoredThemePreferences = (value: unknown): StoredThemePreferences | null => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const input = value as Record<string, unknown>;
+  if (input.action !== "select" && input.action !== "skip") return null;
+  if (!Array.isArray(input.communityIds) || input.communityIds.length > 500) return null;
+  if (input.communityIds.some((id) => typeof id !== "string" || !id.length || id.length > 128))
+    return null;
+  const ids = [...new Set(input.communityIds as string[])];
+  if (input.action === "select" ? !ids.length : !!ids.length) return null;
+  return { action: input.action, communityIds: ids };
+};
+
+export const readLocalThemePreferences = (userId: string | null) => {
+  const storageKey = key(userId);
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (raw) {
+      const parsed = parseStoredThemePreferences(JSON.parse(raw));
+      if (parsed) return parsed;
+    }
+  } catch {
+    /* Storage may be denied; memory lasts only for this document. */
+  }
+  return memory.get(storageKey) ?? null;
+};
+
+export const rememberThemePreferences = (userId: string | null, value: StoredThemePreferences) => {
+  const parsed = parseStoredThemePreferences(value);
+  if (!parsed) throw new Error("Invalid theme preference");
+  const storageKey = key(userId);
+  const existing = readLocalThemePreferences(userId);
+  if (parsed.action === "skip" && existing?.action === "select") return existing;
+  memory.set(storageKey, parsed);
+  try {
+    window.localStorage.setItem(storageKey, JSON.stringify(parsed));
+  } catch {
+    /* A denied storage permission must not block browsing. */
+  }
+  return parsed;
+};
