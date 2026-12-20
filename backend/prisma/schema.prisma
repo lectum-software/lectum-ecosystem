@@ -1047,6 +1047,7 @@ model distribution_initial_position {
   professional_id String @id
   activation_id   String
   position        Int
+  entered_at      DateTime?
   professional    user @relation(fields: [professional_id], references: [id], onDelete: Cascade)
   activation      distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
 

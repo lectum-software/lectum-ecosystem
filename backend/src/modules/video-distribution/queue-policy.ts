@@ -32,10 +32,12 @@ export function orderProfessionalQueue(
   const turn = (position: QueuePosition) => {
     const completedAt = results.get(position.professionalId)?.lastRoundCompletedAt;
     if (completedAt == null) return position.enteredAt;
-    if (!Number.isSafeInteger(completedAt) || completedAt < position.enteredAt) {
+    if (!Number.isSafeInteger(completedAt) || completedAt < 0) {
       throw new Error("invalid_queue_completion");
     }
-    return completedAt;
+    // Contacts from another surface can precede first eligible enrollment.
+    // Keep their result credit, but never backdate the member's queue entry.
+    return Math.max(completedAt, position.enteredAt);
   };
   return positions
     .filter((position) => eligibleIds.has(position.professionalId))

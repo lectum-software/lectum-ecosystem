@@ -6,6 +6,7 @@ import {
   type DirectoryDistributionCandidate,
   orderDirectoryDistribution,
 } from "./directory-policy";
+import { DistributionEnrollmentRepository } from "./enrollment-repository";
 
 export class DistributionDirectoryRepository {
   constructor(
@@ -48,11 +49,12 @@ export class DistributionDirectoryRepository {
     const eligible = new Set(
       available.filter(({ ranking }) => ranking.isVerified).map(({ item }) => item.user.id),
     );
+    await new DistributionEnrollmentRepository(this.db, this.activationId).enroll([...eligible]);
     const snapshot = await new DistributionContactResults(this.db, this.activationId).queue(
       eligible,
     );
     if (!snapshot) return null;
-    // Preserve eligible catalog and legacy ordering until all newcomers are enrolled.
+    // Defensive fallback if eligibility changes while the snapshot is being read.
     return (
       orderDirectoryDistribution(available, snapshot.professionalIds, snapshot.results) ?? [
         ...available.filter(({ ranking }) => ranking.isVerified),

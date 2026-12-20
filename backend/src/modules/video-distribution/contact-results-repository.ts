@@ -189,7 +189,7 @@ export class DistributionContactResults {
         const positions = activation.positions.map((row) => ({
           professionalId: row.professional_id,
           initialPosition: row.position,
-          enteredAt: activation.activated_at.getTime(),
+          enteredAt: (row.entered_at ?? activation.activated_at).getTime(),
         }));
         return {
           professionalIds: orderProfessionalQueue(positions, results, eligibleIds),

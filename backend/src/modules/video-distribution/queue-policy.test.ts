@@ -55,3 +55,15 @@ test("local eligibility does not lose the global position or mutate the draw", (
   assert.deepEqual(positions, copy);
   assert.throws(() => orderProfessionalQueue([...positions, positions[0]], new Map(), eligible));
 });
+
+test("newcomers join at their own entry time without losing earlier result credit", () => {
+  const withNewcomer = [...positions, { professionalId: "D", initialPosition: 3, enteredAt: 200 }];
+  const all = new Set([...eligible, "D"]);
+  const results = new Map([["C", summarizeResults([110, 120, 150])]]);
+  assert.deepEqual(orderProfessionalQueue(withNewcomer, results, all), ["A", "B", "C", "D"]);
+  results.set("D", summarizeResults([110, 120, 130, 140, 150]));
+  assert.equal(results.get("D")!.hasInitialPriority, false);
+  assert.deepEqual(orderProfessionalQueue(withNewcomer, results, all), ["A", "B", "C", "D"]);
+  results.set("C", summarizeResults([110, 120, 150, 210, 220, 230]));
+  assert.deepEqual(orderProfessionalQueue(withNewcomer, results, all), ["A", "B", "D", "C"]);
+});

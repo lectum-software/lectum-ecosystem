@@ -53,11 +53,19 @@ test("directory consumes the persisted queue and only available owned presentati
       data: {
         id: activationId,
         activated_at: new Date(Date.now() - 60_000),
-        positions: { create: users.map((id, position) => ({ professional_id: id, position })) },
+        positions: { create: { professional_id: users[1], position: 0 } },
       },
     });
     const ids = async () => (await repo.rank(candidates))!.map(({ item }) => item.user.id);
     assert.deepEqual(await ids(), [users[1], users[2], users[0]]);
+    const enrolled = await db.distribution_initial_position.findMany({
+      where: { activation_id: activationId },
+    });
+    assert.deepEqual(
+      enrolled.map(({ professional_id }) => professional_id).sort(),
+      [users[1], users[2]].sort(),
+    );
+    assert.ok(enrolled.find(({ professional_id }) => professional_id === users[2])!.entered_at);
     for (let index = 0; index < 5; index += 1)
       await db.distribution_contact_result.create({
         data: {
@@ -87,7 +95,10 @@ test("directory consumes the persisted queue and only available owned presentati
     assert.deepEqual(
       await ids(),
       [users[1], users[0]],
-      "Incomplete queue retains the prior available order",
+      "Eligible newcomer is enrolled without losing existing result credit",
+    );
+    assert.ok(
+      await db.distribution_initial_position.findUnique({ where: { professional_id: users[1] } }),
     );
   } finally {
     await db.distribution_contact_result.deleteMany({ where: { activation_id: activationId } });

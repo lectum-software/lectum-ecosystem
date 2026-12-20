@@ -151,3 +151,26 @@ ativacao persistente. Falhas retornam a ordem anterior, sem travar busca. Snapsh
 sem algum elegivel preserva ordem anterior ate completar ingresso de novatos.
 Nao ativar enquanto essa integracao e os demais consumidores estiverem pendentes.
 Sem migration; rollback pela flag. A resposta HTTP conserva seu contrato.
+
+## TASK-414: ingresso posterior a largada
+
+Coluna nullable entered_at em distribution_initial_positions preserva compatibilidade:
+NULL continua significando instante da ativacao para o sorteio original. Novatos
+recebem instante proprio e posicao sequencial, sem alterar nenhuma linha existente.
+Migration 20261220140000 precede backend novo; nao exige backfill destrutivo.
+
+O contrato de ingresso e interno, recebe snapshot elegivel validado pelo consumidor
+e revalida conta ativa de psicologo. Lock transacional compartilhado com conciliacao
+serializa inscricoes concorrentes. Nao ha endpoint publico nem ativacao automatica.
+Diretorio invoca ingresso apos validar disponibilidade, propriedade e verificacao.
+Nao requer respostas na comunidade. Contextos nao removem posicoes persistidas.
+
+Resultados globais podem anteceder a primeira observacao elegivel: conservam credito
+e encerram prioridade inicial no quinto contato, mas nao retrocedem a entrada.
+Turno usa max(instante do ingresso, ultimo trio completo). Usuarios da largada
+conservam comportamento anterior. A consulta nao depende de provedor externo.
+
+Nesta etapa o instante e da primeira observacao pelo diretorio, nao uma afirmacao
+de data historica de publicacao. Hooks de publicacao e reconciliacao dos outros
+contextos ainda sao requisito de ativacao global. Flags permanecem desligadas.
+Rollback desliga flags e conserva coluna/dados. Sem alteracao visual ou deploy.
