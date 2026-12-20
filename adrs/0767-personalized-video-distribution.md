@@ -340,3 +340,30 @@ acesso a ambientes publicados. Deploy futuro: migrar antes de ligar consumidor;
 rollback preserva tabela e desliga consumidor. FKs de usuario usam cascade,
 marco usa restrict. A limpeza apos 90 dias depende da consolidacao verificada,
 nao foi implementada e nao apaga deduplicacao de contatos. Sem env obrigatoria.
+
+## TASK-423 - Emissao vinculada ao catalogo (2026-12-20)
+
+DistributionExposureTracking emite registro vazio usando ID/instante estaveis
+da entrega confiavel do servidor. Catalogo passa a oferecer lookup pontual,
+reutilizando gates de publicacao, entitlement, asset e ancestrais; nao percorre
+o portfolio inteiro para validar um heartbeat. Emissao repetida nao reinicia
+o relogio ou evidencia. Nenhum endpoint recebe Delivery do navegador.
+
+video_key versionado conserva localizador e fingerprint do asset ou chave de
+arquivo legado, sem guardar URL de playback. Mudanca de origem da mesma referencia
+nao troca identidade; substituicao por outro asset troca. Assets/arquivos legados
+sob a mesma chave precisam continuar imutaveis; este contrato nao detecta bytes
+sobrescritos sem nova identidade. Contexto usa superficie e hash do slug real.
+
+Heartbeat aceita apenas exposureId e intervalos estritos, sem coercao ou campos
+extras. Metadados vem do registro existente e pertencente ao visitante; revalidar
+catalogo, fingerprint e contexto antes de atualizar. Retirada de conteudo ou troca
+de comunidade impede nova medicao nesse registro. Recusa de privacidade e snapshots
+alem do tempo decorrido falham fechados. Declaracoes de visibilidade continuam
+sinais do browser, nao prova contra cliente adulterado; admissao nao elimina essa
+limitacao nem substitui limites/identidade do futuro adaptador HTTP.
+
+Sem schema ou flags novas. Testes usam PostgreSQL local real. Sem coleta publica,
+sem alteracao visual, sem deploy. Emissao pelo feed, adaptador HTTP com identidade
+verificada e tracker permanecem pendentes. Rollback remove consumidor/servico,
+preservando tabela e registros; chaves anteriores nao reconhecidas falham fechadas.

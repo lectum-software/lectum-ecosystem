@@ -1,0 +1,118 @@
+import { createHash } from "node:crypto";
+import { z } from "zod";
+import type { PrismaClient } from "@/external/generated/prisma/client";
+import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
+import type { DistributionViewer } from "./contacted-professionals-repository";
+import { DistributionExposureRepository } from "./exposure-repository";
+import { exposureVideoKey, exposureVideoLocator } from "./exposure-video-identity";
+import {
+  DistributionFeedCandidatesRepository,
+  type FeedVideoCandidate,
+} from "./feed-candidates-repository";
+
+const intervalSchema = z
+  .object({
+    startMs: z.number().int().min(0).max(2_147_483_647),
+    endMs: z.number().int().min(1).max(2_147_483_647),
+    visibleFraction: z.number().min(0).max(1),
+    playing: z.boolean(),
+    buffering: z.boolean(),
+    documentVisible: z.boolean(),
+  })
+  .strict()
+  .refine((interval) => interval.endMs > interval.startMs);
+
+export const exposureHeartbeatSchema = z
+  .object({
+    exposureId: z.string().min(1).max(128),
+    intervals: z.array(intervalSchema).max(1000),
+  })
+  .strict();
+
+type Delivery = Pick<
+  FeedVideoCandidate,
+  "professionalId" | "postId" | "replyId" | "mediaId" | "kind"
+> & {
+  id: string;
+  issuedAt: Date;
+  surface: "home" | "community" | "reels-home" | "reels-community" | "post";
+};
+
+export class DistributionExposureTracking {
+  private readonly catalog: DistributionFeedCandidatesRepository;
+  private readonly exposures: DistributionExposureRepository;
+
+  constructor(
+    private readonly db: PrismaClient,
+    private readonly activationId = "global-v1",
+    private readonly mayMeasure = (userId: string) => allowsInternalMeasurement(true, userId),
+    private readonly now = () => new Date(),
+  ) {
+    this.catalog = new DistributionFeedCandidatesRepository(db);
+    this.exposures = new DistributionExposureRepository(db, activationId, mayMeasure, now);
+  }
+
+  private async permitted(viewer: DistributionViewer) {
+    return (
+      viewer.measurementAllowed &&
+      Boolean(viewer.userId || viewer.visitorKey) &&
+      (!viewer.userId || (await this.mayMeasure(viewer.userId)))
+    );
+  }
+
+  // Called by the trusted delivery builder with a stable server-generated ID.
+  // This method must not become a route accepting client-authored delivery metadata.
+  async issue(viewer: DistributionViewer, delivery: Delivery) {
+    if (!(await this.permitted(viewer))) return null;
+    const candidate = await this.catalog.lookup(delivery);
+    if (!candidate) return null;
+    const contextKey = `${delivery.surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
+    const status = await this.exposures.record(
+      viewer,
+      {
+        id: delivery.id,
+        professionalId: candidate.professionalId,
+        videoKey: exposureVideoKey(candidate),
+        contextKey,
+        issuedAt: delivery.issuedAt,
+      },
+      [],
+    );
+    return status === "created" || status === "unchanged" ? { exposureId: delivery.id } : null;
+  }
+
+  async heartbeat(viewer: DistributionViewer, body: unknown) {
+    if (!(await this.permitted(viewer))) return "not-permitted" as const;
+    const parsed = exposureHeartbeatSchema.safeParse(body);
+    if (!parsed.success) return "invalid" as const;
+    const row = await this.db.distribution_video_exposure.findFirst({
+      where: {
+        id: parsed.data.exposureId,
+        activation_id: this.activationId,
+        visitor_key: viewer.userId ? `u:${viewer.userId}` : `v:${viewer.visitorKey}`,
+      },
+    });
+    if (!row) return "unavailable" as const;
+    const locator = exposureVideoLocator(row.video_key, row.professional_id);
+    if (!locator) return "unavailable" as const;
+    const candidate = await this.catalog.lookup(locator);
+    if (!candidate || exposureVideoKey(candidate) !== row.video_key) return "unavailable" as const;
+    const surface = row.context_key.split(":", 1)[0];
+    const currentContext = `${surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
+    if (row.context_key !== currentContext) return "unavailable" as const;
+    const elapsed = this.now().getTime() - row.issued_at.getTime();
+    if (elapsed < 0 || parsed.data.intervals.some((interval) => interval.endMs > elapsed))
+      return "invalid" as const;
+    return this.exposures.record(
+      viewer,
+      {
+        id: row.id,
+        professionalId: row.professional_id,
+        videoKey: row.video_key,
+        contextKey: row.context_key,
+        issuedAt: row.issued_at,
+      },
+      parsed.data.intervals,
+    );
+  }
+}

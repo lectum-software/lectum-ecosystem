@@ -18,6 +18,7 @@ export type FeedCandidatePageInput = {
   communitySlug?: string;
   kind: "original" | "response";
   afterId?: string;
+  sourceId?: string;
   limit?: number;
 };
 
@@ -27,10 +28,36 @@ type PendingCandidate = FeedVideoCandidate & { parentId: string | null };
 export class DistributionFeedCandidatesRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  async lookup(
+    input: Pick<FeedVideoCandidate, "professionalId" | "kind" | "postId" | "replyId" | "mediaId">,
+  ) {
+    if (
+      (input.kind === "response" && !input.replyId) ||
+      (input.kind === "original" && input.replyId)
+    )
+      return null;
+    const page = await this.page({
+      professionalId: input.professionalId,
+      kind: input.kind,
+      sourceId: input.replyId ?? input.postId,
+      limit: 1,
+    });
+    return (
+      page.candidates.find(
+        (candidate) =>
+          candidate.postId === input.postId &&
+          candidate.replyId === input.replyId &&
+          candidate.mediaId === input.mediaId,
+      ) ?? null
+    );
+  }
+
   async page(input: FeedCandidatePageInput) {
     const limit = input.limit ?? 50;
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100 || !input.professionalId)
       throw new Error("invalid_feed_candidate_page");
+    if (input.sourceId !== undefined && (!input.sourceId || input.afterId !== undefined))
+      throw new Error("invalid_feed_candidate_lookup");
     const professional: Prisma.userWhereInput = {
       active: true,
       deleted: false,
@@ -50,6 +77,7 @@ export class DistributionFeedCandidatesRepository {
     const sourceWhere = {
       author_id: input.professionalId,
       ...(input.afterId ? { id: { gt: input.afterId } } : {}),
+      ...(input.sourceId ? { id: input.sourceId } : {}),
     };
     const pending: PendingCandidate[] = [];
     let sourceIds: string[];

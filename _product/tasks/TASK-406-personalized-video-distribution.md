@@ -85,6 +85,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-422 adiciona persistencia idempotente de exposicoes qualificadas e consulta
   por contexto/video, sem habilitar coleta. Emissao de exposicoes, validacao de
   heartbeat HTTP e consolidacao historica continuam pendentes.
+- TASK-423 liga emissao interna ao catalogo pontual e admite snapshots estritos
+  por ID persistido, com identidade de midia e revalidacao de disponibilidade.
+  A rota HTTP e o tracker publico ainda nao estao conectados.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

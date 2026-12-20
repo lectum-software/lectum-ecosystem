@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
 import { DistributionContactResults } from "./contact-results-repository";
 import { ContactedProfessionalsRepository } from "./contacted-professionals-repository";
+import { DistributionExposureTracking } from "./exposure-tracking-service";
 import { DistributionFeedBatch } from "./feed-batch-service";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
 
@@ -313,11 +314,134 @@ test("feed catalog validates original and reply candidates before ranking", {
         assert.deepEqual(await service.next(viewer, request), { status: "ready", members: [] });
       },
     );
+    await t.test(
+      "issued exposure admits only its viewer and unchanged eligible media",
+      async () => {
+        const issuedAt = new Date();
+        const now = new Date(issuedAt.getTime() + 10_000);
+        const tracking = new DistributionExposureTracking(
+          db,
+          activationId,
+          async () => true,
+          () => now,
+        );
+        const viewer = { userId: patientId, visitorKey: null, measurementAllowed: true };
+        const candidate = (await responses()).candidates[0];
+        const delivery = { ...candidate, id: randomUUID(), issuedAt, surface: "post" as const };
+        assert.equal(
+          await tracking.issue({ ...viewer, measurementAllowed: false }, delivery),
+          null,
+        );
+        assert.equal(await tracking.issue(viewer, { ...delivery, postId: oldPost.id }), null);
+        assert.equal(
+          await tracking.issue(viewer, { ...delivery, professionalId: patientId }),
+          null,
+        );
+        for (const issued of await Promise.all(
+          Array.from({ length: 4 }, () => tracking.issue(viewer, delivery)),
+        ))
+          assert.deepEqual(issued, { exposureId: delivery.id });
+        assert.equal(
+          await db.distribution_video_exposure.count({ where: { activation_id: activationId } }),
+          1,
+        );
+        const body = {
+          exposureId: delivery.id,
+          intervals: [
+            {
+              startMs: 0,
+              endMs: 5000,
+              visibleFraction: 0.8,
+              playing: true,
+              buffering: false,
+              documentVisible: true,
+            },
+          ],
+        };
+        assert.equal(await tracking.heartbeat(viewer, body), "updated");
+        assert.equal(await tracking.heartbeat(viewer, body), "unchanged");
+        assert.equal(await tracking.heartbeat(viewer, { ...body, professionalId }), "invalid");
+        assert.equal(
+          await tracking.heartbeat(viewer, { ...body, exposureId: randomUUID() }),
+          "unavailable",
+        );
+        assert.equal(
+          await tracking.heartbeat(
+            { userId: null, visitorKey: randomUUID(), measurementAllowed: true },
+            body,
+          ),
+          "unavailable",
+        );
+        assert.equal(
+          await tracking.heartbeat(viewer, {
+            ...body,
+            intervals: [{ ...body.intervals[0], endMs: 10_001 }],
+          }),
+          "invalid",
+        );
+        const denied = new DistributionExposureTracking(
+          db,
+          activationId,
+          async () => false,
+          () => now,
+        );
+        assert.equal(await denied.heartbeat(viewer, body), "not-permitted");
+        await db.video_asset.update({
+          where: { id: replyAsset.id },
+          data: { status: "processing" },
+        });
+        assert.equal(await tracking.heartbeat(viewer, body), "unavailable");
+        await db.video_asset.update({ where: { id: replyAsset.id }, data: { status: "ready" } });
+        const replacement = await asset("community_reply", patientPost.id);
+        await db.post_reply.update({
+          where: { id: reply.id },
+          data: { media_url: videoAssetPlaybackReference(replacement.id) },
+        });
+        assert.equal(await tracking.heartbeat(viewer, body), "unavailable");
+        assert.equal(
+          await tracking.issue(viewer, delivery),
+          null,
+          "same delivery ID cannot adopt new media",
+        );
+        await db.post_reply.update({
+          where: { id: reply.id },
+          data: { media_url: videoAssetPlaybackReference(replyAsset.id) },
+        });
+        await db.post_reply.update({ where: { id: parent.id }, data: { deleted: true } });
+        assert.equal(await tracking.heartbeat(viewer, body), "unavailable");
+        await db.post_reply.update({ where: { id: parent.id }, data: { deleted: false } });
+        await db.community.update({
+          where: { id: communityId },
+          data: { slug: `${slug}-changed` },
+        });
+        assert.equal(await tracking.heartbeat(viewer, body), "unavailable");
+        await db.community.update({ where: { id: communityId }, data: { slug } });
+        const restarted = new DistributionExposureTracking(
+          db,
+          activationId,
+          async () => true,
+          () => now,
+        );
+        assert.equal(
+          await restarted.heartbeat(viewer, {
+            ...body,
+            intervals: [{ ...body.intervals[0], endMs: 6000 }],
+          }),
+          "updated",
+        );
+        assert.equal(
+          (await db.distribution_video_exposure.findUniqueOrThrow({ where: { id: delivery.id } }))
+            .effective_ms,
+          6000,
+        );
+      },
+    );
     await t.test("limits reject invalid values before querying", async () => {
       for (const limit of [0, -1, 101, 1.5, Number.NaN])
         await assert.rejects(() => originals(undefined, limit));
     });
   } finally {
+    await db.distribution_video_exposure.deleteMany({ where: { activation_id: activationId } });
     await db.distribution_initial_position.deleteMany({ where: { activation_id: activationId } });
     await db.distribution_activation.deleteMany({ where: { id: activationId } });
     await db.community.deleteMany({ where: { id: communityId } });
