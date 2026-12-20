@@ -88,6 +88,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-423 liga emissao interna ao catalogo pontual e admite snapshots estritos
   por ID persistido, com identidade de midia e revalidacao de disponibilidade.
   A rota HTTP e o tracker publico ainda nao estao conectados.
+- TASK-424 implementa coletor de reproducao visivel no navegador, separado da
+  analytics legada. Testado com video real no Chrome; binding de entrega e
+  transporte continuam pendentes, sem coleta publica habilitada.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

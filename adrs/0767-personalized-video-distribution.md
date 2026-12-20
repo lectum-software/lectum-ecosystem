@@ -367,3 +367,30 @@ Sem schema ou flags novas. Testes usam PostgreSQL local real. Sem coleta publica
 sem alteracao visual, sem deploy. Emissao pelo feed, adaptador HTTP com identidade
 verificada e tracker permanecem pendentes. Rollback remove consumidor/servico,
 preservando tabela e registros; chaves anteriores nao reconhecidas falham fechadas.
+
+## TASK-424 - Medicao de reproducao no navegador (2026-12-20)
+
+Coletor independente preserva a analytics legada. IntersectionObserver e estado
+real do elemento alimentam snapshots cumulativos com 80% de visibilidade minima,
+playhead avancando e documento visivel. Pausa, buffering, seeks, troca de taxa e
+intervalos de timer superiores a um segundo interrompem a continuidade. A taxa
+de reproducao nao multiplica tempo efetivo. Amostragem conservadora a cada 250ms;
+snapshots a cada cinco segundos e nas fronteiras, sem rede ou armazenamento.
+
+Intervalos adjacentes sao compactados e os primeiros 1000 preservados; saturacao
+de fragmentos deixa de aceitar fragmentos novos, sem inventar continuidade ou
+reduzir snapshots anteriores. Esse limite tecnico pode subcontar sessoes longas
+muito fragmentadas e deve ser observado antes da ativacao publica.
+
+Permissao e fornecida pelo consumidor e revalidada a cada amostra/envio. Revogacao
+descarta dados e desliga observador/timer; consumidor deve desmontar em troca de
+conta, video ou entrega. Callback recebe apenas intervalos, nunca identidade ou
+URL. Enfileiramento/transporte ainda nao implementado; callbacks devem enfileirar
+sincronamente e tratar seus proprios retries de rede. Instante monotonicamente
+local comeca depois da emissao, sem dependencia do relogio civil do visitante.
+
+Testes unitarios e Chrome isolado com video real gerado por canvas, sem API fake
+ou dados de producao. Nao mede atencao mental nem garante ausencia de sobreposicoes;
+geometria e declaracao do navegador nao sao prova contra cliente adulterado.
+Sem UI nova, schema, dependencia ou env obrigatoria. Rollback remove modulo.
+Conexao ao feed e ao adaptador HTTP permanece pendente; nenhuma coleta ativada.

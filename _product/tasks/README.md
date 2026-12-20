@@ -3004,3 +3004,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 421 | [TASK-421 - Hierarquia de conversao na classificacao](TASK-421-conversion-ranking-hierarchy.md) | Validada localmente; integracao pendente |
 | 422 | [TASK-422 - Persistencia de exposicoes qualificadas](TASK-422-qualified-exposure-storage.md) | Validada localmente; coleta publica pendente |
 | 423 | [TASK-423 - Emissao e admissao de exposicoes](TASK-423-exposure-issuance-admission.md) | Validada localmente; integracao publica pendente |
+| 424 | [TASK-424 - Coletor de reproducao qualificada](TASK-424-browser-qualified-playback.md) | Validada localmente; conexao ao feed pendente |

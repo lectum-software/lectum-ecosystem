@@ -1,0 +1,176 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  DistributionPlaybackAccumulator,
+  observeDistributionPlayback,
+} from "./distribution-playback.ts";
+
+const base = {
+  elapsedMs: 0,
+  mediaSeconds: 0,
+  playbackRate: 1,
+  visibleFraction: 0.8,
+  playing: true,
+  buffering: false,
+  documentVisible: true,
+};
+const sample = (accumulator, elapsedMs, overrides = {}) =>
+  accumulator.sample({ ...base, elapsedMs, mediaSeconds: elapsedMs / 1000, ...overrides });
+const total = (accumulator) =>
+  accumulator.snapshot().reduce((sum, value) => sum + value.endMs - value.startMs, 0);
+
+test("five real visible seconds compact into one cumulative interval", () => {
+  const accumulator = new DistributionPlaybackAccumulator();
+  for (let time = 0; time <= 5000; time += 250) sample(accumulator, time);
+  assert.equal(total(accumulator), 5000);
+  assert.equal(accumulator.snapshot().length, 1);
+  const copy = accumulator.snapshot();
+  copy[0].endMs = 100000;
+  assert.equal(total(accumulator), 5000);
+  sample(accumulator, 5000);
+  assert.equal(total(accumulator), 5000);
+});
+
+test("hidden, partially visible, paused, buffering and invalid samples earn nothing", () => {
+  for (const overrides of [
+    { visibleFraction: 0.799 },
+    { documentVisible: false },
+    { playing: false },
+    { buffering: true },
+    { playbackRate: 0 },
+    { mediaSeconds: NaN },
+  ]) {
+    const accumulator = new DistributionPlaybackAccumulator();
+    sample(accumulator, 0);
+    sample(accumulator, 250, overrides);
+    sample(accumulator, 500);
+    assert.equal(total(accumulator), 0);
+    sample(accumulator, 750);
+    assert.equal(total(accumulator), 250);
+  }
+});
+
+test("seeks, stalled playhead and suspended timers never become watched time", () => {
+  const accumulator = new DistributionPlaybackAccumulator();
+  sample(accumulator, 0);
+  sample(accumulator, 250, { mediaSeconds: 60 });
+  sample(accumulator, 500, { mediaSeconds: 60 });
+  sample(accumulator, 30000, { mediaSeconds: 90 });
+  accumulator.boundary();
+  sample(accumulator, 30250, { mediaSeconds: 90.25 });
+  assert.equal(total(accumulator), 0);
+  sample(accumulator, 30500, { mediaSeconds: 90.5 });
+  assert.equal(total(accumulator), 250);
+});
+
+test("playback rate counts elapsed real time and never credits a rate transition", () => {
+  for (const playbackRate of [0.5, 1, 2]) {
+    const accumulator = new DistributionPlaybackAccumulator();
+    sample(accumulator, 0, { playbackRate });
+    sample(accumulator, 500, { playbackRate, mediaSeconds: 0.5 * playbackRate });
+    assert.equal(total(accumulator), 500);
+    sample(accumulator, 750, { playbackRate: 3, mediaSeconds: 0.75 });
+    assert.equal(total(accumulator), 500);
+  }
+});
+
+test("fragment cap preserves previous snapshots and clear forgets the consent scope", () => {
+  const accumulator = new DistributionPlaybackAccumulator();
+  for (let i = 0; i < 1100; i++) {
+    accumulator.boundary();
+    sample(accumulator, i * 1000);
+    sample(accumulator, i * 1000 + 250);
+  }
+  assert.equal(accumulator.snapshot().length, 1000);
+  assert.equal(total(accumulator), 250000);
+  accumulator.clear();
+  assert.deepEqual(accumulator.snapshot(), []);
+});
+
+test("DOM observer respects boundaries, consent revocation and teardown", () => {
+  let time = 0;
+  let callback;
+  let intersection;
+  let disconnected = false;
+  let cancelled = false;
+  let permission = true;
+  const snapshots = [];
+  const originalObserver = globalThis.IntersectionObserver;
+  globalThis.IntersectionObserver = class {
+    constructor(handler) {
+      intersection = handler;
+    }
+    observe() {}
+    disconnect() {
+      disconnected = true;
+    }
+  };
+  try {
+    const win = Object.assign(new EventTarget(), {
+      performance: { now: () => time },
+      setInterval: (handler) => {
+        callback = handler;
+        return 1;
+      },
+      clearInterval: () => {
+        cancelled = true;
+      },
+    });
+    const doc = Object.assign(new EventTarget(), { defaultView: win, visibilityState: "visible" });
+    const video = Object.assign(new EventTarget(), {
+      ownerDocument: doc,
+      readyState: 4,
+      paused: false,
+      ended: false,
+      seeking: false,
+      currentTime: 0,
+      playbackRate: 1,
+    });
+    const stop = observeDistributionPlayback({
+      video,
+      permitted: () => permission,
+      onSnapshot: (intervals) => snapshots.push(intervals),
+    });
+    const tick = () => {
+      time += 250;
+      video.currentTime += 0.25;
+      callback();
+    };
+    intersection([{ target: video, isIntersecting: true, intersectionRatio: 0.8 }]);
+    for (let i = 0; i < 20; i++) tick();
+    assert.equal(snapshots[0][0].endMs, 5000);
+    video.dispatchEvent(new Event("waiting"));
+    for (let i = 0; i < 20; i++) tick();
+    assert.equal(snapshots.length, 1);
+    video.dispatchEvent(new Event("playing"));
+    doc.visibilityState = "hidden";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    for (let i = 0; i < 20; i++) tick();
+    assert.equal(snapshots.length, 1);
+    doc.visibilityState = "visible";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    for (let i = 0; i < 20; i++) tick();
+    assert.equal(snapshots.length, 2);
+    win.dispatchEvent(new Event("pagehide"));
+    time += 60000;
+    win.dispatchEvent(new Event("pageshow"));
+    for (let i = 0; i < 20; i++) tick();
+    assert.equal(snapshots.length, 3);
+    assert.equal(
+      snapshots[2].reduce((sum, item) => sum + item.endMs - item.startMs, 0),
+      15000,
+    );
+    permission = false;
+    tick();
+    assert.equal(disconnected, true);
+    assert.equal(cancelled, true);
+    permission = true;
+    stop();
+    video.dispatchEvent(new Event("playing"));
+    for (let i = 0; i < 20; i++) tick();
+    assert.equal(snapshots.length, 3);
+  } finally {
+    if (originalObserver) globalThis.IntersectionObserver = originalObserver;
+    else delete globalThis.IntersectionObserver;
+  }
+});
