@@ -3,6 +3,49 @@ import {
   INITIAL_CONVERSION_PRIOR_WEIGHT,
   smoothContextualConversion,
 } from "./video-evidence-policy";
+import { smoothAuxiliaryInterest, type VideoInterestEvidence } from "./video-interest-policy";
+
+export type VideoPerformanceEvidence = {
+  conversion: ConversionEvidence;
+  interest: VideoInterestEvidence;
+};
+
+/** Cohorts share attribution, denominator and context; the independent reference
+ * excludes every candidate. Auxiliary points never enter the contact counter.
+ */
+export function rankVideosByPerformance(
+  videos: readonly (VideoPerformanceEvidence & { videoId: string })[],
+  reference: VideoPerformanceEvidence,
+  priorWeight = INITIAL_CONVERSION_PRIOR_WEIGHT,
+): string[] {
+  const validateCohort = (evidence: VideoPerformanceEvidence) => {
+    if (
+      evidence.conversion.contextKey !== evidence.interest.contextKey ||
+      evidence.conversion.opportunities !== evidence.interest.opportunities
+    )
+      throw new Error("Mismatched performance cohort");
+  };
+  validateCohort(reference);
+  smoothAuxiliaryInterest(reference.interest, reference.interest, priorWeight);
+  const ordered = videos
+    .map((video, index) => {
+      validateCohort(video);
+      return {
+        video,
+        index,
+        score: smoothAuxiliaryInterest(video.interest, reference.interest, priorWeight),
+      };
+    })
+    .sort((a, b) => {
+      if (a.score !== null && b.score !== null && a.score !== b.score) return b.score - a.score;
+      return a.index - b.index;
+    });
+  return rankVideosByConversion(
+    ordered.map(({ video }) => video),
+    reference.conversion,
+    priorWeight,
+  );
+}
 
 export type RankedVideoEvidence = {
   videoId: string;

@@ -99,6 +99,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-427 conecta emissao confiavel nas paginas de home/comunidade e compartilha
   IDs entre card e reels, com retomada do player inline e testes HTTP/PostgreSQL.
   Coleta segue desativada; outras superficies e ranking adaptativo pendentes.
+- TASK-428 registra os pesos enviados pelo usuario e implementa avaliacao auxiliar
+  por oportunidade, com faixas exclusivas de retencao e conversao primaria.
+  Coleta/consolidacao desses sinais e conexao ao feed publico seguem pendentes.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

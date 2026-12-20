@@ -471,3 +471,23 @@ diretorio ainda nao emitem novos IDs por este caminho. A primeira pagina pode
 ficar sem coleta se analytics ainda nao registrou a sessao. Ha limite de 100 IDs
 no binding por documento. Nao constitui validacao de todas as superficies, nem
 ativa ranking adaptativo. Flags permanecem desativadas; sem migration ou UI nova.
+
+## TASK-428 - Pesos aprovados (2026-12-20)
+
+Adotar exclusivamente a tabela enviada pelo usuario: util 0,1; salvar 0,2;
+perfil 0,2; compartilhar 0,3; favorito 0,6; WhatsApp valido 1,0. Retencao
+25/50/75/100 corresponde a 0,1/0,2/0,3/0,4, apenas maior faixa atingida.
+Usar intervalos qualificados e cobertura unica do conteudo; o limiar de
+interesse da dobra permanece independente (50% e 15s, ou 60s efetivos).
+
+A politica auxiliar recebe coortes confiaveis e deduplicadas, calcula taxas
+por oportunidade e suaviza com referencia independente do mesmo contexto,
+usando o prior de 30 oportunidades. Uma acao nao recebe credito por retries;
+marcos de retencao cumulativos sao rejeitados no agregado. Evidencia sem
+referencia preserva ordem estavel. O classificador aplica conversao primeiro
+e interesse auxiliar somente em empate ou sem estimativa de conversao.
+
+O peso 1,0 do WhatsApp nao autoriza transformar outras acoes em contatos.
+Nenhum modulo de fila ou persistencia de resultados e alterado. Coleta e
+consolidacao de sinais auxiliares seguem pendentes antes de conectar esta
+politica ao feed publico. Sem esquema, tela ou ativacao nova.

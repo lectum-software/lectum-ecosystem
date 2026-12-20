@@ -199,7 +199,22 @@ Hierarquia aprovada em 2026-12-20: priorizar conversao suavizada; em empate ou
 sem referencia suficiente para estima-la, usar retencao e acoes de interesse.
 Nao somar favoritos, compartilhamentos ou visitas como se fossem contatos.
 Isso ordena videos dentro do contexto/profissional, nao substitui a fila.
-Os pesos internos dos sinais auxiliares continuam pendentes.
+Pesos aprovados em 2026-12-20: voto util 0,1; salvar video 0,2;
+visitar perfil 0,2; compartilhar video 0,3; favoritar profissional 0,6;
+clique valido no WhatsApp 1,0. A escala proposta anteriormente de 6 a 1
+foi rejeitada e nao deve ser utilizada.
+
+Retencao: 25% assistido vale 0,1; 50% vale 0,2; 75% vale 0,3;
+100% vale 0,4. Creditar somente a maior faixa atingida, sem acumular marcos.
+Usar conteudo efetivamente reproduzido com pelo menos 80% visivel; seeks,
+pausa, buffering, aba oculta e repeticao de trechos nao ampliam a cobertura.
+A pontuacao nao altera o limiar de interesse da proxima dobra.
+
+Comparar taxas por oportunidades do mesmo contexto, com evidencia deduplicada.
+Sinais auxiliares nao entram no contador de contatos; WhatsApp permanece como
+criterio primario. Usar referencia comum independente e suavizacao de 30
+oportunidades; sem referencia, nao inventar taxas nem resultados. A coleta e
+consolidacao confiaveis continuam necessarias antes da ativacao publica.
 
 - Voto util isolado nao basta para manter aprofundamento.
 - As acoes possuem intencoes diferentes; nao soma-las como se fossem cliques.
@@ -208,7 +223,7 @@ Os pesos internos dos sinais auxiliares continuam pendentes.
 - Medir o caminho video -> perfil -> WhatsApp, atribuindo credito ao video de
   origem quando a ligacao for verificavel, sem criar dois resultados globais.
 - Visitar o perfil pelo video tem peso menor que favoritar o profissional e
-  nao movimenta a fila. Os pesos numericos ainda precisam ser fechados.
+  nao movimenta a fila. Pesos aprovados: visita 0,2 e favorito 0,6.
 - A visita ao perfil por aquele video basta para manter o profissional na
   proxima dobra, mesmo sem retencao minima. Nao reutilizar a mesma visita
   para renovar interesse em todas as dobras seguintes; vale a segunda chance
