@@ -2995,3 +2995,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 412 | [TASK-412 - Peso inicial aprovado da suavizacao](TASK-412-approved-conversion-prior.md) | Validada localmente; integracao pendente |
 | 413 | [TASK-413 - Consumidor da fila no diretorio](TASK-413-directory-distribution.md) | Validada localmente; sem ativacao |
 | 414 | [TASK-414 - Ingresso persistente posterior a largada](TASK-414-distribution-newcomer-enrollment.md) | Validada localmente; sem ativacao |
+| 415 | [TASK-415 - Ingresso por publicacao e retomada](TASK-415-distribution-publication-entry.md) | Validada localmente; sem ativacao |

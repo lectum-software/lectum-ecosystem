@@ -174,3 +174,26 @@ Nesta etapa o instante e da primeira observacao pelo diretorio, nao uma afirmaca
 de data historica de publicacao. Hooks de publicacao e reconciliacao dos outros
 contextos ainda sao requisito de ativacao global. Flags permanecem desligadas.
 Rollback desliga flags e conserva coluna/dados. Sem alteracao visual ou deploy.
+
+## TASK-415: ingresso nos caminhos de publicacao
+
+Hooks posteriores a persistencia reconsultam elegibilidade em apresentacao pronta
+e anexada, criacao/edicao de post e criacao/edicao de resposta. Selo e permissao
+profissional sao avaliados no servidor pelas regras existentes de assinatura/CRP.
+Disponibilidade exige dono, finalidade e contexto do asset. URLs legadas continuam
+restritas aos prefixos publicos existentes. Respostas aninhadas exigem cadeia de
+ancestrais nao removidos, sem ciclos; comunidade e post devem estar disponiveis.
+
+Cada superficie e independente: nao exigir apresentacao para quem responde ou
+publica. Ingresso usa a mesma inscricao idempotente da TASK-414. Falha nao desfaz
+publicacao ja salva. Scheduler de resultados tambem percorre contas elegiveis
+sem inscricao, 25 por rodada com cursor ciclico; publicacoes sao a fonte de retry.
+Cada conta usa paginas de 100 registros. Falhas individuais nao impedem percorrer
+contas seguintes. Novos ciclos recuperam aprovacoes posteriores, uploads legados
+anexados e publicacoes por caminhos administrativos, sem depender do diretorio.
+
+Mesmo opt-in VIDEO_DISTRIBUTION_RESULTS_ENABLED e ativacao persistente existentes.
+Sem novo schema, provider externo ou nova permissao de dados do visitante.
+Observar custo/latencia do scan antes da ativacao; nao ha promessa de instante
+historico exato: ingresso e registrado quando elegibilidade e confirmada.
+Sem push/deploy. Rollback desliga flag. Ranking home/comunidades/reels segue pendente.

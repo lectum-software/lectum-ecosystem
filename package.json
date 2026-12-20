@@ -1,6 +1,6 @@
 {
   "name": "lectum-ecosystem",
-  "version": "0.1.955",
+  "version": "0.1.956",
   "private": true,
   "packageManager": "pnpm@10.33.0",
   "scripts": {

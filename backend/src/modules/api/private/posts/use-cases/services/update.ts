@@ -1,6 +1,7 @@
 import prisma from "@/infra/database/prisma";
 import { isVideoAssetPlaybackReference } from "@/infra/video-stream";
 import { resolveReadyOwnedVideoAssetReference } from "@/modules/video-assets/service";
+import { enrollDistributionPublicationSafely } from "@/modules/video-distribution/publication-entry-service";
 import { moderatePatientText } from "@/utils/content-moderation";
 import { recordContentModerationEvent } from "@/utils/content-moderation-events";
 import type { IPostUpdateDTO, IPostUpdateReplyDTO } from "../../DTOs/IPostDTO";
@@ -178,6 +179,8 @@ export const updatePost = async (data: IPostUpdateDTO) => {
     });
   }
 
+  if (res.kind === "ok" && data.auth.role === "psicologo")
+    await enrollDistributionPublicationSafely({ kind: "post", id: data.p.id });
   return resolveOwnerPostMutationResult(res, 200, "post_updated");
 };
 
@@ -259,5 +262,7 @@ export const updateReply = async (data: IPostUpdateReplyDTO) => {
     b: body,
   });
 
+  if (res.kind === "ok" && data.auth.role === "psicologo")
+    await enrollDistributionPublicationSafely({ kind: "reply", id: res.data.id });
   return resolveMutationResult(res, 200, "post_reply_updated");
 };

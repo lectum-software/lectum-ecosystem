@@ -5,6 +5,7 @@ import { notifyNewCommunityPost } from "@/main/notification/domain-events";
 import { userActionCommitted } from "@/modules/marketing/user-events";
 import { resolveReadyOwnedVideoAssetReference } from "@/modules/video-assets/service";
 import { videoStreamUploadRequired } from "@/modules/video-assets/upload-policy";
+import { enrollDistributionPublicationSafely } from "@/modules/video-distribution/publication-entry-service";
 import { canAttachCommunityMedia } from "@/utils/community-media-entitlement";
 import { type ModerationResult, moderatePatientText } from "@/utils/content-moderation";
 import {
@@ -419,6 +420,9 @@ export const createPost = async (data: ICommunityCreatePostDTO, observedSource?:
       sourceUrl: observedSource?.(),
     }));
   }
+
+  if (data.auth.role === "psicologo")
+    await enrollDistributionPublicationSafely({ kind: "post", id: res.id });
 
   if (moderation?.decision === "allow_sensitive") {
     await recordContentModerationEvent({
