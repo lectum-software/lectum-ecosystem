@@ -628,3 +628,38 @@ Scripts pnpm reportaram Node 24.16.0 abaixo de >=24.22.1: revalidacao em
 runtime suportado permanece obrigatoria antes da publicacao.
 Entrega atual cobre originais/respostas de comunidades; apresentacoes e
 diretorio ainda precisam da propria integracao de entregas.
+
+## TASK-434 - Origem no frontend (2026-12-20)
+
+Componentes compartilhados de cards de posts/respostas, reels e cabecalhos
+do post original enviam entrada explicita no perfil via onNavigate do Link.
+Prefetch, renderizacao e leitura direta de perfil nao criam entrada. Reutilizar
+somente distribution_exposure_id recebido; nunca derivar ID de post ou URL.
+Links abertos em outra aba pelo menu/modificadores nao passam por onNavigate
+e nao recebem nova atribuicao nesta etapa.
+
+Transporte em memoria limitado a 20 profissionais pendentes, sem armazenamento
+persistente, retry ou bloqueio da navegacao. Um clique no perfil aguarda somente
+o envio pendente do mesmo profissional/escopo, por no maximo 1500ms; timeout
+aborta fetch. Falha, backend antigo ou flags desligadas nao impedem contato.
+UUID estavel durante envio pendente; novo acesso explicito cria novo evento.
+
+Consentimento, conta, visitante e sessao sao revalidados. CTA compartilhado
+envia origem somente depois da confirmacao de preco/acesso ja existente.
+Contato em perfil pede resolucao no servidor; contato direto envia a entrega
+atual. Ausencia ou ambiguidade nao herda o video de outro profissional.
+Endpoints antigos continuam recebendo contrato aditivo e sem dependencia
+de resposta positiva da telemetria. Nada disso altera pontos ou fila global.
+
+Sem layout, dependencia ou nova permissao. Publicar backend/migration TASK-433
+antes; manter flags desativadas ate validacao integrada. Rollback frontend.
+Respostas no detalhe ainda sem entrega emitida e apresentacoes/diretorio nao
+ganham IDs sinteticos. Consolidacao e ordenacao adaptativa seguem pendentes.
+
+Validacao local: seis testes de transporte e nove casos PostgreSQL/HTTP,
+incluindo o modulo real do frontend contra rotas reais do backend, sem
+endpoint simulado. Check integral e build frontend aprovados, versao 0.1.975.
+Check backend: 1774 testes passaram, 82 skips, nenhuma falha. Smoke local
+com next start: /version HTTP 200 confirmou 0.1.975.
+Nenhuma migration adicional. Revalidar scripts em runtime suportado antes
+da publicacao (pnpm reporta Node 24.16.0, requisito >=24.22.1).

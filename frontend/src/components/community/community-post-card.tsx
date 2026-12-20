@@ -36,7 +36,7 @@ import {
   createLectumSharePostVideoDownloadTarget,
   createLectumShareVideoDownloadTarget,
 } from "@/utils/lectum-share-target";
-import { AuthorAvatar } from "./community-post-card-author";
+import { AuthorAvatar, postProfileNavigation } from "./community-post-card-author";
 import { PostProfessionalReplies, replySurfaceClass } from "./community-post-card-reply-preview";
 import {
   type CommunityPostCardProps,
@@ -153,9 +153,7 @@ const CommunityPostCardContent = ({
     showAuthorHeader &&
     ((!isReplyContribution && !primaryReply) ||
       (profilePublicationMode && Boolean(primaryReply) && isPsychologistPost));
-  const psychologistProfileHref = isPsychologistPost
-    ? `/psicologos/${displayAuthor.id}`
-    : undefined;
+  const profileNavigation = postProfileNavigation(post, primaryReply);
   const setAttentionElement = useContentAttentionTracking(
     postAttentionTarget(isPsychologistPost, post.id, focusedReplyId),
   );
@@ -464,7 +462,7 @@ const CommunityPostCardContent = ({
             <AuthorAvatar
               anonymous={isAnonymousPatient}
               avatar={displayAuthor.avatar}
-              href={psychologistProfileHref}
+              {...profileNavigation}
               name={displayAuthorName}
             />
             <div className="grid min-w-0 flex-1 gap-0.5">
@@ -475,13 +473,13 @@ const CommunityPostCardContent = ({
                 )}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-1">
-                  {psychologistProfileHref ? (
+                  {profileNavigation.href ? (
                     <Link
                       className={cn(
                         "truncate text-sm font-black leading-tight text-foreground no-underline transition hover:text-foreground hover:no-underline",
                         hasCommunityIdentity ? "min-w-[4ch]" : "min-w-0",
                       )}
-                      href={psychologistProfileHref}
+                      {...profileNavigation}
                     >
                       {displayAuthorName}
                     </Link>
@@ -509,15 +507,15 @@ const CommunityPostCardContent = ({
                   {hasCommunityIdentity ? (
                     <OriginalPostCommunityLink
                       community={post.community}
-                      withAction={Boolean(psychologistProfileHref)}
+                      withAction={Boolean(profileNavigation.href)}
                     />
                   ) : null}
                 </div>
               </div>
-              {psychologistProfileHref ? (
+              {profileNavigation.href ? (
                 <Link
                   className="w-fit text-[11px] font-medium leading-[1.15] text-muted no-underline transition hover:text-muted hover:no-underline"
-                  href={psychologistProfileHref}
+                  {...profileNavigation}
                 >
                   <MentorAuthorMeta
                     authorId={displayAuthor.role === "psicologo" ? displayAuthor.id : undefined}

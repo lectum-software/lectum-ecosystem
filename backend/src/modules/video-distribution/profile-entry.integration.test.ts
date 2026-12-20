@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
+import { resolve } from "node:path";
 import { test } from "node:test";
+import { pathToFileURL } from "node:url";
 import express from "express";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
 import directoryRoutes from "@/modules/api/private/directory/psychologists";
@@ -289,6 +291,47 @@ test("profile entries and confirmed contacts preserve trusted video attribution"
           );
           process.env[key] = "true";
         }
+      },
+    );
+
+    await t.test(
+      "frontend transport reaches real profile and contact routes without losing an immediate click",
+      async () => {
+        const moduleUrl = pathToFileURL(
+          resolve(
+            process.cwd(),
+            "../frontend/src/components/analytics/distribution-contact-transport.ts",
+          ),
+        ).href;
+        const { createDistributionContactTransport } = await import(moduleUrl);
+        const transport = createDistributionContactTransport({
+          context: () => ({ scope: "local-consent", visitor_id: visitorId, session_id: sessionId }),
+          uuid: randomUUID,
+          timeoutMs: 10_000,
+          send: (body: unknown, signal: AbortSignal) =>
+            fetch(`${host}/exposure/profile-entry`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+              signal,
+            }),
+        });
+        transport.profileEntry(professionalId, first.exposureId);
+        const origin = await transport.contact(professionalId, true, { fromProfile: true });
+        const response = await request(`/psychologists/${professionalId}/contact-click`, {
+          ...origin,
+          visitor_id: visitorId,
+          measurement_allowed: true,
+          contact_confirmed: true,
+        });
+        assert.equal(response.status, 200);
+        const payload = (await response.json()) as { data: { contact_request_id: string } };
+        await new DistributionContactResults(db).record(payload.data.contact_request_id);
+        const row = await db.contact_request.findUniqueOrThrow({
+          where: { id: payload.data.contact_request_id },
+        });
+        assert.equal(row.distribution_exposure_id, first.exposureId);
+        assert.ok(row.distribution_profile_entry_id);
       },
     );
 

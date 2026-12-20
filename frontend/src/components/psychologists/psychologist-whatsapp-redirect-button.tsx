@@ -44,6 +44,7 @@ export type PsychologistWhatsAppIdentity = {
 };
 
 export type PsychologistWhatsAppTrackingContext = {
+  distributionExposureId?: string;
   pageKind?: string;
   path?: string;
   targetId?: string | null;
@@ -370,7 +371,12 @@ export const PsychologistWhatsAppRedirectButton = ({
   const [manualFallbackVisible, setManualFallbackVisible] = useState(false);
   const [redirectUrl, setRedirectUrl] = useState(psychologist.whatsappUrl ?? "");
   const timersRef = useRef<number[]>([]);
-  const tracking = useDirectoryPsychologistContactClick(psychologist.id);
+  const tracking = useDirectoryPsychologistContactClick(psychologist.id, undefined, {
+    exposureId: trackingContext?.distributionExposureId,
+    fromProfile:
+      !trackingContext?.distributionExposureId &&
+      trackingContext?.pageKind === "psychologist_profile",
+  });
   const importantActionTracking = useImportantActionTracking();
   const conversion = useProgressiveConversion();
   const requestPricingNotice = useWhatsAppPricingNotice();

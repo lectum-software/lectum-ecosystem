@@ -3,9 +3,21 @@
 import { UserX } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import type { PostListPost, PostProfessionalReply } from "@/api/generator/types/posts";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
 import { cn } from "@/lib/utils";
 import { getCommunityInitials as getInitials } from "@/utils/community-display";
 import { resolvePublicMediaUrl } from "@/utils/media";
+
+export const postProfileNavigation = (post: PostListPost, reply?: PostProfessionalReply | null) => {
+  const target = reply ?? post;
+  if (target.author.role !== "psicologo") return { href: undefined, onNavigate: undefined };
+  return {
+    href: `/psicologos/${target.author.id}`,
+    onNavigate: () =>
+      recordDistributionProfileEntry(target.author.id, target.distribution_exposure_id),
+  };
+};
 
 export const AuthorAvatar = ({
   anonymous,
@@ -13,12 +25,14 @@ export const AuthorAvatar = ({
   href,
   name,
   size = "md",
+  onNavigate,
 }: {
   anonymous?: boolean;
   avatar: string | null;
   href?: string;
   name: string;
   size?: "md" | "lg";
+  onNavigate?: () => void;
 }) => {
   const sizeClass = size === "lg" ? "h-10 w-10" : "h-9 w-9";
   const imageSize = size === "lg" ? "40px" : "36px";
@@ -67,6 +81,7 @@ export const AuthorAvatar = ({
       aria-label={`Abrir perfil de ${name}`}
       className="shrink-0 cursor-pointer rounded-full no-underline transition hover:brightness-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25 active:scale-[0.98]"
       href={href}
+      onNavigate={onNavigate}
     >
       {avatarNode}
     </Link>

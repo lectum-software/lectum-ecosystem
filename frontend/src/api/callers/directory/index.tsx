@@ -146,12 +146,13 @@ export const useDirectoryPsychologistContactClick = (
     onSuccess?: (data: DirectoryPsychologistContactClickResponse) => void;
     onError?: (error: unknown) => void;
   },
+  source?: import("@/components/analytics/distribution-contact-transport").DistributionContactSource,
 ) => {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: (contactConfirmed: boolean = false) =>
-      api.createDirectoryPsychologistContactClick(id, contactConfirmed),
+      api.createDirectoryPsychologistContactClick(id, contactConfirmed, source),
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: keys.patient.profile() });
       queryClient.invalidateQueries({ queryKey: keys.directory.psychologist(id) });

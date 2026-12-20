@@ -22,6 +22,7 @@ export function PostCardContact({
       psychologist={toCommunityWhatsAppIdentity(primaryReply?.author ?? post.author)}
       stopPropagation
       trackingContext={{
+        distributionExposureId: (primaryReply ?? post).distribution_exposure_id,
         pageKind: "community_post",
         path: postDetailHref(post, focusedReplyId),
         targetId: primaryReply?.id ?? post.id,

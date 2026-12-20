@@ -242,7 +242,13 @@ export const ContentVideoSlide = ({
   };
 
   const navigate = () => onNavigate(videoRef.current?.currentTime ?? time);
-  const author = <ContentVideoAuthor author={item.author} onClose={navigate} />;
+  const author = (
+    <ContentVideoAuthor
+      author={item.author}
+      onClose={navigate}
+      distributionExposureId={item.distribution_exposure_id}
+    />
+  );
   return (
     <fieldset
       className={styles.stage}
@@ -509,6 +515,7 @@ export const ContentVideoSlide = ({
                   aria-label={`Fale com ${getCommunityAuthorDisplayName(item.author)} pelo WhatsApp`}
                   psychologist={toCommunityWhatsAppIdentity(item.author)}
                   trackingContext={{
+                    distributionExposureId: item.distribution_exposure_id,
                     pageKind: "community_post",
                     path: href,
                     targetId: item.reply_id ?? item.post_id,

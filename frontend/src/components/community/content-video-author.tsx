@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { CommunityAuthor } from "@/api/generator/types/community";
 import { formatExperienceLabel } from "@/app/app/psychologist/[id]/modules/support";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
 import { VerifiedBadgeIcon } from "@/components/ui/verified-badge";
 import { getCommunityAuthorDisplayName } from "@/utils/community-display";
 import styles from "./content-video-viewer.module.css";
@@ -11,13 +12,22 @@ import { FeedFavoriteButton } from "./feed-favorite-button";
 export const ContentVideoAuthor = ({
   author,
   onClose,
+  distributionExposureId,
 }: {
   author: CommunityAuthor;
   onClose: () => void;
+  distributionExposureId?: string;
 }) => (
   <>
     <div className={styles.author}>
-      <Link className={styles.name} href={`/psicologos/${author.id}`} onNavigate={onClose}>
+      <Link
+        className={styles.name}
+        href={`/psicologos/${author.id}`}
+        onNavigate={() => {
+          recordDistributionProfileEntry(author.id, distributionExposureId);
+          onClose();
+        }}
+      >
         {getCommunityAuthorDisplayName(author)}
       </Link>
       {/* Keep the final name word attached to its inline controls. */}

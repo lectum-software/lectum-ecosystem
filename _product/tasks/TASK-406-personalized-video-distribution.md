@@ -116,6 +116,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-433 implementa persistencia e API de entrada no perfil a partir do video,
   com atribuicao de contato direto ou via perfil por 24h. Validada com 28 testes
   reais PostgreSQL/HTTP; frontend e agregacao por video ainda nao conectados.
+- TASK-434 conecta origem de perfil/contato no frontend compartilhado e
+  post original; validada contra rotas reais, sem ativacao. Nova aba e
+  superficies sem entrega emitida permanecem sem nova atribuicao.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.
