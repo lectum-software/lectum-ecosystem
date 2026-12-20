@@ -576,3 +576,55 @@ ou politica de tres cliques/cinco iniciais. Nao reprocessar automaticamente
 resultados antigos ja marcados; eventual reparo historico exige tarefa
 separada e verificacao antes de ativar. Sem backfill, deploy ou ativacao.
 Rollback apenas de codigo; nao ha nova acao manual de deploy.
+
+## TASK-433 - Entrada no perfil e origem do contato (2026-12-20)
+
+Persistir navegacao explicita em distribution_profile_entries, vinculada a
+uma entrega de video emitida pelo servidor. Revalidar dono da entrega,
+identidade, consentimento, conta ativa, profissional elegivel, midia e
+comunidade atuais. O evento tem UUID para retries e horario definido pelo
+servidor; reenvio nao renova a janela. Abrir perfil nao exige cinco segundos
+de reproducao e nao transforma a entrega em exposicao qualificada.
+
+POST analytics/distribution-exposure/profile-entry exige sessao existente,
+permissao e ambas as flags de distribuicao. Aceita apenas eventId/exposureId
+e identificadores do contrato de medicao; nao aceita autor, video, tema ou
+horario declarados pelo cliente. Retorna apenas accepted, sem dados pessoais.
+Reserva do UUID usa lock transacional; ID reaproveitado para outra entrega
+e recusado. Flags desligadas retornam 204 sem registrar eventos.
+
+Contatos recebem campos opcionais distribution_exposure_id e
+distribution_from_profile. O primeiro resolve entrega direta; o segundo
+consulta a ultima entrada desse visitante/profissional nas 24h anteriores,
+inclusive o limite. Ambos juntos ou origem ausente nao inferem atribuicao.
+Uma visita direta ao perfil nao cria evento nem estende a janela. Se a
+ultima entrada aponta para midia indisponivel, nao atribuir a um video anterior.
+Troca de identidade nao herda automaticamente entradas de outro escopo.
+
+Somente contato confirmado e permitido recebe as referencias validadas em
+contact_requests. Falha na resolucao remove a atribuicao, nao impede contato.
+Travar referencias com FOR KEY SHARE dentro da transacao de insercao evita
+corrida com exclusao; referencia ja removida resulta em contato sem origem.
+Os dois endpoints de contato antigos continuam aceitando corpos anteriores.
+Fila continua contando exclusivamente resultados unicos, nao visitas ao perfil.
+
+Migration 20261220200008_distribution_profile_attribution e aditiva: tabela
+nova, duas colunas nullable, indices e FKs. Exclusao de entrega elimina suas
+entradas e limpa referencias dos contatos, sem apagar contatos/resultados.
+Isso nao autoriza limpeza de 90 dias antes dos agregados duraveis.
+Frontend ainda nao envia estes eventos/campos; sem alteracao visual ou ativacao.
+
+Deploy futuro: migration antes do backend, frontend posterior; manter flags
+desligadas ate validacao integrada. Indices usam criacao convencional: verificar
+volume/locks de contact_requests e distribution_video_exposures antes de publicar.
+Sem backfill obrigatorio nem nova variavel/dependencia. Rollback de codigo,
+preservando expansao do schema. Nada publicado nesta etapa.
+
+Validacao TASK-433: 28 testes reais PostgreSQL/HTTP, cinco testes existentes
+de permissao, backend check (1774 aprovados, 82 opt-in ignorados), build e
+health/ready 200. Sem origem, contato direto conserva insercao simples;
+somente atribuicao exige transacao adicional. Versao local 0.1.974.
+Scripts pnpm reportaram Node 24.16.0 abaixo de >=24.22.1: revalidacao em
+runtime suportado permanece obrigatoria antes da publicacao.
+Entrega atual cobre originais/respostas de comunidades; apresentacoes e
+diretorio ainda precisam da propria integracao de entregas.

@@ -107,25 +107,55 @@ export class DistributionExposureTracking {
     return status === "created" || status === "unchanged" ? { exposureId: delivery.id } : null;
   }
 
+  // Resolve an issued delivery, never a client-authored video/professional pair.
+  async currentExposure(viewer: DistributionViewer, exposureId: string) {
+    if (!(await this.permitted(viewer))) return null;
+    if (viewer.userId) {
+      if (
+        !(await this.db.user.findFirst({
+          where: { id: viewer.userId, active: true, deleted: false },
+          select: { id: true },
+        }))
+      )
+        return null;
+    } else if (
+      viewer.visitorKey &&
+      (await this.db.distribution_visitor_claim.findUnique({
+        where: { visitor_key: `v:${viewer.visitorKey}` },
+      }))
+    )
+      return null;
+    const row = await this.db.distribution_video_exposure.findFirst({
+      where: {
+        id: exposureId,
+        activation_id: this.activationId,
+        visitor_key: viewer.userId ? `u:${viewer.userId}` : `v:${viewer.visitorKey}`,
+      },
+      include: { activation: { select: { activated_at: true } } },
+    });
+    if (
+      !row ||
+      row.professional_id === viewer.userId ||
+      row.issued_at < row.activation.activated_at ||
+      row.issued_at > this.now()
+    )
+      return null;
+    const locator = exposureVideoLocator(row.video_key, row.professional_id);
+    if (!locator) return null;
+    const candidate = await this.catalog.lookup(locator);
+    if (!candidate || exposureVideoKey(candidate) !== row.video_key) return null;
+    const surface = row.context_key.split(":", 1)[0];
+    const currentContext = `${surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
+    if (row.context_key !== currentContext) return null;
+    return row;
+  }
+
   async heartbeat(viewer: DistributionViewer, body: unknown) {
     if (!(await this.permitted(viewer))) return "not-permitted" as const;
     const parsed = exposureHeartbeatSchema.safeParse(body);
     if (!parsed.success) return "invalid" as const;
-    const row = await this.db.distribution_video_exposure.findFirst({
-      where: {
-        id: parsed.data.exposureId,
-        activation_id: this.activationId,
-        visitor_key: viewer.userId ? `u:${viewer.userId}` : `v:${viewer.visitorKey}`,
-      },
-    });
+    const row = await this.currentExposure(viewer, parsed.data.exposureId);
     if (!row) return "unavailable" as const;
-    const locator = exposureVideoLocator(row.video_key, row.professional_id);
-    if (!locator) return "unavailable" as const;
-    const candidate = await this.catalog.lookup(locator);
-    if (!candidate || exposureVideoKey(candidate) !== row.video_key) return "unavailable" as const;
-    const surface = row.context_key.split(":", 1)[0];
-    const currentContext = `${surface}:${createHash("sha256").update(candidate.communitySlug).digest("hex")}`;
-    if (row.context_key !== currentContext) return "unavailable" as const;
     const elapsed = this.now().getTime() - row.issued_at.getTime();
     if (elapsed < 0 || parsed.data.intervals.some((interval) => interval.endMs > elapsed))
       return "invalid" as const;

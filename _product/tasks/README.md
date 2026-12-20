@@ -3013,3 +3013,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 430 | [TASK-430 - Retencao medida no navegador](TASK-430-browser-retention-evidence.md) | Validada localmente; desativada |
 | 431 | [TASK-431 - Consulta de evidencias reais de retencao](TASK-431-retention-evidence-cohorts.md) | Validada localmente; desativada |
 | 432 | [TASK-432 - Origem consistente do resultado unico](TASK-432-contact-result-source-consistency.md) | Validada localmente; desativada |
+| 433 | [TASK-433 - Atribuicao backend de video, perfil e contato](TASK-433-video-profile-contact-attribution.md) | Validada localmente; desativada |

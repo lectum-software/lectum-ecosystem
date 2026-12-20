@@ -113,6 +113,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   Validacao local concluida com PostgreSQL real; ainda sem classificador publico conectado.
 - TASK-432 corrige a origem do primeiro resultado em conciliacao fora de ordem
   e uniao visitante/conta; validada em PostgreSQL real, sem atribuicao por video.
+- TASK-433 implementa persistencia e API de entrada no perfil a partir do video,
+  com atribuicao de contato direto ou via perfil por 24h. Validada com 28 testes
+  reais PostgreSQL/HTTP; frontend e agregacao por video ainda nao conectados.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

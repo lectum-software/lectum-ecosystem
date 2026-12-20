@@ -1065,10 +1065,24 @@ model distribution_video_exposure {
   activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
   professional user @relation("exposure_professional", fields: [professional_id], references: [id], onDelete: Cascade)
   actor user? @relation("exposure_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  profile_entries distribution_profile_entry[]
+  attributed_contacts contact_request[] @relation("contact_video_exposure")
   @@index([activation_id, professional_id, context_key, qualified], map: "distribution_exposure_context_idx")
+  @@index([activation_id, visitor_key, professional_id], map: "distribution_exposure_visitor_idx")
   @@index([actor_user_id])
   @@index([issued_at])
   @@map("distribution_video_exposures")
+}
+
+model distribution_profile_entry {
+  id String @id
+  exposure_id String
+  occurred_at DateTime @default(now())
+  exposure distribution_video_exposure @relation(fields: [exposure_id], references: [id], onDelete: Cascade)
+  attributed_contacts contact_request[] @relation("contact_profile_entry")
+  @@index([exposure_id, occurred_at], map: "distribution_profile_entry_exposure_idx")
+  @@index([occurred_at])
+  @@map("distribution_profile_entries")
 }
 
 model distribution_initial_position {
@@ -1094,6 +1108,10 @@ model contact_request {
   channel         String    @default("whatsapp")
   distribution_confirmed Boolean @default(false)
   distribution_processed_at DateTime?
+  distribution_exposure_id String?
+  distribution_profile_entry_id String?
+  distribution_exposure distribution_video_exposure? @relation("contact_video_exposure", fields: [distribution_exposure_id], references: [id], onDelete: SetNull)
+  distribution_profile_entry distribution_profile_entry? @relation("contact_profile_entry", fields: [distribution_profile_entry_id], references: [id], onDelete: SetNull)
   visitor_key     String?
   user            user?     @relation("contact_request_user", fields: [user_id], references: [id], onDelete: SetNull)
   psychologist    user      @relation("contact_request_psychologist", fields: [psychologist_id], references: [id], onDelete: Cascade)
@@ -1101,6 +1119,8 @@ model contact_request {
   @@index([user_id])
   @@index([psychologist_id, createdAt])
   @@index([distribution_confirmed, distribution_processed_at, createdAt], map: "contact_distribution_pending_idx")
+  @@index([distribution_exposure_id])
+  @@index([distribution_profile_entry_id])
   @@map("contact_requests")
 }
 

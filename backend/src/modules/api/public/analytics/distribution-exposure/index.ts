@@ -12,6 +12,7 @@ import {
   DistributionExposureTracking,
   exposureHeartbeatSchema,
 } from "@/modules/video-distribution/exposure-tracking-service";
+import { distributionProfileEntryRoutes } from "./profile-entry";
 
 const trackingId = z
   .string()
@@ -28,6 +29,7 @@ export const distributionExposureRequestSchema = exposureHeartbeatSchema
 
 export function distributionExposureRoutes(db: PrismaClient = prisma, activationId = "global-v1") {
   const routes = Router();
+  routes.use("/profile-entry", distributionProfileEntryRoutes(db, activationId));
   const tracking = new DistributionExposureTracking(db, activationId);
   routes.post(
     "",
