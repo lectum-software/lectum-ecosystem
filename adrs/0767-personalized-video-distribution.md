@@ -1458,3 +1458,20 @@ Preferencias de visitante usam assinatura do armazenamento local via
 useSyncExternalStore, sem identificar ou medir o visitante. Listas da conta
 usam caches separados por usuario. Nenhuma escolha local e importada no login.
 Os menus visuais e a pagina de preferencias ainda nao sao declarados concluidos.
+
+## Complemento TASK-462: paginacao da comunidade
+
+A consulta tradicional dedicada a uma comunidade aplica profissionais
+ocultados antes de ordenar, selecionar destaque e paginar. A contagem usa
+o mesmo conjunto filtrado. Avatares auxiliares excluem esses profissionais
+antes do limite de exibicao. Busca e ordenacoes nao personalizadas preservam
+o contrato anterior; a ocultacao de tema nao bloqueia a comunidade direta.
+
+Visitantes enviam apenas IDs de profissionais no corpo de um POST aditivo
+com resposta private/no-store. A conta usa suas preferencias persistidas,
+ignorando escolhas do visitante. O cliente valida identidade antes do envio
+e apos a resposta; 404/405 permite fallback durante rollout. Nao se cria
+identidade de medicao, observacao ou resultado para consultar preferencias.
+
+Sem migracao, dependencia ou variavel nova. Publicar backend antes do frontend,
+somente apos os gates de release. Nao houve push ou deploy nesta etapa.

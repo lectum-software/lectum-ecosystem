@@ -35,6 +35,7 @@ import {
   throwIfMediaUploadCanceled,
 } from "@/utils/upload-lifecycle";
 import { uploadVideoAsset } from "@/utils/video-asset-upload";
+import { explicitCommunityPosts } from "./explicit-community-posts";
 import { explicitThemeFeed } from "./explicit-theme-feed";
 import { measuredCommunityDelivery } from "./measured-delivery";
 
@@ -192,6 +193,8 @@ export const getCommunityPosts = async (
   query: CommunityPostsQuery = {},
   measurementScope?: string | null,
 ) => {
+  const explicit = await explicitCommunityPosts(slug, query);
+  if (explicit) return explicit;
   const measured = await measuredCommunityDelivery<CommunityPostsResponse>(
     { route: "/api/private/community/:slug/posts/delivery", params: { slug }, query },
     measurementScope,

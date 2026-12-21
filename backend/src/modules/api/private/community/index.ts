@@ -24,6 +24,7 @@ import {
   uploadPostMedia,
   uploadPostMediaMultipartPart,
 } from "./use-cases/controller";
+import { createExplicitCommunityPostsHandler } from "./use-cases/explicit-community-posts";
 import { createExplicitThemeFeedHandler } from "./use-cases/explicit-theme-feed";
 import { createFeedDeliveryHandler } from "./use-cases/feed-delivery";
 import {
@@ -42,6 +43,7 @@ import {
 } from "./validator";
 import {
   communityDeliveryValidator,
+  explicitCommunityPostsValidator,
   explicitThemeFeedValidator,
   feedDeliveryValidator,
 } from "./validator/feed-delivery";
@@ -115,6 +117,11 @@ routes.post(
 );
 routes.post("/:slug/posts", privateAuth, createPostValidator, createPost);
 routes.get("/:slug/posts", postsValidator, posts);
+routes.post(
+  "/:slug/posts/preferences",
+  explicitCommunityPostsValidator,
+  createExplicitCommunityPostsHandler(),
+);
 routes.post(
   "/:slug/posts/delivery",
   guardMeasurementIdentity,

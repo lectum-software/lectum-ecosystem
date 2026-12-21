@@ -415,6 +415,7 @@ export type ICommunityPostsDTO = {
   p: CommunityParams;
   q: CommunityPostListQuery;
   auth?: user;
+  guestHiddenProfessionalIds?: readonly string[];
 };
 
 export type ICommunityFeedDTO = {

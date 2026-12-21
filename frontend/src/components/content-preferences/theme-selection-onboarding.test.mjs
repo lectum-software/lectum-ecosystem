@@ -15,7 +15,7 @@ test("theme transport checks ownership after asynchronous authentication for rea
   const outfile = path.join(directory, "transport.cjs");
   await build({
     stdin: {
-      contents: `export * from './src/api/req/account/content-preferences';export * from './src/api/req/account/hidden-themes';export {explicitThemeFeed} from './src/api/req/community/explicit-theme-feed';export {transport} from '@/api/handle';export {setToken} from '@/hooks/cookies/token';`,
+      contents: `export * from './src/api/req/account/content-preferences';export * from './src/api/req/account/hidden-themes';export {explicitThemeFeed} from './src/api/req/community/explicit-theme-feed';export {explicitCommunityPosts} from './src/api/req/community/explicit-community-posts';export {transport} from '@/api/handle';export {setToken} from '@/hooks/cookies/token';`,
       loader: "ts",
       resolveDir: root,
     },
@@ -133,6 +133,30 @@ test("theme transport checks ownership after asynchronous authentication for rea
     api.setToken("account-c");
     await api.explicitThemeFeed({}, []);
     assert.deepEqual(JSON.parse(sent[6].data), { themeCommunityIds: [] });
+    assert.equal(await api.explicitCommunityPosts("community", {}), null);
+    assert.equal(sent.length, 7);
+    api.setToken(null);
+    assert.equal(await api.explicitCommunityPosts("community", { search: "query" }), null);
+    assert.equal(await api.explicitCommunityPosts("community", { sort: "recent" }), null);
+    await api.explicitCommunityPosts("community", { limit: 1 });
+    assert.deepEqual(JSON.parse(sent[7].data), { hiddenProfessionalIds: ["hidden-professional"] });
+    assert.equal(sent[7].url, "/api/private/community/community/posts/preferences?limit=1");
+    const changed = api.transport.interceptors.request.use(async (config) => {
+      api.setToken("signed-in");
+      return config;
+    });
+    await assert.rejects(api.explicitCommunityPosts("community", {}), /Context changed/);
+    api.transport.interceptors.request.eject(changed);
+    assert.equal(sent.length, 8);
+    api.setToken(null);
+    api.transport.defaults.adapter = async () => {
+      throw { response: { status: 404 } };
+    };
+    assert.equal(await api.explicitCommunityPosts("community", {}), null);
+    api.transport.defaults.adapter = async () => {
+      throw { response: { status: 503 } };
+    };
+    await assert.rejects(api.explicitCommunityPosts("community", {}));
   } finally {
     delete globalThis.window;
   }

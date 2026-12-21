@@ -211,9 +211,17 @@ somente nos testes de contrato das etapas anteriores.
 Preferencias explicitas passam a atualizar itens e avatares ja carregados,
 incluindo a fonte compartilhada com reels. Ha testes de resposta atrasada,
 troca de conta, visitante, restauracao e ausencia de observacoes sinteticas.
-Validacao geral ainda em andamento. Sem ativacao ou publicacao.
+Checks afetados e build frontend concluidos localmente. Sem ativacao ou publicacao.
 
 Pendencia identificada para a proxima etapa: aplicar o filtro tambem antes
 da paginacao no endpoint tradicional dedicado aos posts de uma comunidade.
 Nao confundir esse endpoint com o feed da home filtrado por comunidade.
 Os controles de ocultacao e a pagina de preferencias continuam pendentes.
+
+## Progresso local TASK-462
+
+Filtro antes da paginacao implementado no endpoint tradicional da comunidade.
+Teste PostgreSQL/HTTP cobre conta, visitante, restauracao, busca, troca de
+destaque e contagem. Cliente testa isolamento durante autenticacao e fallback.
+Check raiz completo, build backend e smoke local aprovados. Controles visuais
+e pagina permanecem pendentes. Sem ativacao ou publicacao.
