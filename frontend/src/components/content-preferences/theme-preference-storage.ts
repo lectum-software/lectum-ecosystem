@@ -46,3 +46,19 @@ export const rememberThemePreferences = (userId: string | null, value: StoredThe
   }
   return parsed;
 };
+
+export async function addGuestThemeInterest(communityId: string, assertGuest: () => void) {
+  const merge = () => {
+    assertGuest();
+    const existing = readLocalThemePreferences(null);
+    const ids = existing?.action === "select" ? existing.communityIds : [];
+    return rememberThemePreferences(null, {
+      action: "select",
+      communityIds: [...new Set([...ids, communityId])],
+    });
+  };
+  // Re-read inside the lock: another tab may have saved while this one waited.
+  if (typeof navigator !== "undefined" && navigator.locks)
+    return navigator.locks.request(`${prefix}guest`, merge);
+  return merge();
+}

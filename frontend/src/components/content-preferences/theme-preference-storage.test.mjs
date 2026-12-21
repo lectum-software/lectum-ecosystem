@@ -1,10 +1,35 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  addGuestThemeInterest,
   parseStoredThemePreferences,
   readLocalThemePreferences,
   rememberThemePreferences,
 } from "./theme-preference-storage.ts";
+
+test("guest additions preserve earlier themes and reject a changed identity", async () => {
+  const data = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => data.set(key, value),
+    },
+  };
+  try {
+    rememberThemePreferences(null, { action: "select", communityIds: ["existing"] });
+    await addGuestThemeInterest("new", () => {});
+    await addGuestThemeInterest("new", () => {});
+    assert.deepEqual(readLocalThemePreferences(null).communityIds, ["existing", "new"]);
+    await assert.rejects(
+      addGuestThemeInterest("wrong-owner", () => {
+        throw Error("changed");
+      }),
+    );
+    assert.deepEqual(readLocalThemePreferences(null).communityIds, ["existing", "new"]);
+  } finally {
+    delete globalThis.window;
+  }
+});
 
 test("guest and each account have separate preferences; skip cannot erase selection", () => {
   const data = new Map();
@@ -44,4 +69,48 @@ test("invalid persisted state is not accepted as a completed selection", () => {
     { action: "skip", communityIds: ["a"] },
   ])
     assert.equal(parseStoredThemePreferences(value), null);
+});
+
+test("guest merge rechecks identity and reads preferences after acquiring the lock", async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  const data = new Map();
+  let release;
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => data.set(key, value),
+    },
+  };
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: {
+      locks: {
+        request: async (_, callback) => {
+          await new Promise((resolve) => {
+            release = resolve;
+          });
+          return callback();
+        },
+      },
+    },
+  });
+  try {
+    rememberThemePreferences(null, { action: "select", communityIds: ["first"] });
+    const pending = addGuestThemeInterest("new", () => {});
+    rememberThemePreferences(null, { action: "select", communityIds: ["first", "other-tab"] });
+    release();
+    assert.deepEqual((await pending).communityIds, ["first", "other-tab", "new"]);
+    let guest = true;
+    const changed = addGuestThemeInterest("forbidden", () => {
+      if (!guest) throw Error("changed");
+    });
+    guest = false;
+    release();
+    await assert.rejects(changed);
+    assert.deepEqual(readLocalThemePreferences(null).communityIds, ["first", "other-tab", "new"]);
+  } finally {
+    delete globalThis.window;
+    if (original) Object.defineProperty(globalThis, "navigator", original);
+    else delete globalThis.navigator;
+  }
 });

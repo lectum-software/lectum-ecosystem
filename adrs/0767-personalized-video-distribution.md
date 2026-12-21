@@ -1326,3 +1326,27 @@ Contrato aditivo, sem migracao ou variavel nova. Publicar backend antes do
 consumidor; backend antigo recusa o endpoint e o cliente deve manter a opcao
 de tentar novamente, sem simular sucesso. Rollback preserva escolhas ja salvas
 no formato existente. Integracao visual e arbitragem continuam pendentes.
+
+## Pergunta contextual no consumidor da home
+
+O card usa a dobra real da entrega e o tema do conteudo imediatamente anterior.
+A cota e reclamada somente quando pelo menos metade do card esta na viewport,
+com documento visivel e sem modal/dica concorrente. Planejamento e prefetch nao
+consomem a cota. Session storage e memoria impedem repeticao no mesmo contexto;
+sem session storage, nao exibimos a pergunta. Nenhum tema e gravado nessa cota.
+
+Um registro de guards de navegacao permite que a home adaptativa adie dicas
+automaticas ate a terceira dobra e respeite distancia de cinco conteudos do
+carrossel e da pergunta. Guards sao removidos ao sair; superficies legadas nao
+recebem esse gate. O card nao e modal nem exige resposta para seguir rolando.
+
+Visitantes mesclam escolhas locais dentro de Web Lock quando suportado. A guarda
+de identidade e repetida depois da espera pelo lock; contas usam o endpoint
+aditivo. Aceite nao reinicia o funil: novas preferencias sao lidas na proxima
+transicao. `Agora nao` e adiamento local, nao ocultacao definitiva do tema.
+UI usa fundacao visual existente e previa aprovada; Builder nao estava acessivel.
+
+Sem nova migracao, dependencia ou env. Backend aditivo deve preceder o consumidor;
+rollback do frontend preserva preferencias. Flags e permissoes existentes nao
+sao ativadas. Testes de browser usam hook e card reais com fronteiras de API
+controladas; nao comprovam desempenho de conversao nem o fluxo integral de midia.

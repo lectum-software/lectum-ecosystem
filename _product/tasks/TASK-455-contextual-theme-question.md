@@ -1,6 +1,6 @@
 # TASK-455 - Pergunta contextual de temas
 
-Status: em implementacao local; sem ativacao.
+Status: card integrado e validado localmente; sem ativacao, dependencias globais preservadas.
 
 ## Escopo
 
@@ -16,10 +16,10 @@ cinco conteudos de distancia de outras solicitacoes.
 - [x] Tema do conteudo anterior; nao sugerir temas ocultados ou ja escolhidos.
 - [x] Dobra real persistida e entregue por video, sem inferir por quantidade ou revisao.
 - [x] Aceite autenticado aditivo e idempotente, com concorrencia e isolamento de conta validados.
-- [ ] Consumo de uma pergunta por sessao somente quando efetivamente exibida.
-- [ ] Preferencias consumidas pelo motor antes da montagem publica.
-- [ ] UI aprovada e persistencia sem seguir comunidade nem conceder medicao.
-- [ ] Testes, checks e validacao local sem alterar producao.
+- [x] Consumo de uma pergunta por sessao somente quando efetivamente exibida.
+- [x] Preferencias consumidas pelo motor antes da montagem publica.
+- [x] UI aprovada e persistencia sem seguir comunidade nem conceder medicao.
+- [x] Testes, checks e validacao local sem alterar producao.
 
 ## Dependencias
 
@@ -87,3 +87,36 @@ aceite ainda nao possa afetar a experiencia.
 - Ainda faltam o aceite do visitante local, consumo da cota apenas quando
   visivel, arbitragem das dicas e montagem/validacao visual do card. A TASK-455
   continua em implementacao; nenhum push, deploy ou flag de producao alterado.
+
+## Integracao do card na home
+
+- Card real montado somente na home adaptativa, seguindo a previa aprovada,
+  os componentes compartilhados e Manrope. Builder indisponivel; referencia
+  utilizada: `out/content-preferences-preview/topic-question.html`.
+- Numero de dobra vem de cada entrega. Carrossel, dicas e modais existentes
+  participam da arbitragem; prompts de navegacao aguardam a terceira dobra e
+  o intervalo de cinco conteudos. Fora da home adaptativa, os gates existentes
+  permanecem inalterados.
+- A cota so e consumida com pelo menos metade do card na viewport, documento
+  visivel e nenhuma modal concorrente. Session storage conserva a cota no reload;
+  indisponibilidade desse armazenamento suspende a pergunta, sem repeticoes.
+- Aceite autenticado usa a mesclagem aditiva ja validada. Visitante usa uniao
+  local, relendo dentro de Web Lock quando disponivel; sem essa API, mesclagem
+  sincrona no documento. Nao promete sincronizacao entre dispositivos.
+- `Agora nao` encerra a pergunta da sessao sem gravar rejeicao permanente.
+  Scroll nao grava preferencia. Erro conserva retry; troca de conta invalida
+  resposta tardia. Nenhum aceite segue comunidade ou autoriza medicao.
+- TASK-456 consome a escolha na proxima transicao; nao reiniciamos dobra nem
+  apagamos interesse previo. O consumidor continua sob os gates existentes.
+- Chrome local: hook/card reais, com fronteiras de conta/API controladas;
+  visibilidade, modal concorrente, reload, aceite, erro/retry, troca de conta,
+  adiamento e layout em 320/390/1440px. Nao substitui smoke integrado com midia.
+- Build frontend 0.1.1000 aprovado. Suite especifica: 40 testes aprovados, sem
+  skips, incluindo Chrome com Manrope real e capturas em 320/390/1440px.
+- Regressao de playback/armazenamento: 45 testes aprovados. `pnpm check` completo
+  aprovado sem build concorrente; preserva skips de integracoes opcionais.
+  A tentativa anterior excedeu o timeout de um teste existente de autenticacao
+  opcional, aprovado isoladamente e na repeticao completa.
+- A integracao inicial de temas
+  (TASK-409), preferencias explicitas de ocultacao de temas e demais pendencias
+  globais continuam separadas; este incremento nao conclui a TASK-406.

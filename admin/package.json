@@ -1,6 +1,6 @@
 {
   "name": "admin",
-  "version": "0.1.999",
+  "version": "0.1.1000",
   "private": true,
   "scripts": {
     "dev": "next dev --webpack --port 3002",
