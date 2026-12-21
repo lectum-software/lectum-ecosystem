@@ -200,3 +200,6 @@ somente nos testes de contrato das etapas anteriores.
 - TASK-458 conecta o cliente autenticado de temas ocultados e protege a pergunta
   contextual contra sugestoes explicitamente rejeitadas. Validada localmente;
   controles do menu/perfil e persistencia de ocultacoes de visitantes pendentes.
+- TASK-459 respeita profissionais ocultados no fallback sem medicao e nos
+  avatares auxiliares do feed adaptativo, com restauracao e isolamento validados.
+  Nao substitui montagem dos controles nem armazenamento de visitantes.

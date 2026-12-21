@@ -34,6 +34,7 @@ export async function presentFeedFlowResult(
   db: PrismaClient,
   result: FeedFlowResult,
   userId: string | null,
+  hiddenProfessionalIds: ReadonlySet<string> = new Set(),
 ): Promise<FeedFlowPresentation> {
   if (result.status !== "ready" && result.status !== "exhausted") {
     return { status: result.status === "disabled" ? "unavailable" : result.status };
@@ -109,7 +110,11 @@ export async function presentFeedFlowResult(
       )
         continue;
       const others = reply
-        ? await getOtherProfessionalReplyAuthors(db, new Map([[source.id, reply]]))
+        ? await getOtherProfessionalReplyAuthors(
+            db,
+            new Map([[source.id, reply]]),
+            hiddenProfessionalIds,
+          )
         : new Map();
       const post = toPostResponse(
         source,

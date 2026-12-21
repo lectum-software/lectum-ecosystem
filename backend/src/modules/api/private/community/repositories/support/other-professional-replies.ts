@@ -2,13 +2,17 @@ import type { Prisma } from "@/external/generated/prisma/client";
 import { buildProfessionalFullDisplayName } from "@/utils/professional-name";
 import type { CommunityPostDTO } from "../../DTOs/ICommunityDTO";
 
-export const otherProfessionalRepliesQuery = (highlights: Map<string, { id: string }>) =>
+export const otherProfessionalRepliesQuery = (
+  highlights: Map<string, { id: string }>,
+  hiddenProfessionalIds: ReadonlySet<string> = new Set(),
+) =>
   ({
     where: {
       post_id: { in: [...highlights.keys()] },
       id: { notIn: [...highlights.values()].map((reply) => reply.id) },
       deleted: false,
       parent_reply_id: null,
+      ...(hiddenProfessionalIds.size ? { author_id: { notIn: [...hiddenProfessionalIds] } } : {}),
       author: { role: "psicologo", deleted: false },
     },
     distinct: ["post_id", "author_id"],
@@ -53,8 +57,11 @@ export const groupOtherProfessionalReplyAuthors = (replies: Reply[]) => {
 export const getOtherProfessionalReplyAuthors = async (
   client: Pick<Prisma.TransactionClient, "post_reply">,
   highlights: Map<string, { id: string }>,
+  hiddenProfessionalIds: ReadonlySet<string> = new Set(),
 ) => {
   if (highlights.size === 0) return new Map<string, ReplyAuthors>();
-  const replies = await client.post_reply.findMany(otherProfessionalRepliesQuery(highlights));
+  const replies = await client.post_reply.findMany(
+    otherProfessionalRepliesQuery(highlights, hiddenProfessionalIds),
+  );
   return groupOtherProfessionalReplyAuthors(replies);
 };

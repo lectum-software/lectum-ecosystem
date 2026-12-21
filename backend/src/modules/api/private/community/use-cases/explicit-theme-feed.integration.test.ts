@@ -27,6 +27,9 @@ test("explicit theme feed uses real account choices without measurement or follo
     "../../account/content-preferences/hidden-themes"
   );
   const { createExplicitThemeFeedHandler } = await import("./explicit-theme-feed");
+  const { HiddenProfessionalsRepository } = await import(
+    "../../account/content-preferences/hidden-professionals"
+  );
   const { explicitThemeFeedValidator } = await import("../validator/feed-delivery");
   const { videoAssetPlaybackReference } = await import("@/infra/video-stream/reference");
   const professionalId = randomUUID();
@@ -166,6 +169,14 @@ test("explicit theme feed uses real account choices without measurement or follo
     );
     assert.equal((await request([communityIds[0]], "&themeCommunityIds=not-allowed")).status, 400);
     assert.equal((await request(Array.from({ length: 501 }, () => communityIds[0]))).status, 400);
+    const hiddenProfessionals = new HiddenProfessionalsRepository(db);
+    assert.equal(await hiddenProfessionals.set(patientId, { professionalId, hidden: true }), true);
+    assert.ok((await read(await request([], "", headers))).every((id) => !postIds.includes(id)));
+    assert.deepEqual(await read(await request([], `&community=${communityIds[0]}`, headers)), []);
+    assert.equal((await read(await request([communityIds[0]])))[0], postIds[0]);
+    assert.deepEqual([...(await hiddenProfessionals.list(professionalId))], []);
+    assert.equal(await hiddenProfessionals.set(patientId, { professionalId, hidden: false }), true);
+    assert.equal((await read(await request([], "", headers)))[0], postIds[0]);
     assert.equal(await db.community_member.count({ where: { user_id: patientId } }), 0);
     assert.equal(
       await db.distribution_video_exposure.count({ where: { professional_id: professionalId } }),

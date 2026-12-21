@@ -1411,3 +1411,16 @@ Falha da API suprime a pergunta, nao o feed. Nao se inventa lista vazia para
 contornar servidor anterior. Visitantes nao consultam preferencias de contas.
 Controles visuais e persistencia de ocultacoes de visitantes seguem pendentes.
 Sem alteracao do layout aprovado, coleta, permissao ou flags de producao.
+
+## Ocultacao de profissionais sem medicao
+
+TASK-459 aplica a mesma escolha explicita autenticada ao feed em destaque da
+home e das comunidades sem depender do gate de coleta. O filtro retira posts
+do autor ocultado e respostas dele antes da elegibilidade, ranking, contagem e
+paginacao. Outros respondentes continuam disponiveis, sem mutar o catalogo.
+Busca deliberada, seguindo e detalhes acessados diretamente nao sao bloqueados.
+
+Avatares de outras respostas tambem excluem os profissionais ocultados, tanto
+no fallback quanto na entrega adaptativa. A exclusao acontece antes de limitar
+a tres avatares, para nao desperdiçar vagas de outros profissionais.
+Sem schema novo, medicao, alteracao do ledger ou ativacao produtiva.

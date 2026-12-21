@@ -1,5 +1,6 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { HiddenProfessionalsRepository } from "@/modules/api/private/account/content-preferences/hidden-professionals";
 import { HiddenThemesRepository } from "@/modules/api/private/account/content-preferences/hidden-themes";
 import { getPostIdsWithPsychologistReplies } from "@/utils/community-post-replies";
 import { getMutedPostIds } from "@/utils/post-notification-mute";
@@ -41,6 +42,7 @@ import {
 } from "../support/community-ranking";
 import { postSearchWhere, toPostResponse } from "../support/community-response";
 import { orderByExplicitThemes } from "../support/explicit-theme-order";
+import { withoutHiddenFeedProfessionals } from "../support/hidden-feed-professionals";
 import { getOtherProfessionalReplyAuthors } from "../support/other-professional-replies";
 
 import { CommunityRepositoryContext } from "./CommunityRepositoryContext";
@@ -314,6 +316,10 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
     const communitySlug = data.q.community?.trim() || null;
     const scope = normalizeScope(data.q.scope);
     const followerUserId = scope === "following" ? data.auth?.id : undefined;
+    const hiddenProfessionalIds =
+      data.auth?.id && sort === "featured" && !search && scope === "all"
+        ? await new HiddenProfessionalsRepository().list(data.auth.id)
+        : new Set<string>();
     const hiddenThemeIds =
       data.auth?.id && sort === "featured" && !communitySlug && !search && scope === "all"
         ? [...(await new HiddenThemesRepository().list(data.auth.id))]
@@ -380,7 +386,9 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
         ? prisma.community_member.count({ where: followedMembershipWhere })
         : Promise.resolve(0),
     ]);
-    const availableItems = await loadAvailableProfessionalReplies(allItems);
+    const availableItems = await loadAvailableProfessionalReplies(
+      withoutHiddenFeedProfessionals(allItems, hiddenProfessionalIds),
+    );
     const eligibleItems =
       sort === "featured" ? availableItems.filter(isMixedFeedEligible) : availableItems;
     const count = eligibleItems.length;
@@ -426,7 +434,7 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
       getFollowedCommunityIds(data.auth?.id ?? undefined, communityIds),
       getMutedPostIds(data.auth?.id ?? undefined, postIds),
       getPostIdsWithPsychologistReplies(postIds),
-      getOtherProfessionalReplyAuthors(prisma, highlightedRepliesByPostId),
+      getOtherProfessionalReplyAuthors(prisma, highlightedRepliesByPostId, hiddenProfessionalIds),
     ]);
 
     return {

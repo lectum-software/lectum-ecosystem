@@ -164,7 +164,7 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
               : await flow.advance(viewer, data.stateId, data.revision, input);
         res
           .status(result.status === "conflict" ? 409 : 200)
-          .json(await presentFeedFlowResult(db, result, userId));
+          .json(await presentFeedFlowResult(db, result, userId, input.hiddenProfessionalIds));
       } catch {
         res.status(503).json({ status: "unavailable" });
       }

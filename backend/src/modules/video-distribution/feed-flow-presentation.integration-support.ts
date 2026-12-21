@@ -254,6 +254,26 @@ export async function testFeedFlowPresentation(
         }
       },
     );
+    await t.test("hidden professionals do not reappear in auxiliary response avatars", async () => {
+      const responseOnly = { ...result, state: { ...state, members: [members[1]] } };
+      const visible = await presentFeedFlowResult(db, responseOnly, userId);
+      const hidden = await presentFeedFlowResult(
+        db,
+        responseOnly,
+        userId,
+        new Set([original.professionalId]),
+      );
+      assert.ok("videos" in visible && "videos" in hidden);
+      assert.ok(
+        visible.videos[0].post.other_professional_reply_authors?.some(
+          (author) => author.id === original.professionalId,
+        ),
+      );
+      assert.equal(hidden.videos[0].post.other_professional_reply_authors?.length ?? 0, 0);
+      assert.equal(hidden.videos[0].professionalId, respondent.professionalId);
+      assert.equal(hidden.videos[0].exposureId, members[1].exposureId);
+      assert.equal(hidden.revision, visible.revision);
+    });
     await t.test("real authenticated HTTP resume returns the selected public posts", async () => {
       const response = await fetch(`${origin}/feed`, {
         method: "POST",
