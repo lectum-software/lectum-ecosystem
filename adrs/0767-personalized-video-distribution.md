@@ -1593,3 +1593,28 @@ Historico de navegacao preserva campos do Next e rejeita retomada de geracao
 anterior; um link explicito para conteudo continua sendo navegacao valida.
 Os testes de interface usam os componentes reais com fronteira API controlada;
 o contrato servidor/banco real foi validado separadamente na TASK-466.
+
+## Complemento TASK-469: snapshots diarios revisaveis
+
+Tabela aditiva por ativacao/dia UTC conserva grupos de profissional, video e
+contexto em payload versionado, sem identidade de visitante. Dias vazios tambem
+sao registrados. O repositorio nao e invocado por job ou startup. Cada captura
+substitui atomicamente a anterior sob RepeatableRead e lock NO KEY UPDATE da
+ativacao (compativel com referencias FK de novas exposicoes); conflito
+concorrente falha fechado para retry explicito, sem somar snapshots sobrepostos.
+
+Denominador usa a uniao de exposicao qualificada e acoes, nao soma denominadores
+independentes. Contato exige resultado canonico confirmado. Acoes tardias entram
+no dia da exposicao na proxima captura; captured_at delimita a observacao. Tempo
+efetivo, duracao, tempo unico assistido e soma das fracoes em partes por milhao
+ficam separados. Medicao incompleta nao vira retencao zero. Limite de 10000 grupos
+por dia e validacao de inteiros seguros impedem gravar resumos truncados.
+
+Snapshots nao sao anonimizacao garantida nem autorizacao de exclusao. Antes de
+descartar eventos, ainda e obrigatorio integrar leitores historicos, impedir
+sobreposicao com dados brutos, fechar/reconciliar atribuicoes tardias e preservar
+os marcadores pessoais cuja expiracao nao foi aprovada. Nao ha scheduler, cleanup,
+nova env ou alteracao da fila. Migration aplicada apenas no PostgreSQL isolado.
+Deploy exige migration aditiva antes de usar o repositorio; rollback ignora a
+tabela sem apagar dados. Crescimento limitado por dia/contexto/video deve ser
+observado antes de automatizar a captura.

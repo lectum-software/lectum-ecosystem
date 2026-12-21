@@ -1044,8 +1044,20 @@ model distribution_activation {
   results      distribution_contact_result[]
   exposures    distribution_video_exposure[]
   feed_states  distribution_feed_state[]
+  performance_snapshots distribution_performance_snapshot[]
 
   @@map("distribution_activations")
+}
+
+model distribution_performance_snapshot {
+  activation_id String
+  day DateTime @db.Date
+  format_version Int @default(1)
+  captured_at DateTime
+  metrics Json
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+  @@id([activation_id, day])
+  @@map("distribution_performance_snapshots")
 }
 
 model distribution_feed_state {

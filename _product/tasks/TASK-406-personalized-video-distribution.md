@@ -275,3 +275,12 @@ preferencias explicitas, identidade de analytics e contatos permanecem.
 Browser real incluiu duas abas, Back, foco, falha/retry e troca de conta.
 Build frontend e check raiz integral aprovados. Consolidacao de 90 dias,
 apresentacao contextual e conclusao global ainda nao declaradas.
+
+## Progresso local TASK-469
+
+Snapshots diarios persistidos por ativacao, video, profissional e contexto,
+sem IDs de visitantes. Reprocessamento substitui totais, preservando fonte e
+contatos. 17 testes PostgreSQL, check raiz, build backend e smoke compilado
+aprovados. Migration aditiva aplicada somente em banco isolado. Descarte de
+90 dias continua desligado: integrar leitores e fechar eventos tardios/estado
+pessoal antes de qualquer exclusao. Sem push ou deploy.
