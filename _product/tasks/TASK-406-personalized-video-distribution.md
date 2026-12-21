@@ -153,6 +153,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   DTO minimo, com nova flag desativada. Hidratacao/frontend continuam pendentes.
 - TASK-448 conecta preferencias explicitas de profissionais ocultos da conta
   ao transporte; visitantes, temas e interfaces ainda pendentes.
+- TASK-449 prepara o cliente autenticado e o cache compartilhado de ocultacao/
+  restauracao, com isolamento de conta e confirmacao do servidor. Controles nao
+  sao montados enquanto o feed adaptativo ainda nao esta conectado.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

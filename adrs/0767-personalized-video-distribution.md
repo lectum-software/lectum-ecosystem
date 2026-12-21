@@ -1091,3 +1091,28 @@ e desliga/reverte o consumidor sem necessidade de limpeza.
 Validacao TASK-448 (0.1.989): 55 testes reais PostgreSQL/HTTP sem skips, check
 geral e build backend aprovados. Smoke compilado /health, /ready e /ping 200;
 transporte desligado 204/no-store. Sem push/deploy/ativacao.
+
+### TASK-449 - Cache autenticado da preferencia no frontend
+
+Cliente usa a API real da TASK-448 pelo handleReq existente, com contratos Zod.
+Consultas compartilham cache TanStack Query por conta; nenhuma lista local anonima
+e importada. Falhas e contratos ausentes nao se convertem em listas vazias.
+Escritas por conta usam scope serial, sem retry automatico ou update otimista.
+Confirmacao atualiza apenas cache existente e invalida a consulta para reconciliar
+com o servidor; nao fabrica lista completa a partir de uma unica gravacao.
+
+Guarda de identidade antes/depois da operacao e no transformRequest Axios
+(apos interceptores assincronos) impede despacho tardio sob outra conta.
+Cancelamento de leituras anteriores evita sobrescrever confirmacoes recentes.
+O hook de pendencia e compartilhado entre superficies. Falha preserva o estado
+anterior, exigindo tratamento explicito pela futura interface.
+
+Nenhum controle e montado nesta task: seria enganoso prometer ocultacao enquanto
+o feed legado nao consome a preferencia. Sem mudanca visual, schema, dependencia
+ou ativacao. Testes unitarios exercitam o QueryClient/MutationObserver reais com
+transporte isolado; o contrato HTTP/PostgreSQL foi validado na TASK-448.
+Rollback remove o consumidor sem tocar nos dados persistidos.
+
+Validacao TASK-449 (0.1.990): 11 testes novos de cache/concorrencia aprovados;
+check geral e typecheck frontend apos revisao aprovados. Respostas toleram
+campos novos; requests continuam estritos. Sem push/deploy/ativacao.
