@@ -18,6 +18,9 @@ model user {
   distribution_exposures distribution_video_exposure[] @relation("exposure_professional")
   distribution_actor_exposures distribution_video_exposure[] @relation("exposure_actor")
   distribution_feed_states distribution_feed_state[]
+  distribution_video_memory distribution_video_memory[] @relation("memory_actor")
+  distribution_professional_memory distribution_video_memory[] @relation("memory_professional")
+  distribution_learning_boundaries distribution_learning_boundary[]
   editorial_schedules editorial_schedule[]
   marketing_delivery_jobs marketing_delivery_job[]
   marketing_consent marketing_consent?
@@ -1045,8 +1048,38 @@ model distribution_activation {
   exposures    distribution_video_exposure[]
   feed_states  distribution_feed_state[]
   performance_snapshots distribution_performance_snapshot[]
+  video_memory distribution_video_memory[]
 
   @@map("distribution_activations")
+}
+
+model distribution_learning_boundary {
+  visitor_key String @id
+  actor_user_id String?
+  reset_at DateTime
+  actor user? @relation(fields: [actor_user_id], references: [id], onDelete: Cascade)
+  @@index([actor_user_id])
+  @@map("distribution_learning_boundaries")
+}
+
+model distribution_video_memory {
+  activation_id String
+  visitor_key String
+  video_key String
+  professional_id String
+  actor_user_id String?
+  seen Boolean @default(false)
+  skipped Boolean @default(false)
+  last_exposure_at DateTime?
+  updated_at DateTime @default(now()) @updatedAt
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Cascade)
+  actor user? @relation("memory_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  professional user @relation("memory_professional", fields: [professional_id], references: [id], onDelete: Cascade)
+  @@id([activation_id, visitor_key, video_key])
+  @@index([visitor_key])
+  @@index([actor_user_id])
+  @@index([professional_id])
+  @@map("distribution_video_memory")
 }
 
 model distribution_performance_snapshot {

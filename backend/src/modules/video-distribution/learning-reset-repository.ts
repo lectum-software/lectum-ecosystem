@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "@/external/generated/prisma/client";
 import { isSerializableRetryableError } from "@/utils/prisma-error";
+import { lockLearningOwners } from "./video-memory-repository";
 
 // Account identity comes from authentication; guest ownership requires an existing session.
 export type LearningResetOwner = { userId: string } | { visitorId: string; sessionId: string };
@@ -28,6 +29,10 @@ export class DistributionLearningReset {
     return this.db.$transaction(
       async (tx) => {
         let where: Prisma.distribution_feed_stateWhereInput;
+        let ownerKeys: string[];
+        await lockLearningOwners(tx, [
+          "userId" in owner ? `u:${owner.userId}` : `v:${owner.visitorId}`,
+        ]);
         if ("userId" in owner) {
           if (
             !(await tx.user.findFirst({
@@ -40,6 +45,7 @@ export class DistributionLearningReset {
             where: { user_id: owner.userId },
             select: { visitor_key: true },
           });
+          ownerKeys = [`u:${owner.userId}`, ...aliases.map((alias) => alias.visitor_key)];
           where = {
             OR: [
               { visitor_key: `u:${owner.userId}`, actor_user_id: owner.userId },
@@ -66,7 +72,29 @@ export class DistributionLearningReset {
           )
             return false;
           where = { visitor_key: key, actor_user_id: null };
+          ownerKeys = [key];
         }
+        await lockLearningOwners(tx, ownerKeys);
+        const resetAt = new Date();
+        for (const key of ownerKeys)
+          await tx.distribution_learning_boundary.upsert({
+            where: { visitor_key: key },
+            create: {
+              visitor_key: key,
+              actor_user_id: "userId" in owner ? owner.userId : null,
+              reset_at: resetAt,
+            },
+            update: { reset_at: resetAt, actor_user_id: "userId" in owner ? owner.userId : null },
+          });
+        await tx.distribution_video_memory.deleteMany({
+          where: {
+            visitor_key: { in: ownerKeys },
+            OR: [
+              { actor_user_id: null },
+              ...("userId" in owner ? [{ actor_user_id: owner.userId }] : []),
+            ],
+          },
+        });
         // Keep opaque IDs as expired tombstones: an old start/advance cannot revive them.
         // New sessions have no prior interest; playback and contact ledgers are untouched.
         const expired = new Date(0);
@@ -79,7 +107,7 @@ export class DistributionLearningReset {
         });
         return true;
       },
-      { isolationLevel: "Serializable" },
+      { isolationLevel: "ReadCommitted" },
     );
   }
 }

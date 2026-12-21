@@ -3,6 +3,7 @@ import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurem
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { qualifiedExposure } from "./exposure-policy";
 import { type MeasuredPlaybackInterval, measuredRetention } from "./retention-snapshot";
+import { lockLearningOwners, rememberVideoEvidence } from "./video-memory-repository";
 
 // Issued by the server after catalog validation, never copied from a client body.
 // An exposure ID is reused for every heartbeat/retry of the same delivered item.
@@ -74,13 +75,14 @@ export class DistributionExposureRepository {
         if (!actor || !(await this.mayMeasure(actor.id))) return "not-permitted" as const;
       }
       const guestKey = viewer.visitorKey ? `v:${viewer.visitorKey}` : null;
+      const visitorKey = viewer.userId ? `u:${viewer.userId}` : guestKey!;
+      await lockLearningOwners(tx, [visitorKey]);
       if (!viewer.userId && guestKey) {
         const claim = await tx.distribution_visitor_claim.findUnique({
           where: { visitor_key: guestKey },
         });
         if (claim) return "not-permitted" as const;
       }
-      const visitorKey = viewer.userId ? `u:${viewer.userId}` : guestKey!;
       const professional = await tx.user.findFirst({
         where: { id: issued.professionalId, role: "psicologo", active: true, deleted: false },
         select: { id: true },
@@ -120,9 +122,11 @@ export class DistributionExposureRepository {
           (existing.unique_watched_ms !== retentionData.unique_watched_ms ||
             existing.retention_effective_ms !== retentionData.retention_effective_ms ||
             existing.retention_tier !== retentionData.retention_tier);
-        if (evidence.effectiveVisiblePlaybackMs <= existing.effective_ms && !retentionChanged)
+        if (evidence.effectiveVisiblePlaybackMs <= existing.effective_ms && !retentionChanged) {
+          await rememberVideoEvidence(tx, existing);
           return "unchanged" as const;
-        await tx.distribution_video_exposure.update({
+        }
+        const updated = await tx.distribution_video_exposure.update({
           where: { id: issued.id },
           data: {
             effective_ms: Math.max(existing.effective_ms, evidence.effectiveVisiblePlaybackMs),
@@ -130,9 +134,10 @@ export class DistributionExposureRepository {
             ...retentionData,
           },
         });
+        await rememberVideoEvidence(tx, updated);
         return "updated" as const;
       }
-      await tx.distribution_video_exposure.create({
+      const created = await tx.distribution_video_exposure.create({
         data: {
           id: issued.id,
           activation_id: this.activationId,
@@ -150,6 +155,7 @@ export class DistributionExposureRepository {
           retention_tier: retention?.tier,
         },
       });
+      await rememberVideoEvidence(tx, created);
       return "created" as const;
     });
   }

@@ -8,6 +8,7 @@ import { exposureContextKey } from "./exposure-context";
 import { exposureVideoKey } from "./exposure-video-identity";
 import { feedCandidateKey } from "./feed-batch-service";
 import type { ObservedFeedMember } from "./observed-feed-batch-service";
+import { lockLearningOwners, rememberVideoEvidence } from "./video-memory-repository";
 
 const key = z.string().min(1).max(1024);
 const counter = z.number().int().min(0).max(2_147_483_646);
@@ -97,11 +98,15 @@ export class DistributionFeedStateRepository {
     context: FeedStateContext,
     members: readonly ObservedFeedMember[],
   ) {
+    const boundary = await tx.distribution_learning_boundary.findUnique({
+      where: { visitor_key: owner },
+    });
     const rows = await tx.distribution_video_exposure.findMany({
       where: {
         activation_id: this.activationId,
         visitor_key: owner,
         id: { in: members.map((m) => m.exposureId) },
+        ...(boundary ? { issued_at: { gt: boundary.reset_at } } : {}),
       },
     });
     return members.every((member) =>
@@ -174,7 +179,13 @@ export class DistributionFeedStateRepository {
     const contextKey = this.contextKey(context);
     return this.db.$transaction(async (tx) => {
       const owner = await this.owner(tx, viewer);
-      if (!owner || !(await this.bind(tx, owner, context, parsed.data))) return null;
+      if (!owner) return null;
+      await lockLearningOwners(tx, [owner]);
+      if (
+        (await this.owner(tx, viewer)) !== owner ||
+        !(await this.bind(tx, owner, context, parsed.data))
+      )
+        return null;
       const now = this.now();
       const inserted = await tx.distribution_feed_state.createMany({
         data: {
@@ -246,7 +257,13 @@ export class DistributionFeedStateRepository {
     const contextKey = this.contextKey(context);
     return this.db.$transaction(async (tx) => {
       const owner = await this.owner(tx, viewer);
-      if (!owner || !(await this.bind(tx, owner, context, parsed.data))) return null;
+      if (!owner) return null;
+      await lockLearningOwners(tx, [owner]);
+      if (
+        (await this.owner(tx, viewer)) !== owner ||
+        !(await this.bind(tx, owner, context, parsed.data))
+      )
+        return null;
       const where = {
         id,
         activation_id: this.activationId,
@@ -299,6 +316,8 @@ export class DistributionFeedStateRepository {
     return this.db.$transaction(async (tx) => {
       const owner = await this.owner(tx, viewer);
       if (!owner) return { status: "unavailable" };
+      await lockLearningOwners(tx, [owner]);
+      if ((await this.owner(tx, viewer)) !== owner) return { status: "unavailable" };
       const where = {
         id,
         activation_id: this.activationId,
@@ -312,8 +331,23 @@ export class DistributionFeedStateRepository {
       const member = parsed.data.find((item) => item.exposureId === exposureId);
       if (!member) return { status: "unavailable" };
       if (expectedRevision > row.revision) return { status: "conflict" };
+      const remember = async () => {
+        const exposure = await tx.distribution_video_exposure.findFirst({
+          where: {
+            id: exposureId,
+            activation_id: this.activationId,
+            visitor_key: owner,
+            professional_id: member.professionalId,
+            video_key: exposureVideoKey(member.candidate),
+          },
+        });
+        if (exposure) await rememberVideoEvidence(tx, exposure, true);
+      };
       // A retry may carry the pre-close revision, but cannot close a different delivery.
-      if (member.closed) return { status: "accepted", revision: row.revision };
+      if (member.closed) {
+        await remember();
+        return { status: "accepted", revision: row.revision };
+      }
       if (expectedRevision !== row.revision) return { status: "conflict" };
       const result = await tx.distribution_feed_state.updateMany({
         where: { ...where, revision: expectedRevision },
@@ -324,6 +358,7 @@ export class DistributionFeedStateRepository {
           revision: { increment: 1 },
         },
       });
+      if (result.count === 1) await remember();
       return result.count === 1
         ? { status: "accepted", revision: expectedRevision + 1 }
         : { status: "conflict" };

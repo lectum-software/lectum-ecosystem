@@ -292,3 +292,12 @@ sem somar eventos brutos sobre snapshots. Baseline independente e tempo bruto/
 percentual preservados. 24 testes PostgreSQL, check raiz, build e smoke compilado
 aprovados. Resumos permanecem provisorios; nenhuma exclusao automatica, alteracao
 da fila ou ativacao de producao. Memoria pessoal e fechamento ainda pendentes.
+
+## Progresso local TASK-471
+
+Memoria minima vista/pulada separada dos eventos detalhados, com consentimento,
+titularidade e fronteira de limpeza. Claims posteriores ao reset nao restauram
+marcacoes antigas; cliques canonicos e preferencias explicitas permanecem.
+185 testes PostgreSQL, check raiz, build backend e smoke compilado aprovados.
+Migracoes aditivas somente no banco isolado. Reordenacao entre visitas,
+fechamento de retencao e apresentacao contextual ainda nao concluidos.

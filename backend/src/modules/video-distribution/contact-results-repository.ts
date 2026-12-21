@@ -2,6 +2,7 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
 import { orderProfessionalQueue } from "./queue-policy";
 import { type ProfessionalResults, summarizeResults } from "./result-policy";
+import { lockLearningOwners } from "./video-memory-repository";
 
 type ResultOrigin = { first_contact_at: Date; source_contact_id: string };
 
@@ -60,6 +61,7 @@ export class DistributionContactResults {
             return "not-permitted" as const;
           }
           if (guestKey) {
+            await lockLearningOwners(tx, [guestKey, `u:${actorId}`]);
             await tx.distribution_visitor_claim.createMany({
               data: [{ visitor_key: guestKey, user_id: actorId }],
               skipDuplicates: true,
@@ -69,6 +71,40 @@ export class DistributionContactResults {
             });
             // A shared browser cannot merge a second account into the first account.
             if (claim.user_id === actorId) {
+              const accountBoundary = await tx.distribution_learning_boundary.findUnique({
+                where: { visitor_key: `u:${actorId}` },
+              });
+              if (accountBoundary) {
+                const guestBoundary = await tx.distribution_learning_boundary.findUnique({
+                  where: { visitor_key: guestKey },
+                });
+                const resetAt =
+                  guestBoundary && guestBoundary.reset_at > accountBoundary.reset_at
+                    ? guestBoundary.reset_at
+                    : accountBoundary.reset_at;
+                await tx.distribution_learning_boundary.upsert({
+                  where: { visitor_key: guestKey },
+                  create: { visitor_key: guestKey, actor_user_id: actorId, reset_at: resetAt },
+                  update: { actor_user_id: actorId, reset_at: resetAt },
+                });
+                await tx.distribution_video_memory.deleteMany({
+                  where: {
+                    visitor_key: guestKey,
+                    AND: [
+                      { OR: [{ actor_user_id: null }, { actor_user_id: actorId }] },
+                      { OR: [{ last_exposure_at: null }, { last_exposure_at: { lte: resetAt } }] },
+                    ],
+                  },
+                });
+              }
+              await tx.distribution_video_memory.updateMany({
+                where: { visitor_key: guestKey, actor_user_id: null },
+                data: { actor_user_id: actorId },
+              });
+              await tx.distribution_learning_boundary.updateMany({
+                where: { visitor_key: guestKey, actor_user_id: null },
+                data: { actor_user_id: actorId },
+              });
               const guestResults = await tx.distribution_contact_result.findMany({
                 where: { activation_id: this.activationId, visitor_key: guestKey },
               });

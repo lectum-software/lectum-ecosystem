@@ -1636,3 +1636,37 @@ altera filas, contatos, preferencias ou consentimento, nem liga limpeza/ranking.
 Aplicacao em runtime e eliminacao de dados exigem etapa posterior de fechamento.
 Sem migration adicional, dependencia ou env; rollback apenas deixa de consumir
 o leitor, sem apagar os resumos.
+
+## Complemento TASK-471: memoria minima e fronteira de limpeza
+
+Marcadores vistos/pulados ficam separados dos eventos detalhados por ativacao,
+visitante e identidade atual da midia. Visto exige exposicao qualificada; pulado
+exige fechamento validado com reproducao medida positiva inferior a dois segundos.
+Sem medicao nao ha pulo. Visto prevalece na leitura quando ambos existem. Nao ha
+TTL novo, backfill ou descarte; estes marcadores nao escondem itens do catalogo.
+
+Limpeza grava uma fronteira por titular/alias antes de apagar os marcadores.
+Eventos emitidos antes dessa fronteira nao podem recriar memoria nem vincular
+um novo estado de feed. Contatos, preferencias explicitas e medidas permanecem.
+Ao associar visitante a conta, a fronteira da conta acompanha o alias: observacoes
+anteriores sao removidas, posteriores permanecem. Aliases e memoria vinculados
+usam FK com cascata na exclusao da conta; memoria tambem pertence a ativacao.
+
+Gravacoes de exposicao, estado, fechamento, claim e reset coordenam locks
+transacionais de titular em ordem estavel (conta antes de visitante). Hashes
+servem apenas para serializar locks, nunca para comparar identidade. Reset passa
+a ReadCommitted, substituindo o isolamento da TASK-466: verificacoes apos esperar
+o lock precisam enxergar claims recem-confirmados. Leitura pessoal permanece
+RepeatableRead e exige consentimento/identidade valida; visitante ja associado
+nao le memoria da conta. Repeticao de heartbeat nao duplica registros.
+
+Tres migrations aditivas aplicadas no banco isolado, sem alterar migrations ja
+executadas. Deploy exige aplica-las antes do backend; nenhum job/flag e ativado.
+Rollback de codigo preserva tabelas e eventos; uma versao anterior nao oferece
+a nova garantia de fronteira, portanto nao ativar consumidores antes da validacao
+integrada. Volume cresce por visitante/video, nao por heartbeat, e precisa ser
+monitorado antes de ativacao ampla. Sem novas envs ou dependencias.
+
+185 testes PostgreSQL passaram sem skips, incluindo regressao de contatos,
+retencao, feed e corrida reset/claim. A integracao da memoria na reordenacao
+entre visitas e o fechamento para retencao de 90 dias continuam separados.

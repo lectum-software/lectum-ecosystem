@@ -107,7 +107,17 @@ test("retention cohorts use real qualified evidence without candidate leakage", 
     await record("a", { effectiveMs: 4999 });
     await record("a", { issuedAt: new Date(from.getTime() - 1) });
     await record("a", { issuedAt: until });
-    await record("a", { professionalId: otherProfessional });
+    // Corrupt historical input tests reader isolation without bypassing writer ownership.
+    const source = await db.distribution_video_exposure.findUniqueOrThrow({
+      where: { id: first.issued.id },
+    });
+    await db.distribution_video_exposure.create({
+      data: {
+        ...source,
+        id: randomUUID(),
+        professional_id: otherProfessional,
+      },
+    });
 
     await t.test(
       "highest tier is exclusive and retries do not multiply opportunities",

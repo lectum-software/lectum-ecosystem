@@ -146,6 +146,20 @@ test("learning reset isolates ownership and preserves statistics in real Postgre
       },
     });
     const exposure = await db.distribution_video_exposure.findUnique({ where: { id: exposureId } });
+    const freshMember = async () => {
+      assert.ok(exposure);
+      const boundary = await db.distribution_learning_boundary.findUniqueOrThrow({
+        where: { visitor_key: `u:${account}` },
+      });
+      const row = await db.distribution_video_exposure.create({
+        data: {
+          ...exposure,
+          id: randomUUID(),
+          issued_at: new Date(boundary.reset_at.getTime() + 1),
+        },
+      });
+      return { ...member, exposureId: row.id, interestedBatches: 0 };
+    };
     const preferences = await db.user_background.findUnique({ where: { id: prefsId } });
     const token = jwt.sign(
       {
@@ -223,7 +237,8 @@ test("learning reset isolates ownership and preserves statistics in real Postgre
         assert.deepEqual(await states.closeObservation(viewer, owned.id, 0, exposureId), {
           status: "unavailable",
         });
-        assert.ok(await states.create(viewer, context, [{ ...member, interestedBatches: 0 }]));
+        assert.equal(await states.create(viewer, context, [member]), null);
+        assert.ok(await states.create(viewer, context, [await freshMember()]));
         assert.equal(await service.reset({ userId: account }), true);
       },
     );
@@ -259,11 +274,12 @@ test("learning reset isolates ownership and preserves statistics in real Postgre
     );
     await t.test("reset racing an advance cannot leave learned state readable", async () => {
       for (let attempt = 0; attempt < 4; attempt++) {
-        const active = await states.create(viewer, context, [member]);
+        const fresh = await freshMember();
+        const active = await states.create(viewer, context, [fresh]);
         assert.ok(active);
         const [reset] = await Promise.allSettled([
           service.reset({ userId: account }),
-          states.replace(viewer, context, active.id, 0, [member]),
+          states.replace(viewer, context, active.id, 0, [fresh]),
         ]);
         assert.equal(reset.status, "fulfilled");
         if (reset.status === "fulfilled") assert.equal(reset.value, true);
@@ -290,6 +306,9 @@ test("learning reset isolates ownership and preserves statistics in real Postgre
     });
     await db.distribution_activation.deleteMany({ where: { id: { in: activations } } });
     await db.visitor_session.deleteMany({ where: { visitor_id: visitorId } });
+    await db.distribution_learning_boundary.deleteMany({
+      where: { visitor_key: `v:${visitorId}` },
+    });
     await db.user.deleteMany({ where: { id: { in: users } } });
     await db.$disconnect();
   }
