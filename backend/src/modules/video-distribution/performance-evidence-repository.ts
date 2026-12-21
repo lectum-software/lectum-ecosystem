@@ -9,7 +9,7 @@ export type PerformanceCohort = VideoPerformanceEvidence & {
   measuredRetentionOpportunities: number;
   unknownRetentionOpportunities: number;
 };
-type Aggregate = {
+export type PerformanceAggregate = {
   video_key: string | null;
   qualified: bigint;
   opportunities: bigint;
@@ -26,8 +26,11 @@ type Aggregate = {
   tier100: bigint;
 };
 
-function cohort(contextKey: string, row?: Aggregate): PerformanceCohort {
-  const count = (key: Exclude<keyof Aggregate, "video_key">) => {
+export function performanceCohort(
+  contextKey: string,
+  row?: PerformanceAggregate,
+): PerformanceCohort {
+  const count = (key: Exclude<keyof PerformanceAggregate, "video_key">) => {
     const value = Number(row?.[key] ?? 0);
     if (!Number.isSafeInteger(value) || value < 0)
       throw new Error("Invalid performance evidence totals");
@@ -109,7 +112,7 @@ export class DistributionPerformanceEvidence {
         });
         if (!activation) return null;
         const from = new Date(Math.max(input.from.getTime(), activation.activated_at.getTime()));
-        const rows = await tx.$queryRaw<Aggregate[]>(Prisma.sql`
+        const rows = await tx.$queryRaw<PerformanceAggregate[]>(Prisma.sql`
         WITH evidence AS (
           SELECT e.video_key, e.qualified, e.retention_tier,
             EXISTS (
@@ -157,10 +160,10 @@ export class DistributionPerformanceEvidence {
           COUNT(*) FILTER (WHERE qualified AND retention_tier = 100) AS tier100
         FROM evidence GROUP BY 1
       `);
-        const videos = new Map(keys.map((key) => [key, cohort(input.contextKey)]));
-        let reference = cohort(input.contextKey);
+        const videos = new Map(keys.map((key) => [key, performanceCohort(input.contextKey)]));
+        let reference = performanceCohort(input.contextKey);
         for (const row of rows) {
-          const value = cohort(input.contextKey, row);
+          const value = performanceCohort(input.contextKey, row);
           if (row.video_key === null) reference = value;
           else videos.set(row.video_key, value);
         }

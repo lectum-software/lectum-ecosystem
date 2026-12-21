@@ -284,3 +284,11 @@ contatos. 17 testes PostgreSQL, check raiz, build backend e smoke compilado
 aprovados. Migration aditiva aplicada somente em banco isolado. Descarte de
 90 dias continua desligado: integrar leitores e fechar eventos tardios/estado
 pessoal antes de qualquer exclusao. Sem push ou deploy.
+
+## Progresso local TASK-470
+
+Leitor historico exige cobertura diaria explicita e valida formato/totais,
+sem somar eventos brutos sobre snapshots. Baseline independente e tempo bruto/
+percentual preservados. 24 testes PostgreSQL, check raiz, build e smoke compilado
+aprovados. Resumos permanecem provisorios; nenhuma exclusao automatica, alteracao
+da fila ou ativacao de producao. Memoria pessoal e fechamento ainda pendentes.

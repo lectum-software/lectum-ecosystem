@@ -1618,3 +1618,21 @@ nova env ou alteracao da fila. Migration aplicada apenas no PostgreSQL isolado.
 Deploy exige migration aditiva antes de usar o repositorio; rollback ignora a
 tabela sem apagar dados. Crescimento limitado por dia/contexto/video deve ser
 observado antes de automatizar a captura.
+
+## Complemento TASK-470: cobertura historica explicita
+
+Leitor interno consulta apenas snapshots, em intervalos UTC limitados a 31 dias.
+Nao une a fonte bruta com os resumos: isso evita dupla contagem enquanto ambos
+existem. Um dia ausente retorna incomplete sem metricas parciais; um snapshot
+vazio confirma zero. Dias anteriores a ativacao nao exigem eventos inexistentes.
+O consumidor recebe coverage/capturedAt e provisional=true, inclusive quando
+todos os dias pedidos estao cobertos. Completo significa cobertura, nao selagem.
+
+Payload versionado passa por schema, validacao dos denominadores compartilhada
+com o leitor atual, detecao de grupos repetidos e soma com limite de inteiros
+seguros. Contexto e profissional permanecem isolados; baseline exclui todos os
+videos candidatos. Tempo bruto e percentual ficam separados. A leitura nao
+altera filas, contatos, preferencias ou consentimento, nem liga limpeza/ranking.
+Aplicacao em runtime e eliminacao de dados exigem etapa posterior de fechamento.
+Sem migration adicional, dependencia ou env; rollback apenas deixa de consumir
+o leitor, sem apagar os resumos.
