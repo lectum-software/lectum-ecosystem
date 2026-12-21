@@ -52,6 +52,9 @@ export async function testFeedState(
         assert.equal(await repo.read(viewer, context, state.id), null);
         await db.user.update({ where: { id: userId }, data: { active: false } });
         assert.equal(await repo.read(actor, context, state.id), null);
+        assert.deepEqual(await repo.closeObservation(actor, state.id, 0, exposureId), {
+          status: "unavailable",
+        });
         await db.user.update({ where: { id: userId }, data: { active: true } });
         await db.marketing_consent.update({
           where: { user_id: userId },
@@ -59,6 +62,9 @@ export async function testFeedState(
         });
         assert.equal(await repo.read(actor, context, state.id), null);
         assert.equal(await repo.replace(actor, context, state.id, 0, []), null);
+        assert.deepEqual(await repo.closeObservation(actor, state.id, 0, exposureId), {
+          status: "unavailable",
+        });
         await db.user.delete({ where: { id: userId } });
         assert.equal(
           await db.distribution_feed_state.findUnique({ where: { id: state.id } }),
@@ -103,6 +109,12 @@ export async function testFeedState(
       const different = new DistributionFeedStateRepository(db, randomUUID());
       assert.equal(await different.read(viewer, context, created.id), null);
       assert.equal(await different.create(viewer, context, previous), null);
+      assert.deepEqual(
+        await different.closeObservation(viewer, created.id, 0, previous[0].exposureId),
+        {
+          status: "unavailable",
+        },
+      );
     },
   );
   await t.test("revoked permission and claimed logged-out browser cannot reuse state", async () => {
@@ -118,6 +130,9 @@ export async function testFeedState(
       assert.equal(await repo.read(viewer, context, created.id), null);
       assert.equal(await repo.replace(viewer, context, created.id, 0, previous), null);
       assert.equal(await repo.create(viewer, context, previous), null);
+      assert.deepEqual(await repo.closeObservation(viewer, created.id, 0, previous[0].exposureId), {
+        status: "unavailable",
+      });
     } finally {
       await db.distribution_visitor_claim.delete({ where: { visitor_key: visitorKey } });
     }

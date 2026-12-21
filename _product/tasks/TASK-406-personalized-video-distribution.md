@@ -144,6 +144,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   automatico e historicos de paginacao ainda precisam ser conectados.
 - TASK-444 conecta inicio, retomada e avanco internos ao snapshot com CAS e ao
   historico persistido de entregas; ainda sem transporte publico.
+- TASK-445 admite encerramento de observacao por HTTP com identidade, revisao e
+  entrega atual, sem aceitar progresso do navegador nem inferir rejeicao sem
+  medicao. Ligacao da emissao ao frontend depende do transporte publico da dobra.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

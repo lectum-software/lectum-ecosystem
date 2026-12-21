@@ -971,3 +971,33 @@ pendentes. Nenhuma flag ativada ou dependencia adicionada.
 Validacao TASK-444: 25 testes PostgreSQL reais aprovados sem skips, migration
 aplicada localmente, check geral, build backend e smoke compilado aprovados
 (/health, /ready, /ping 200). Sem push/deploy/ativacao.
+
+### TASK-445 - Encerramento da observacao por entrega
+
+POST /analytics/distribution-exposure/close recebe somente identidade de medicao,
+stateId, exposureId e revisao. Campos extras (interesse, pontuacao, membros,
+contadores ou closed) sao recusados. Sessao existente, permissao atual, identidade
+resolvida, ativacao e propriedade do snapshot sao conferidas antes da gravacao.
+As duas flags existentes de exposicao/resultados mantem a rota inerte por padrao.
+
+O encerramento e monotono: altera somente closed do membro atual e incrementa a
+revisao com CAS. Retry da mesma entrega ja fechada aceita a revisao anterior sem
+incrementar novamente; revisao futura ou concorrente retorna conflito. Entrega
+de outra dobra/visitante, snapshot expirado ou inexistente nao muda estado.
+Resposta publica contem somente accepted/revision, nunca candidatos ou identidade.
+
+Encerramento e relato de navegacao, nao prova de rejeicao. Nao altera retencao,
+exposicao qualificada, resultado, fila ou historico de entregas. Sem medicao,
+a evidencia permanece desconhecida e nao e convertida em desinteresse. Heartbeat
+ou visita ao perfil recebidos antes do avanco sao lidos normalmente e podem
+manter o profissional; evento atrasado de dobra anterior nao fecha a nova entrega.
+
+Sem migration, backfill, variavel ou dependencia nova. Rollback de codigo remove
+a rota sem perder compatibilidade com clientes anteriores. O futuro controlador
+de paginacao deve reler estado apos 409; nao reenviar revisao antiga indefinidamente.
+Emissao do evento no frontend depende da ligacao do snapshot ao feed publico,
+ainda pendente, assim como o transporte de inicio/retomada/avanco das dobras.
+
+Validacao TASK-445 (0.1.986): 33 testes reais PostgreSQL/HTTP aprovados sem skips,
+check geral e build backend aprovados; /health, /ready e /ping 200 no compilado.
+Nenhuma publicacao ou ativacao realizada.

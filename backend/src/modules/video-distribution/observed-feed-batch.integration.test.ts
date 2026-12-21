@@ -7,6 +7,7 @@ import {
 } from "@/infra/video-stream/reference";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import type { FeedBatchSelection } from "./feed-batch-service";
+import { testFeedClosure } from "./feed-close.integration-support";
 import { testFeedState } from "./feed-state.integration-support";
 import { DistributionFeedStateRepository } from "./feed-state-repository";
 import {
@@ -154,6 +155,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     const before = structuredClone(previous);
     await testFeedState(t, db, activationId, viewer, previous);
     await testPersistedFeedFlow(t, db, activationId, professionals, communitySlug);
+    await testFeedClosure(t, db, activationId, previous);
     await t.test(
       "open and unmeasured observations stay pending, even with a close marker",
       async () => {

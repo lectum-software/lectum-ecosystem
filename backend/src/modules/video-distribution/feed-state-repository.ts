@@ -265,6 +265,53 @@ export class DistributionFeedStateRepository {
     });
   }
 
+  // A close event is not evidence of rejection; interest still reads server measurements.
+  async closeObservation(
+    viewer: DistributionViewer,
+    id: string,
+    expectedRevision: number,
+    exposureId: string,
+  ): Promise<{ status: "accepted"; revision: number } | { status: "unavailable" | "conflict" }> {
+    if (
+      !key.safeParse(id).success ||
+      !key.safeParse(exposureId).success ||
+      !counter.safeParse(expectedRevision).success
+    )
+      throw new Error("Invalid observation closure");
+    return this.db.$transaction(async (tx) => {
+      const owner = await this.owner(tx, viewer);
+      if (!owner) return { status: "unavailable" };
+      const where = {
+        id,
+        activation_id: this.activationId,
+        visitor_key: owner,
+        expires_at: { gt: this.now() },
+      };
+      const row = await tx.distribution_feed_state.findFirst({ where });
+      if (!row) return { status: "unavailable" };
+      const parsed = membersSchema.safeParse(row.members);
+      if (!parsed.success) return { status: "unavailable" };
+      const member = parsed.data.find((item) => item.exposureId === exposureId);
+      if (!member) return { status: "unavailable" };
+      if (expectedRevision > row.revision) return { status: "conflict" };
+      // A retry may carry the pre-close revision, but cannot close a different delivery.
+      if (member.closed) return { status: "accepted", revision: row.revision };
+      if (expectedRevision !== row.revision) return { status: "conflict" };
+      const result = await tx.distribution_feed_state.updateMany({
+        where: { ...where, revision: expectedRevision },
+        data: {
+          members: parsed.data.map((item) =>
+            item.exposureId === exposureId ? { ...item, closed: true } : item,
+          ),
+          revision: { increment: 1 },
+        },
+      });
+      return result.count === 1
+        ? { status: "accepted", revision: expectedRevision + 1 }
+        : { status: "conflict" };
+    });
+  }
+
   // Derived snapshots only; never deletes playback evidence or contact results.
   async deleteExpired(limit = 500) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000)
