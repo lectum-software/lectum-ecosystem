@@ -24,6 +24,9 @@ const deliverySchema = z
           replyId: z.string().nullable(),
           mediaId: z.string().nullable(),
           kind: z.enum(["original", "response"]),
+          post: z
+            .object({ id: z.string(), distribution_exposure_id: z.string().optional() })
+            .passthrough(),
         })
         .strict(),
     ),
@@ -146,10 +149,17 @@ export async function testFeedFlowHttp(
             "exposureId",
             "kind",
             "mediaId",
+            "post",
             "postId",
             "professionalId",
             "replyId",
           ]);
+        for (const video of first.body.videos) {
+          assert.equal(video.post.id, video.postId);
+          assert.equal(video.post.distribution_exposure_id, video.exposureId);
+          assert.equal("email" in video.post, false);
+          assert.equal("candidate" in video.post, false);
+        }
         const before = await db.distribution_video_exposure.count({
           where: { activation_id: activationId },
         });

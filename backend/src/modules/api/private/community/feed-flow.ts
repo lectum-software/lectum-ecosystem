@@ -12,10 +12,8 @@ import {
   FEED_STATE_RETENTION_MS,
   type FeedStateContext,
 } from "@/modules/video-distribution/feed-state-repository";
-import {
-  createPersistedFeedFlow,
-  type FeedFlowResult,
-} from "@/modules/video-distribution/persisted-feed-flow";
+import { createPersistedFeedFlow } from "@/modules/video-distribution/persisted-feed-flow";
+import { presentFeedFlowResult } from "./feed-flow-presentation";
 
 const trackingId = z
   .string()
@@ -48,24 +46,6 @@ export const feedFlowRequestSchema = z.discriminatedUnion("action", [
     })
     .strict(),
 ]);
-
-function publicResult(result: FeedFlowResult) {
-  if (result.status !== "ready" && result.status !== "exhausted")
-    return { status: result.status === "disabled" ? "unavailable" : result.status };
-  return {
-    status: result.status,
-    stateId: result.state.id,
-    revision: result.state.revision,
-    videos: result.state.members.map((member) => ({
-      exposureId: member.exposureId,
-      professionalId: member.professionalId,
-      postId: member.candidate.postId,
-      replyId: member.candidate.replyId,
-      mediaId: member.candidate.mediaId,
-      kind: member.candidate.kind,
-    })),
-  };
-}
 
 export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activationId = "global-v1") {
   const routes = Router();
@@ -148,7 +128,9 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
             : data.action === "resume"
               ? await flow.current(viewer, data.stateId, input)
               : await flow.advance(viewer, data.stateId, data.revision, input);
-        res.status(result.status === "conflict" ? 409 : 200).json(publicResult(result));
+        res
+          .status(result.status === "conflict" ? 409 : 200)
+          .json(await presentFeedFlowResult(db, result, userId));
       } catch {
         res.status(503).json({ status: "unavailable" });
       }

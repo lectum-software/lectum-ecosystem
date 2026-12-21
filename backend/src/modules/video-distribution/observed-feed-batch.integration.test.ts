@@ -9,6 +9,7 @@ import { DistributionExposureTracking } from "./exposure-tracking-service";
 import type { FeedBatchSelection } from "./feed-batch-service";
 import { testFeedClosure } from "./feed-close.integration-support";
 import { testFeedFlowHttp } from "./feed-flow-http.integration-support";
+import { testFeedFlowPresentation } from "./feed-flow-presentation.integration-support";
 import { testFeedProfessionals } from "./feed-professionals.integration-support";
 import { testFeedState } from "./feed-state.integration-support";
 import { DistributionFeedStateRepository } from "./feed-state-repository";
@@ -158,6 +159,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     const previous: ObservedFeedMember[] = [];
     for (const member of first.members) previous.push(await observe(member));
     const before = structuredClone(previous);
+    await testFeedFlowPresentation(t, db, activationId, previous);
     await testFeedState(t, db, activationId, viewer, previous);
     await testPersistedFeedFlow(t, db, activationId, professionals, communitySlug);
     await testFeedClosure(t, db, activationId, previous);

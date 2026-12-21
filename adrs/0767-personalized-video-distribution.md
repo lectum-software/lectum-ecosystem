@@ -1116,3 +1116,33 @@ Rollback remove o consumidor sem tocar nos dados persistidos.
 Validacao TASK-449 (0.1.990): 11 testes novos de cache/concorrencia aprovados;
 check geral e typecheck frontend apos revisao aprovados. Respostas toleram
 campos novos; requests continuam estritos. Sem push/deploy/ativacao.
+
+### TASK-450 - Projecao publica da entrega persistida
+
+Cada video do transporte adaptativo recebe o campo aditivo post, usando o
+CommunityPostDTO e os serializers publicos existentes. O snapshot continua
+privado. Ordem, profissional, midia e exposicao sao os da selecao persistida,
+sem reclassificar pelo engajamento do post ou escolher outra resposta popular.
+
+Consulta limitada aos posts e respostas dos ate cinco membros. Respostas
+aninhadas sao elegiveis; o catalogo revalida autor, comunidade, cadeia de pais,
+disponibilidade e identidade da midia antes da entrega. Snapshot desatualizado
+omite o item sem emitir substituto, consumir vez ou alterar contadores. Uma
+entrega vazia retorna exhausted sem apagar o estado persistido.
+
+O original projeta somente a midia selecionada. Uma resposta conserva contexto
+textual/imagens do post, sem incluir outro video original que nao faz parte
+daquela entrega. exposureId e decorado apenas no video escolhido. Favoritos de
+conteudo, voto, comunidade seguida e silenciamento usam a conta autenticada;
+anonimato e autoria editorial continuam pelo serializer existente.
+
+Helpers de leitura recebem cliente de banco opcional, preservando o default
+atual para consumidores legados. Nao ha schema, dependencias, novas flags nem
+UI ativada. Testes reais de PostgreSQL/HTTP exercitam a nova projecao. Medicao
+de custo com volumes reais e integracao de navegacao frontend ainda pendentes.
+Rollback remove o campo aditivo; registros e snapshots seguem compativeis.
+
+Validacao TASK-450 (0.1.991): 61 testes reais PostgreSQL/HTTP sem skips,
+check geral, typecheck e build backend aprovados. Smoke compilado confirmou
+/health, /ready e /ping com 200 e transporte desligado com 204.
+Sem push/deploy/ativacao; frontend e desempenho integrado ainda pendentes.

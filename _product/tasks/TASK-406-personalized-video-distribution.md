@@ -156,6 +156,8 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-449 prepara o cliente autenticado e o cache compartilhado de ocultacao/
   restauracao, com isolamento de conta e confirmacao do servidor. Controles nao
   sao montados enquanto o feed adaptativo ainda nao esta conectado.
+- TASK-450 acrescenta posts publicos a entrega persistida, conservando ordem,
+  video selecionado e exposicao, com revalidacao de disponibilidade e anonimato.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

@@ -191,10 +191,14 @@ export const normalizeVoteValue = (value?: number | null): CurrentVote => {
   return null;
 };
 
-export const getPostCurrentVotes = async (userId: string | undefined, postIds: string[]) => {
+export const getPostCurrentVotes = async (
+  userId: string | undefined,
+  postIds: string[],
+  db: Pick<Prisma.TransactionClient, "post_vote"> = prisma,
+) => {
   if (!userId || postIds.length === 0) return new Map<string, CurrentVote>();
 
-  const votes = await prisma.post_vote.findMany({
+  const votes = await db.post_vote.findMany({
     where: {
       user_id: userId,
       deleted: false,
@@ -215,10 +219,14 @@ export const getPostCurrentVotes = async (userId: string | undefined, postIds: s
   );
 };
 
-export const getSavedPostIds = async (userId: string | undefined, postIds: string[]) => {
+export const getSavedPostIds = async (
+  userId: string | undefined,
+  postIds: string[],
+  db: Pick<Prisma.TransactionClient, "post_save"> = prisma,
+) => {
   if (!userId || postIds.length === 0) return new Set<string>();
 
-  const saves = await prisma.post_save.findMany({
+  const saves = await db.post_save.findMany({
     where: {
       user_id: userId,
       deleted: false,
@@ -234,10 +242,14 @@ export const getSavedPostIds = async (userId: string | undefined, postIds: strin
   return new Set(saves.map((save) => save.post_id));
 };
 
-export const getSavedReplyIds = async (userId: string | undefined, replyIds: string[]) => {
+export const getSavedReplyIds = async (
+  userId: string | undefined,
+  replyIds: string[],
+  db: Pick<Prisma.TransactionClient, "post_reply_save"> = prisma,
+) => {
   if (!userId || replyIds.length === 0) return new Set<string>();
 
-  const saves = await prisma.post_reply_save.findMany({
+  const saves = await db.post_reply_save.findMany({
     where: {
       user_id: userId,
       deleted: false,
@@ -324,10 +336,11 @@ export const selectHighlightedProfessionalReplies = async (items: PostResult[]) 
 export const getFollowedCommunityIds = async (
   userId: string | undefined,
   communityIds: string[],
+  db: Pick<Prisma.TransactionClient, "community_member"> = prisma,
 ) => {
   if (!userId || communityIds.length === 0) return new Set<string>();
 
-  const memberships = await prisma.community_member.findMany({
+  const memberships = await db.community_member.findMany({
     where: {
       user_id: userId,
       deleted: false,
