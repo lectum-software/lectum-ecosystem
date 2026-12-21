@@ -1,7 +1,13 @@
+import {
+  learningOwner,
+  readLearningGeneration,
+} from "@/components/content-preferences/learning-generation";
 import type { ContentVideoRequest } from "./content-video-context";
 
 const key = "lectumContentVideo";
 const locationKey = () => `${window.location.pathname}${window.location.search}`;
+const generation = (userId: string) =>
+  readLearningGeneration(learningOwner(userId === "guest" ? null : userId));
 
 export const saveContentVideoHistory = (
   request: ContentVideoRequest,
@@ -12,7 +18,7 @@ export const saveContentVideoHistory = (
     window.history.replaceState(
       {
         ...window.history.state,
-        [key]: { request, scope, userId, location: locationKey() },
+        [key]: { request, scope, userId, location: locationKey(), generation: generation(userId) },
       },
       "",
     );
@@ -30,6 +36,7 @@ export const readContentVideoHistory = (
     !saved ||
     saved.scope !== scope ||
     saved.userId !== userId ||
+    (saved.generation ?? "initial") !== generation(userId) ||
     saved.location !== locationKey()
   )
     return null;

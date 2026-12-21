@@ -3048,3 +3048,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 465 | [TASK-465 - Pagina de escolhas explicitas de conteudo](TASK-465-content-preferences-page.md) | Validada localmente; historico aprendido separado, sem ativacao |
 | 466 | [TASK-466 - Reinicio do aprendizado do funil](TASK-466-reset-personalized-feed-learning.md) | Backend validado localmente; interface pendente, sem ativacao |
 | 467 | [TASK-467 - Invalidacao de entregas encerradas](TASK-467-expired-feed-delivery.md) | Validada localmente; sem ativacao |
+| 468 | [TASK-468 - Limpeza do aprendizado pela interface](TASK-468-learning-reset-interface.md) | Validada localmente; sem ativacao |

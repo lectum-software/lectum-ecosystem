@@ -25,6 +25,7 @@ export function createFeedFlowController(options: Options) {
   let batch: Batch | null = null;
   let resumedBatch: Batch | null = null;
   let disposed = false;
+  let disabled = false;
   let active: AbortController | null = null;
   const unavailable = (): FeedFlowResponse => ({ status: "unavailable" });
   function current() {
@@ -39,8 +40,10 @@ export function createFeedFlowController(options: Options) {
   function accept(result: FeedFlowResponse) {
     if (!current()) return unavailable();
     if (result.status === "ready" || result.status === "exhausted") {
+      disabled = false;
       batch = structuredClone(result);
     } else if (result.status === "disabled") {
+      disabled = true;
       batch = null;
       resumedBatch = null;
     } else if (result.status === "unavailable") batch = null;
@@ -100,6 +103,7 @@ export function createFeedFlowController(options: Options) {
     }
   }
   return {
+    isDisabled: () => disabled,
     getSnapshot: () => (current() && batch ? structuredClone(batch) : null),
     getResumedSnapshot: () => (current() && resumedBatch ? structuredClone(resumedBatch) : null),
     start: () => run("start"),

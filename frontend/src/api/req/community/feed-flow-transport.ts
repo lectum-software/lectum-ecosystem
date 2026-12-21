@@ -6,6 +6,7 @@ import { getPublicApiSource } from "@/utils/public-asset-sources";
 export async function sendFeedFlowRequest(
   path:
     | "/api/private/community/feed/distribution"
+    | "/api/public/analytics/distribution-exposure/reset-learning"
     | "/api/public/analytics/distribution-exposure/close",
   body: unknown,
   signal: AbortSignal,

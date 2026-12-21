@@ -92,7 +92,7 @@ describe("reels audio with the actual mounted slide", {
     await page.route("**/*", (route) =>
       route.fulfill({ contentType: "text/html", body: '<div id="root"></div>' }),
     );
-    await page.goto("http://lectum.test/community");
+    await page.goto("http://127.0.0.1/community");
     await page.addScriptTag({ content: harness });
     await page.evaluate(() => {
       history.replaceState({ __NA: true, tree: "preserved" }, "");
@@ -123,6 +123,12 @@ describe("reels audio with the actual mounted slide", {
       await page.evaluate(() => historyTools.readContentVideoHistory("feed", "other")),
       null,
     );
+    await page.evaluate(() => learningTools.publishLearningReset("u:user"));
+    assert.equal(
+      await page.evaluate(() => historyTools.readContentVideoHistory("feed", "user")),
+      null,
+    );
+    assert.equal(await page.evaluate(() => history.state.__NA), true);
     await page.evaluate(() => historyTools.clearContentVideoHistory());
     assert.equal(
       await page.evaluate(() => historyTools.readContentVideoHistory("feed", "user")),

@@ -3,6 +3,7 @@ import { distributionObservationFinished } from "@/components/analytics/distribu
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { readGuestContentExclusions } from "@/components/content-preferences/guest-content-exclusions";
 import { readLocalThemePreferences } from "@/components/content-preferences/theme-preference-storage";
+import { currentLearningScope } from "@/components/content-preferences/use-learning-generation";
 import { internalMeasurementConsentScope } from "@/components/privacy/internal-measurement";
 import { getToken } from "@/hooks/cookies/token";
 import { createFeedFlowClient } from "./feed-flow-client";
@@ -22,7 +23,7 @@ function currentFeedIdentity() {
 }
 export const currentFeedOwner = () => {
   const identity = currentFeedIdentity();
-  return identity ? JSON.stringify(identity) : null;
+  return identity ? JSON.stringify([identity, currentLearningScope()]) : null;
 };
 
 export function createCommunityFeedFlowController(stateId: string, context: FeedFlowContext) {

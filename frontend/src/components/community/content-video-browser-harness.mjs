@@ -64,6 +64,12 @@ const modules = {
   "./content-video-header": source("./content-video-header.tsx"),
   "./use-content-video-progress": source("./use-content-video-progress.ts"),
   "./content-video-history": source("./content-video-history.ts"),
+  "@/components/content-preferences/learning-generation": source(
+    "../content-preferences/learning-generation.ts",
+  ),
+  "@/components/analytics/storage": source("../analytics/storage.ts"),
+  "@/utils/analytics-session": source("../../utils/analytics-session.ts"),
+  "@/utils/browser-storage": source("../../utils/browser-storage.ts"),
   "./content-video-reading-text": source("./content-video-reading-text.tsx"),
   "./content-video-inline-composer": `exports.ContentVideoInlineComposer = props => {
     window.setComposerBusy = busy => require('react-dom').flushSync(() => {
@@ -210,6 +216,7 @@ export function createHarness(persistent = false, realMedia = false) {
   let root; let active = true; let creating = false; let selected = 0;
   window.nextCalls = 0;
   window.historyTools = require('./content-video-history');
+  window.learningTools = require('@/components/content-preferences/learning-generation');
   const slide = index => React.createElement(ContentVideoSlide, {
     key:index,item:{...item,id:'v'+index,media_url:window.mediaSources?.[index] || item.media_url},active:active && index === selected,initialTime:0,changedDiscussion:false,closeRef:{current:null},
     createPostOpen:creating,onCreatePost:()=>{},

@@ -15,6 +15,7 @@ import {
   type ContentExclusions,
   EMPTY_CONTENT_EXCLUSIONS,
 } from "@/components/content-preferences/content-exclusion-filter";
+import { useLearningGeneration } from "@/components/content-preferences/use-learning-generation";
 import { useMeasurementScope } from "@/components/privacy/measurement-boundary";
 import { ANALYTICS_SESSION_READY_EVENT } from "@/utils/analytics-session";
 
@@ -49,7 +50,8 @@ export function useAdaptiveCommunityFeed(
   exclusions: ContentExclusions = EMPTY_CONTENT_EXCLUSIONS,
 ) {
   const scope = useMeasurementScope();
-  const key = enabled && scope ? JSON.stringify([scope, communitySlug ?? null]) : null;
+  const generation = useLearningGeneration();
+  const key = enabled && scope ? JSON.stringify([scope, generation, communitySlug ?? null]) : null;
   const session = useRef<Session | null>(null);
   const [value, setValue] = useState<{ key: string | null; snapshot: FeedDeliverySnapshot }>({
     key: null,
@@ -61,15 +63,21 @@ export function useAdaptiveCommunityFeed(
     const context: FeedFlowContext = communitySlug
       ? { surface: "community", communitySlug }
       : { surface: "home" };
-    const flow = createFeedDeliverySession(
-      createCommunityFeedFlowController(
-        owner ? stateId(owner, context) : crypto.randomUUID(),
-        context,
-      ),
-      distributionObservationFinished,
-    );
+    const id = owner ? stateId(owner, context) : crypto.randomUUID();
+    const controller = createCommunityFeedFlowController(id, context);
+    const flow = createFeedDeliverySession(controller, distributionObservationFinished);
     session.current = flow;
-    const unsubscribe = flow.subscribe(() => setValue({ key, snapshot: flow.getSnapshot() }));
+    const unsubscribe = flow.subscribe(() => {
+      if (controller.isDisabled() && owner === currentFeedOwner()) {
+        try {
+          const storageKey = `lectum.feed-flow:${owner}:${JSON.stringify(context)}`;
+          if (sessionStorage.getItem(storageKey) === id) sessionStorage.removeItem(storageKey);
+        } catch {
+          /* A fresh mount can still use an in-memory ID. */
+        }
+      }
+      setValue({ key, snapshot: flow.getSnapshot() });
+    });
     const unobserve = subscribeDistributionObservations(() => flow.observationChanged());
     const sessionReady = () => {
       if (currentFeedOwner() === owner) flow.sessionReady();

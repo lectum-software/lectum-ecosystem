@@ -1573,3 +1573,23 @@ A apresentacao HTTP preserva disabled em vez de convertê-lo em unavailable.
 Frontend novo reconhece tambem HTTP 204 (flags desligadas); clientes antigos
 continuam recusando o status desconhecido sem aceitar entrega. A transicao e
 aditiva, sem alterar schema, consentimento ou eventos de contato.
+
+## Complemento TASK-468: limpeza confirmada e geracao local
+
+O bloco aprovado de historico usa o contrato real de reset. Confirmacao local
+somente apos HTTP 200 accepted=true e identidade ainda igual a capturada.
+Timeout, credencial/titular trocado e falha nao produzem sucesso; cliques
+concorrentes sao bloqueados. Visitante usa IDs existentes e nao cria sessao
+nem permissao para limpar. Sem prova local, o botao informa indisponibilidade.
+
+Uma geracao opaca por conta/visitante invalida IDs do funil e historico de
+retomada de reels. Ela nao e identidade de analytics e nao altera contatos,
+consentimento, escolhas explicitas ou a fila global. Storage events/foco
+sincronizam abas; armazenamento bloqueado usa memoria apenas no documento,
+sem prometer persistencia entre dispositivos. Estado remoto expirado resulta
+em fallback e descarta o ID local para uma proxima montagem, sem loop de retry.
+
+Historico de navegacao preserva campos do Next e rejeita retomada de geracao
+anterior; um link explicito para conteudo continua sendo navegacao valida.
+Os testes de interface usam os componentes reais com fronteira API controlada;
+o contrato servidor/banco real foi validado separadamente na TASK-466.

@@ -20,6 +20,11 @@ const modules = {
   "next/navigation":
     "exports.usePathname = () => location.pathname; exports.useRouter = () => ({ replace: href => { window.replacedRoute = href; history.replaceState({}, '', href); document.querySelector('[data-public-reel-page]')?.remove(); } });",
   "@/hooks/redux": "exports.useAppSelector = select => select({ user: null });",
+  "@/hooks/cookies/token": "exports.getToken = () => null;",
+  "@/hooks/use-auth-token-presence": "exports.useAuthTokenPresence = () => false;",
+  "@/store": "exports.store = {getState: () => ({user: null})};",
+  "./learning-generation":
+    "module.exports = require('@/components/content-preferences/learning-generation');",
   "@/components/video-captions/transcript": "exports.TranscriptScope = ({children}) => children;",
 };
 for (const name of [
@@ -46,6 +51,19 @@ modules["@/lib/video-sound-preference"] = ts.transpileModule(
   readFileSync(new URL("../../lib/video-sound-preference.ts", import.meta.url), "utf8"),
   { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
 ).outputText;
+for (const [name, file] of Object.entries({
+  "@/components/content-preferences/learning-generation":
+    "../content-preferences/learning-generation.ts",
+  "@/components/content-preferences/use-learning-generation":
+    "../content-preferences/use-learning-generation.ts",
+  "@/components/analytics/storage": "../analytics/storage.ts",
+  "@/utils/analytics-session": "../../utils/analytics-session.ts",
+  "@/utils/browser-storage": "../../utils/browser-storage.ts",
+})) {
+  modules[name] = ts.transpileModule(readFileSync(new URL(file, import.meta.url), "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+}
 const factories = Object.entries(modules)
   .map(
     ([name, code]) =>
@@ -60,6 +78,8 @@ const harness = `
     factories[name](require,module,module.exports); return module.exports;
   }
   const React = require('react');
+  const learning = require('@/components/content-preferences/learning-generation');
+  window.resetLearned = () => learning.publishLearningReset(learning.learningOwner(null));
   const {createRoot} = require('react-dom/client');
   const {ContentVideoHost, ContentVideoScope} = require('./content-video-host');
   const {useContentVideoLauncher} = require('./content-video-context');
@@ -73,6 +93,52 @@ const harness = `
       React.createElement(ContentVideoScope, {mode:'feed', entries:[]}, React.createElement(Launch)))
   );
 `;
+
+test("a confirmed reset in another tab closes reels and rejects pre-reset Back history", {
+  skip: !process.env.PLAYWRIGHT_MODULE,
+}, async () => {
+  const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
+  const browser = await chromium.launch({ channel: "chrome", headless: true });
+  try {
+    const context = await browser.newContext();
+    await context.route("https://reels.test/**", (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<div id="root"></div><script>' + harness + "</script>",
+      }),
+    );
+    const page = await context.newPage();
+    const settings = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    settings.on("pageerror", (error) => errors.push(error.message));
+    await page.goto("https://reels.test/?tab=videos");
+    await settings.goto("https://reels.test/preferences");
+    await page.getByText("Open", { exact: true }).click();
+    await page.waitForSelector("output");
+    await page.evaluate(() => viewer.onActiveVideo({ postId: "p", videoId: "b" }));
+    await settings.evaluate(() => resetLearned());
+    await page.waitForFunction(() => !document.querySelector("output"));
+    assert.equal(new URL(page.url()).search, "?tab=videos");
+    await page.getByText("Open", { exact: true }).click();
+    await page.waitForSelector("output");
+    await page.evaluate(() =>
+      viewer.onNavigate({
+        initial: { postId: "p", videoId: "b" },
+        initialTime: 12,
+        watchedVideoKeys: ["old"],
+      }),
+    );
+    await page.goto("https://reels.test/profile");
+    await settings.evaluate(() => resetLearned());
+    await page.goBack();
+    await page.getByText("Open", { exact: true }).waitFor();
+    assert.equal(await page.locator("output").count(), 0);
+    assert.deepEqual(errors, []);
+  } finally {
+    await browser.close();
+  }
+});
 
 test("host restores external links, refresh, back/forward and closes without losing the page query", {
   skip: !process.env.PLAYWRIGHT_MODULE,

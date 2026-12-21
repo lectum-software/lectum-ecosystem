@@ -11,6 +11,7 @@ import { useAppSelector } from "@/hooks/redux";
 import { useAuthTokenPresence } from "@/hooks/use-auth-token-presence";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import { PrivateTemplate } from "@/templates/private";
+import { LearningResetSection } from "./learning-reset-section";
 import { ThemePreferenceEditor } from "./theme-preference-editor";
 import { useContentPreferenceActions } from "./use-content-preference-actions";
 import { usePreferencesSettings } from "./use-preferences-settings";
@@ -194,6 +195,9 @@ function PreferencesSettingsContent() {
         ) : (
           <p className="text-sm text-muted">Nenhum profissional ocultado.</p>
         )}
+      </PreferenceBlock>
+      <PreferenceBlock title="Histórico de personalização">
+        <LearningResetSection />
       </PreferenceBlock>
       {editor ? (
         <ThemePreferenceEditor

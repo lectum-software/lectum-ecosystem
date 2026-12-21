@@ -18,10 +18,12 @@ for (const action of ["resume", "advance"]) {
       },
     });
     await controller.start();
+    assert.equal(controller.isDisabled(), false);
     assert.ok(controller.getSnapshot());
     assert.ok(controller.getResumedSnapshot());
     disabled = true;
     assert.deepEqual(await controller[action](), { status: "disabled" });
+    assert.equal(controller.isDisabled(), true);
     assert.equal(controller.getSnapshot(), null);
     assert.equal(controller.getResumedSnapshot(), null);
   });

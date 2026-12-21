@@ -15,6 +15,10 @@ test("Chrome: preferences page edits, restores and isolates account/guest choice
   const { build } = createRequire(backend.resolve("tsx"))("esbuild");
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE);
   const boundaries = {
+    "@/components/privacy/measurement-boundary":
+      "export const useMeasurementScope=()=> 'allowed-test-scope';",
+    "@/api/req/community/feed-flow": `import{createFeedFlowController}from'./src/api/req/community/feed-flow-controller';import{currentLearningScope}from'./src/components/content-preferences/use-learning-generation';export const currentFeedOwner=currentLearningScope;export const createCommunityFeedFlowController=(stateId,context)=>createFeedFlowController({stateId,context,owner:currentFeedOwner,client:{request:async command=>{if(command.action==='start')window.feedStartIds.push(stateId);return{status:'exhausted',stateId,revision:0,videos:[]};}}});`,
+    "@/api/req/community/feed-flow-transport": `export const sendFeedFlowRequest=async(path,body,signal,guard)=>{guard();window.resetCalls.push({path,body});window.resetPending=true;try{await new Promise(r=>setTimeout(r,window.delay));guard();return{status:window.resetFail?503:200,data:{accepted:!window.resetFail}};}finally{window.resetPending=false;}};`,
     "@/hooks/redux":
       "export const useAppSelector=fn=>fn({user:window.account?{id:window.account}:null});",
     "@/hooks/cookies/token": "export const getToken=()=>window.account;",
@@ -37,11 +41,13 @@ test("Chrome: preferences page edits, restores and isolates account/guest choice
     stdin: {
       contents: `import React,{useState}from'react';import{createRoot}from'react-dom/client';import{QueryClient,QueryClientProvider}from'@tanstack/react-query';import{Toaster}from'sonner';
     import{PreferencesSettingsPage}from'./src/components/content-preferences/preferences-settings-page';
+    import{useAdaptiveCommunityFeed}from'./src/components/community/use-adaptive-community-feed';
     window.account='a';window.delay=0;window.fail=false;window.failSave=false;window.writes=0;window.profiles=[];
+    window.resetCalls=[];window.resetFail=false;window.feedStartIds=[];
     window.catalog=[{id:'a',slug:'ansiedade',name:'Ansiedade'},{id:'b',slug:'relacionamentos',name:'Relacionamentos'},...Array.from({length:30},(_,i)=>({id:'theme-'+i,slug:'theme-'+i,name:'Comunidade '+i}))];
     window.records={a:{themes:{action:'select',communityIds:['a']},professionals:Array.from({length:12},(_,i)=>'p'+i),hiddenThemes:['b']},b:{themes:{action:'select',communityIds:['b']},professionals:[],hiddenThemes:[]}};
     const client=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
-    function App(){const[owner,setOwner]=useState('a');window.switchAccount=value=>{window.account=value;setOwner(value);};return <QueryClientProvider client={client}><PreferencesSettingsPage/><Toaster/><output className="sr-only">{owner}</output></QueryClientProvider>};
+    function App(){const[owner,setOwner]=useState('a');useAdaptiveCommunityFeed(true);window.switchAccount=value=>{window.account=value;setOwner(value);};return <QueryClientProvider client={client}><PreferencesSettingsPage/><Toaster/><output className="sr-only">{owner}</output></QueryClientProvider>};
     createRoot(document.getElementById('root')).render(<App/>);`,
       resolveDir: root,
       loader: "tsx",
@@ -128,6 +134,34 @@ test("Chrome: preferences page edits, restores and isolates account/guest choice
       path: path.join(output, `task465-preferences-${width}.png`),
       fullPage: true,
     });
+    const resetButton = page.getByRole("button", { name: "Limpar histórico", exact: true });
+    await page.waitForFunction(() => window.feedStartIds.length === 1);
+    await resetButton.click();
+    const resetDialog = page.getByRole("dialog");
+    await resetDialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+    assert.equal(await page.evaluate(() => window.resetCalls.length), 0);
+    await resetButton.click();
+    await page.evaluate(() => {
+      window.resetFail = true;
+    });
+    await resetDialog.getByRole("button", { name: "Limpar histórico", exact: true }).click();
+    await resetDialog.getByRole("alert").waitFor();
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("lectum:learning-generation:u:a")),
+      null,
+    );
+    assert.equal(await page.evaluate(() => window.feedStartIds.length), 1);
+    await page.screenshot({ path: path.join(output, `task468-reset-${width}.png`) });
+    await page.evaluate(() => {
+      window.resetFail = false;
+    });
+    await resetDialog.getByRole("button", { name: "Limpar histórico", exact: true }).click();
+    await resetDialog.waitFor({ state: "detached" });
+    await page.waitForFunction(() => window.feedStartIds.length === 2);
+    assert.equal(await page.evaluate(() => new Set(window.feedStartIds).size), 2);
+    assert.ok(await page.evaluate(() => localStorage.getItem("lectum:learning-generation:u:a")));
+    assert.deepEqual(await page.evaluate(() => window.records.a.themes.communityIds), ["a"]);
+    assert.equal(await resetButton.evaluate((node) => node === document.activeElement), true);
     await page.getByRole("button", { name: "Mostrar mais", exact: true }).click();
     await page.getByText("Profissional p11", { exact: true }).waitFor();
     await page.getByRole("button", { name: "Restaurar Profissional p0", exact: true }).click();
@@ -173,8 +207,16 @@ test("Chrome: preferences page edits, restores and isolates account/guest choice
     await page.getByText("Relacionamentos", { exact: true }).waitFor();
     await dialog.waitFor({ state: "detached" });
     assert.deepEqual(await page.evaluate(() => window.records.b.themes.communityIds), ["b"]);
+    await resetButton.click();
+    await resetDialog.getByRole("button", { name: "Limpar histórico", exact: true }).click();
     await page.evaluate(() => window.switchAccount(null));
     await page.getByText("Nenhum tema selecionado.").waitFor();
+    await page.waitForFunction(() => !window.resetPending);
+    assert.equal(
+      await page.evaluate(() => localStorage.getItem("lectum:learning-generation:u:b")),
+      null,
+    );
+    assert.equal(await resetButton.isDisabled(), true);
     await page.getByRole("button", { name: "Editar", exact: true }).click();
     await dialog.getByRole("button", { name: "Ansiedade", exact: true }).click();
     await dialog.getByRole("button", { name: "Salvar", exact: true }).click();
@@ -186,6 +228,30 @@ test("Chrome: preferences page edits, restores and isolates account/guest choice
       "a",
     );
     assert.deepEqual(await page.evaluate(() => window.records.b.themes.communityIds), ["b"]);
+    await page.evaluate(() => {
+      window.delay = 0;
+      localStorage.setItem("lectum:analytics:visitor-id", "visitor-existing");
+      sessionStorage.setItem("lectum:analytics:session-id", "session-existing");
+      window.dispatchEvent(new Event("lectum:analytics:session-ready"));
+    });
+    await resetButton.click();
+    await resetDialog.getByRole("button", { name: "Limpar histórico", exact: true }).click();
+    await resetDialog.waitFor({ state: "detached" });
+    assert.ok(
+      await page.evaluate(() =>
+        localStorage.getItem("lectum:learning-generation:v:visitor-existing"),
+      ),
+    );
+    assert.deepEqual(await page.evaluate(() => window.resetCalls.at(-1).body), {
+      visitor_id: "visitor-existing",
+      session_id: "session-existing",
+    });
+    assert.equal(
+      await page.evaluate(
+        () => JSON.parse(localStorage.getItem("lectum:content-themes:v1:guest")).communityIds[0],
+      ),
+      "a",
+    );
     assert.deepEqual(errors, []);
     await page.close();
   }

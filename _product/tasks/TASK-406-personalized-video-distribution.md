@@ -266,3 +266,12 @@ Controlador e sessao descartam os snapshots antigos no resume/advance encerrado,
 sem fabricar observacoes. 53 testes do cliente e 68 integracoes PostgreSQL/HTTP
 passaram. Check raiz integral, build backend e smoke compilado aprovados;
 conexao do botao ainda pendente. Sem push ou deploy.
+
+## Progresso local TASK-468
+
+Bloco de limpeza conectado ao contrato real, com confirmacao e geracao por
+titular. Feed e historico de reels descartam continuacoes anteriores ao reset;
+preferencias explicitas, identidade de analytics e contatos permanecem.
+Browser real incluiu duas abas, Back, foco, falha/retry e troca de conta.
+Build frontend e check raiz integral aprovados. Consolidacao de 90 dias,
+apresentacao contextual e conclusao global ainda nao declaradas.
