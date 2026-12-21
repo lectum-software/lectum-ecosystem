@@ -1307,3 +1307,22 @@ zero; uma sessao antiga pode receber a pergunta mais tarde, nunca antes por
 contagem inventada. A expansao inicial ja aplicada localmente nao foi editada:
 uma segunda migracao remove default/not-null e invalida a contagem anterior.
 Nao ha mudanca de permissao, fila comercial, retencao ou ativacao de flags.
+
+## Aceite contextual aditivo (TASK-455)
+
+O aceite da pergunta usa endpoint proprio que adiciona um unico tema. Nao
+reutiliza o PUT de selecao completa: ler no navegador, mesclar e substituir
+perderia escolhas feitas por outra aba. A mesclagem ocorre em transacao
+serializavel com o retry existente, incluindo disputa pelo primeiro registro.
+A acao e idempotente, usa exclusivamente a conta autenticada e valida o
+catalogo ativo. Nao escreve em inscricoes de comunidades nem em consentimentos.
+
+No cliente, o cache e isolado por conta e escritas sao serializadas. A guarda
+de identidade tambem roda depois dos interceptadores assincronos de autenticacao,
+imediatamente antes do dispatch. Respostas tardias ou incompletas nao confirmam
+uma escolha nem sobrescrevem uma conta diferente; leituras antigas sao canceladas.
+
+Contrato aditivo, sem migracao ou variavel nova. Publicar backend antes do
+consumidor; backend antigo recusa o endpoint e o cliente deve manter a opcao
+de tentar novamente, sem simular sucesso. Rollback preserva escolhas ja salvas
+no formato existente. Integracao visual e arbitragem continuam pendentes.

@@ -130,6 +130,83 @@ export async function testHiddenProfessionals(
     }
     await db.visitor_session.create({ data: { visitor_id: visitorId, session_id: sessionId } });
     await t.test(
+      "contextual theme acceptance is additive, concurrent and account-owned",
+      async () => {
+        const themes = await Promise.all(
+          [0, 1, 2].map(() =>
+            db.community.create({ data: { slug: `qa-theme-${randomUUID()}`, name: "Theme QA" } }),
+          ),
+        );
+        const path = "/preferences/theme-interest";
+        const ids = themes.map((theme) => theme.id);
+        const accept = (communityId: string, account: number | null = 0) =>
+          request(path, { communityId }, account);
+        const consentBefore = await db.marketing_consent.findMany({ where: { user_id: users[0] } });
+        try {
+          assert.equal((await accept(ids[0], null)).status, 401);
+          for (const invalid of [
+            {},
+            { communityId: "" },
+            { communityId: [] },
+            { communityId: ids[0], userId: users[1] },
+            { communityId: ids[0], action: "skip" },
+          ]) {
+            assert.equal((await request(path, invalid)).status, 400);
+          }
+          // Simultaneous first choices also exercise the absent-row creation race.
+          const first = await Promise.all([accept(ids[0]), accept(ids[1])]);
+          assert.deepEqual(
+            first.map((response) => response.status),
+            [200, 200],
+          );
+          const repeated = await Promise.all([accept(ids[0]), accept(ids[2])]);
+          assert.deepEqual(
+            repeated.map((response) => response.status),
+            [200, 200],
+          );
+          assert.match(repeated[0].headers.get("cache-control") ?? "", /no-store/);
+          assert.deepEqual(
+            new Set((await readThemePreferences(users[0])).communityIds),
+            new Set(ids),
+          );
+          assert.deepEqual(await readThemePreferences(users[1]), {
+            action: "unselected",
+            communityIds: [],
+          });
+          assert.equal(await db.community_member.count({ where: { user_id: users[0] } }), 0);
+          assert.deepEqual(
+            await db.marketing_consent.findMany({ where: { user_id: users[0] } }),
+            consentBefore,
+          );
+          assert.equal((await accept(randomUUID())).status, 409);
+          await db.community.update({ where: { id: ids[1] }, data: { active: false } });
+          assert.equal((await accept(ids[1])).status, 409);
+          await db.community.update({ where: { id: ids[2] }, data: { deleted: true } });
+          assert.equal((await accept(ids[2])).status, 409);
+          assert.deepEqual(
+            new Set((await readThemePreferences(users[0])).communityIds),
+            new Set(ids),
+          );
+          await saveThemePreferences(users[1], { action: "skip", communityIds: [] });
+          assert.equal((await accept(ids[0], 1)).status, 200);
+          assert.deepEqual(await readThemePreferences(users[1]), {
+            action: "select",
+            communityIds: [ids[0]],
+          });
+          await saveThemePreferences(users[0], { action: "skip", communityIds: [] });
+          assert.deepEqual(
+            new Set((await readThemePreferences(users[0])).communityIds),
+            new Set(ids),
+          );
+        } finally {
+          await db.user_background.deleteMany({
+            where: { user_id: { in: users }, type: CONTENT_PREFERENCE_TYPE },
+          });
+          await db.community.deleteMany({ where: { id: { in: ids } } });
+        }
+      },
+    );
+    await t.test(
       "home consumes authenticated themes without changing community scope or another account",
       async () => {
         const original = await db.community.findUniqueOrThrow({ where: { slug: communitySlug } });

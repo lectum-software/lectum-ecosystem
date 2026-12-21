@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { withSerializableTransaction } from "@/utils/prisma-transaction";
 import { parseThemePreferenceInput, type ThemePreferenceInput } from "./policy";
 
 export const CONTENT_PREFERENCE_TYPE = "content_theme_preferences_v1";
@@ -15,6 +16,35 @@ export const readThemePreferences = async (userId: string, db: PrismaClient = pr
   const parsed = parseThemePreferenceInput(row?.data);
   return parsed ?? { action: "unselected" as const, communityIds: [] };
 };
+
+export const addThemeInterest = async (userId: string, communityId: string) =>
+  withSerializableTransaction(async (tx) => {
+    const community = await tx.community.findFirst({
+      where: { id: communityId, active: true, deleted: false },
+      select: { id: true },
+    });
+    if (!community) return null;
+    const id = recordId(userId);
+    const previous = await tx.user_background.findUnique({ where: { id } });
+    const parsed = parseThemePreferenceInput(previous?.data);
+    // Never silently replace an unreadable or foreign preference record.
+    if (previous && (previous.user_id !== userId || previous.type !== CONTENT_PREFERENCE_TYPE))
+      return null;
+    if (previous && !previous.deleted && !parsed) return null;
+    const existing = !previous?.deleted && parsed?.action === "select" ? parsed.communityIds : [];
+    const input = parseThemePreferenceInput({
+      action: "select",
+      communityIds: [...new Set([...existing, communityId])],
+    });
+    if (!input) return null;
+    // Retrying the entire read/merge/write prevents concurrent tabs losing a choice.
+    await tx.user_background.upsert({
+      where: { id },
+      create: { id, user_id: userId, type: CONTENT_PREFERENCE_TYPE, data: input },
+      update: { data: input, deleted: false, deletedAt: null },
+    });
+    return input;
+  });
 
 export const saveThemePreferences = async (userId: string, input: ThemePreferenceInput) => {
   return prisma.$transaction(async (tx) => {

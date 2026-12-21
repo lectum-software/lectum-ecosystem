@@ -15,6 +15,7 @@ cinco conteudos de distancia de outras solicitacoes.
 - [x] Distancia calculada em conteudos, inclusive solicitacoes futuras conhecidas.
 - [x] Tema do conteudo anterior; nao sugerir temas ocultados ou ja escolhidos.
 - [x] Dobra real persistida e entregue por video, sem inferir por quantidade ou revisao.
+- [x] Aceite autenticado aditivo e idempotente, com concorrencia e isolamento de conta validados.
 - [ ] Consumo de uma pergunta por sessao somente quando efetivamente exibida.
 - [ ] Preferencias consumidas pelo motor antes da montagem publica.
 - [ ] UI aprovada e persistencia sem seguir comunidade nem conceder medicao.
@@ -60,3 +61,29 @@ aceite ainda nao possa afetar a experiencia.
   TypeScript backend e integracao real foram reexecutados e aprovados.
 - Ainda faltam arbitragem/exibicao efetiva, persistencia da resposta e montagem
   da UI. Este incremento nao conclui a TASK-455 nem ativa producao.
+
+## Persistencia aditiva da resposta
+
+- `PUT /account/content-preferences/theme-interest` aceita somente `communityId`.
+  A conta vem da sessao autenticada; comunidade precisa estar ativa e nao excluida.
+- A transacao serializavel refaz leitura/mesclagem em conflitos, preservando
+  escolhas simultaneas, inclusive na criacao do primeiro registro. Repetir um
+  tema nao duplica a selecao. O limite existente de 500 escolhas e preservado.
+- Registros ilegiveis nao sao sobrescritos; comunidades removidas/inativas
+  recusam novas escolhas sem apagar as anteriores. Nenhuma inscricao em
+  comunidade ou permissao de privacidade e criada por este endpoint.
+- Cliente com cache por conta, validacao da resposta, cancelamento de leituras
+  antigas e guarda de identidade antes do envio e depois do retorno. Uma
+  confirmacao atrasada apos logout nao altera preferencias de outra conta.
+- 66 testes PostgreSQL/HTTP passaram sem skips; 13 testes frontend passaram,
+  incluindo sete novos casos de persistencia/concorrencia/identidade.
+- Quatro testes de regressao de armazenamento/onboarding passaram sem skips,
+  incluindo navegador Playwright com fronteiras de API controladas. Eles nao
+  substituem a integracao HTTP/PostgreSQL acima nem validam o card ainda ausente.
+- Build backend aprovado usando somente o banco local isolado.
+- `pnpm check` completo aprovado; a suite geral conserva testes opcionais
+  ignorados por ambiente. A suite especifica de 66 testes PostgreSQL/HTTP foi
+  repetida e passou novamente sem skips. Versoes sincronizadas em 0.1.999.
+- Ainda faltam o aceite do visitante local, consumo da cota apenas quando
+  visivel, arbitragem das dicas e montagem/validacao visual do card. A TASK-455
+  continua em implementacao; nenhum push, deploy ou flag de producao alterado.
