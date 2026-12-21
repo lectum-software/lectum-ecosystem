@@ -286,7 +286,10 @@ test("integration keeps home shelves outside posts and community shelf after the
     new URL("../../app/app/community/[slug]/views/community-detail.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(home, /<Fragment key=\{post.id\}>/);
+  assert.match(
+    home,
+    /<Fragment key=\{adaptive.active \? adaptive.videos\[index\].exposureId : post.id\}>/,
+  );
   assert.match(home, /!search.trim\(\)/);
   assert.match(home, /!selectedCommunitySlug/);
   assert.ok(
@@ -296,7 +299,7 @@ test("integration keeps home shelves outside posts and community shelf after the
   assert.doesNotMatch(detail, /searching:.*opportunities/);
   assert.doesNotMatch(detail, /title="Explore outras comunidades"/);
   assert.match(detail, /\{showRecommendations \? \(\s*<CommunityRecommendationsCarousel/);
-  assert.match(detail, /hasNextPage: postsQuery.hasNextPage/);
+  assert.match(detail, /hasNextPage: adaptive.active \? adaptive.hasNext : postsQuery.hasNextPage/);
   assert.match(detail, /useCommunityRecommendations\(showRecommendations, community\)/);
 });
 

@@ -3,6 +3,7 @@ import { hasInternalMeasurementConsent } from "@/components/privacy/internal-mea
 import { getBearerToken, getToken } from "@/hooks/cookies/token";
 import { getPublicApiSource } from "@/utils/public-asset-sources";
 import { createExposureTransport } from "./distribution-exposure-transport";
+import { markDistributionObservationFinished } from "./distribution-observation-events";
 import {
   DistributionPlaybackAccumulator,
   observeDistributionPlayback,
@@ -19,6 +20,22 @@ type Binding = {
 
 const bindings = new Map<string, Binding>();
 let bindingScope: string | null = null;
+
+export async function settleDistributionExposure(exposureId: string) {
+  const binding = bindings.get(exposureId);
+  // No playback is neutral; it must not be fabricated as a qualified exposure.
+  if (!binding) return true;
+  const identity = getOrCreateAnalyticsIdentity();
+  if (!identity) return false;
+  binding.transport.enqueue({
+    exposureId,
+    visitor_id: identity.visitorId,
+    session_id: identity.sessionId,
+    measurement_allowed: true,
+    intervals: binding.accumulator.snapshot(),
+  });
+  return binding.transport.waitUntilSettled();
+}
 
 const clearBindings = () => {
   for (const binding of bindings.values()) {
@@ -104,5 +121,11 @@ export function bindDistributionExposure(
     bindings.set(exposureId, binding);
   }
   const currentBinding: Binding = binding;
-  return binding.ownership.attach(video);
+  const ended = () => markDistributionObservationFinished(exposureId);
+  video.addEventListener("ended", ended);
+  const detach = binding.ownership.attach(video);
+  return () => {
+    video.removeEventListener("ended", ended);
+    detach();
+  };
 }

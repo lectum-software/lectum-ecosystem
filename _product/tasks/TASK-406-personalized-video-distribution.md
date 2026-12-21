@@ -163,3 +163,16 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.
+
+## Integracao em andamento (TASK-453)
+
+O consumidor adaptativo agora esta ligado a home/comunidade em destaque e aos
+reels abertos pelo feed, condicionado aos gates existentes. Compartilha entregas
+do servidor, encerramento com evidencia pendente, passagem neutra e retomada
+individual apos contato. Busca e filtros conservam o caminho legado.
+
+Isto ainda nao encerra o escopo global: apresentacao contextual, preferencias
+de temas consumidas pelo ranking, controles aprovados, continuacao adaptativa
+apos os videos de um post, ordenacao no reload e consolidacao antes de exclusao
+de eventos precisam de integracao e verificacao. Nao ativar a release com base
+somente nos testes de contrato das etapas anteriores.

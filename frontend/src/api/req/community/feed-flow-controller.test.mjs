@@ -3,6 +3,82 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { createFeedFlowController } = await import("./feed-flow-controller.ts");
+test("advance closes observed videos sequentially before using the latest revision", async () => {
+  const calls = [];
+  const controller = createFeedFlowController({
+    stateId: "state",
+    context: { surface: "home" },
+    owner: () => "owner",
+    observed: () => true,
+    client: {
+      request: async (command) => {
+        calls.push(command);
+        return {
+          status: "ready",
+          stateId: "state",
+          revision: 4,
+          videos: [{ exposureId: "a" }, { exposureId: "b" }],
+        };
+      },
+      close: async (command) => {
+        calls.push(command);
+        return { status: "closed", revision: command.revision + 1 };
+      },
+    },
+  });
+  await controller.advance();
+  assert.deepEqual(
+    calls.map((c) => c.action ?? c.exposureId),
+    ["resume", "a", "b", "advance"],
+  );
+  assert.deepEqual(
+    calls.slice(1).map((c) => c.revision),
+    [4, 5, 6],
+  );
+});
+for (const status of ["conflict", "unavailable"]) {
+  test(`failed observation closure (${status}) never advances`, async () => {
+    const calls = [];
+    const controller = createFeedFlowController({
+      stateId: "state",
+      context: { surface: "home" },
+      owner: () => "owner",
+      observed: () => true,
+      client: {
+        request: async (command) => {
+          calls.push(command.action);
+          return { status: "ready", stateId: "state", revision: 4, videos: [{ exposureId: "a" }] };
+        },
+        close: async () => ({ status }),
+      },
+    });
+    assert.deepEqual(await controller.advance(), { status });
+    assert.deepEqual(calls, ["resume"]);
+  });
+}
+test("prefetch cannot close a video that the visitor has not passed", async () => {
+  let closes = 0;
+  const calls = [];
+  const controller = createFeedFlowController({
+    stateId: "state",
+    context: { surface: "home" },
+    owner: () => "owner",
+    observed: () => false,
+    client: {
+      request: async (command) => {
+        calls.push(command.action);
+        return { status: "ready", stateId: "state", revision: 4, videos: [{ exposureId: "a" }] };
+      },
+      close: async () => {
+        closes++;
+        return { status: "closed", revision: 5 };
+      },
+    },
+  });
+  assert.deepEqual(await controller.advance(), { status: "pending" });
+  assert.equal(closes, 0);
+  assert.deepEqual(calls, ["resume"]);
+});
 test("pending advance retains the refreshed batch without polling", async () => {
   const calls = [];
   const controller = createFeedFlowController({

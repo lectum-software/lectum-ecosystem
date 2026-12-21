@@ -1,6 +1,7 @@
 import { getBrowserStorage, removeStorageItem } from "@/utils/browser-storage";
 
 export const ANALYTICS_SESSION_ID_KEY = "lectum:analytics:session-id";
+export const ANALYTICS_SESSION_READY_EVENT = "lectum:analytics:session-ready";
 export const ANALYTICS_LOCATION_CAPTURED_KEY = "lectum:analytics:location-captured-session";
 export const ANALYTICS_AUTH_LINKED_KEY = "lectum:analytics:authenticated-user-linked";
 export const ANALYTICS_LOCATION_RETRY_SCOPE_KEY = "lectum:analytics:location-retry-scope";

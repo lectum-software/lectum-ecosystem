@@ -11,6 +11,7 @@ import {
   ANALYTICS_LOCATION_RETRY_AT_KEY,
   ANALYTICS_LOCATION_RETRY_COUNT_KEY,
   ANALYTICS_LOCATION_RETRY_SCOPE_KEY,
+  ANALYTICS_SESSION_READY_EVENT,
 } from "@/utils/analytics-session";
 import { getBrowserStorage, removeStorageItem } from "@/utils/browser-storage";
 import {
@@ -249,6 +250,8 @@ export const LocationCapture = () => {
         if (userId && shouldRememberAuthenticatedLink(response)) {
           safeSetItem(sessionStorage, ANALYTICS_AUTH_LINKED_KEY, "true");
         }
+        if (shouldRememberLocationCapture(response))
+          window.dispatchEvent(new Event(ANALYTICS_SESSION_READY_EVENT));
 
         if (response.reason === "unavailable") {
           scheduleRetry();

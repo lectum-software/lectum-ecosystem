@@ -6,7 +6,10 @@ import type { ContentVideoSourceEntry } from "./content-video-context";
 export function feedVideoEntries(posts: readonly CommunityPost[]): ContentVideoSourceEntry[] {
   return posts.flatMap<ContentVideoSourceEntry>((post) => {
     const base = { postId: post.id, communitySlug: post.community.slug };
-    if (post.author.role === "paciente") {
+    if (
+      post.author.role === "paciente" ||
+      post.highlighted_professional_reply?.distribution_exposure_id
+    ) {
       const reply = post.highlighted_professional_reply;
       return reply?.media_type === "video" && reply.media_url
         ? [

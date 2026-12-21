@@ -66,6 +66,7 @@ export class DistributionObservedFeedBatch {
       let signal: PreviousMember["signal"] = "pending";
       if (row?.interested) signal = "interested";
       else if (row && member.closed && row.retentionInterest === false) signal = "not_interested";
+      else if (row && member.closed) signal = "unavailable";
       else if (!row) {
         const current = await this.catalog.lookup(member.candidate);
         if (!current || exposureVideoKey(current) !== expectedKey) signal = "unavailable";

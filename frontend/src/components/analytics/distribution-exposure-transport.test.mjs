@@ -19,6 +19,37 @@ const snapshot = (endMs = 5000) => ({
   ],
 });
 const tick = () => new Promise((resolve) => setImmediate(resolve));
+test("settlement waits for all queued playback before allowing observation closure", async () => {
+  const receipts = [];
+  const transport = createExposureTransport({
+    permitted: () => true,
+    send: () => new Promise((resolve) => receipts.push(resolve)),
+  });
+  transport.enqueue(snapshot());
+  transport.enqueue(snapshot(8000));
+  let settled = false;
+  const waiting = transport.waitUntilSettled().then((result) => {
+    settled = true;
+    return result;
+  });
+  receipts[0](Response.json({ accepted: true }));
+  await tick();
+  assert.equal(settled, false);
+  assert.equal(receipts.length, 2);
+  receipts[1](Response.json({ accepted: true }));
+  assert.equal(await waiting, true);
+  transport.stop();
+});
+test("stopping transport releases settlement as failure, not successful measurement", async () => {
+  const transport = createExposureTransport({
+    permitted: () => true,
+    send: () => new Promise(() => {}),
+  });
+  transport.enqueue(snapshot());
+  const waiting = transport.waitUntilSettled();
+  transport.stop();
+  assert.equal(await waiting, false);
+});
 const accepted = () => Response.json({ accepted: true });
 const measured = (endMs = 5000) => {
   const body = snapshot(endMs);

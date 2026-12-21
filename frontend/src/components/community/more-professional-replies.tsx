@@ -7,7 +7,12 @@ import { featuredDiscussionHref } from "@/utils/featured-discussion";
 import { isPublicMediaUrl, resolvePublicMediaUrl } from "@/utils/media";
 
 export const MoreProfessionalReplies = ({ href, post }: { href: string; post: CommunityPost }) => {
-  if (post.author.role !== "paciente" || !post.highlighted_professional_reply) return null;
+  if (
+    !post.highlighted_professional_reply ||
+    (post.author.role !== "paciente" &&
+      !post.highlighted_professional_reply.distribution_exposure_id)
+  )
+    return null;
   const authors = (post.other_professional_reply_authors ?? [])
     .filter((author, index, all) => all.findIndex((item) => item.id === author.id) === index)
     .slice(0, 2);

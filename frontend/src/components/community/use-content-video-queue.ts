@@ -25,6 +25,7 @@ const sourceKey = (source: ContentVideoSource | null) =>
   JSON.stringify([
     source?.mode,
     source?.selection,
+    source?.authoritative,
     source?.revision,
     source?.orderToken,
     source?.hasNextPage,
@@ -88,6 +89,30 @@ export const useContentVideoQueue = (
   );
   const lifecycle = useRef<AbortController | null>(null);
 
+  if (source?.authoritative) {
+    const active = items[index];
+    const remaining = items.filter((item) =>
+      source.entries.some(
+        (entry) =>
+          entry.postId === item.post_id &&
+          (entry.replyId ?? null) === (item.reply_id ?? null) &&
+          entry.mediaUrl === item.media_url,
+      ),
+    );
+    if (remaining.length !== items.length) {
+      const activeIndex = active
+        ? remaining.findIndex((item) => contentVideoKey(item) === contentVideoKey(active))
+        : -1;
+      setInteractionState((previous) => ({
+        ...previous,
+        items: remaining,
+        revision: previous.revision + 1,
+      }));
+      setIndex(activeIndex >= 0 ? activeIndex : Math.min(index, Math.max(0, remaining.length - 1)));
+      setEnded(false);
+    }
+  }
+
   useEffect(() => {
     const controller = new AbortController();
     lifecycle.current = controller;
@@ -118,6 +143,12 @@ export const useContentVideoQueue = (
       if (featured && state.page === 1 && state.visited.size === 0) {
         const selected = scope.entries.find((entry) => matchesFeedVideoEntry(entry, state.entry));
         if (selected) state.entry = { ...selected, ...state.entry };
+        if (selected && scope.authoritative) {
+          // Opening a later highlight explicitly passes earlier entries, without
+          // inventing playback evidence or a negative-interest signal.
+          for (const entry of scope.entries.slice(0, scope.entries.indexOf(selected)))
+            scope.onVideoPassed?.(entry.distributionExposureId);
+        }
       }
       if (state.done) {
         const position = scope.entries.findIndex((entry) =>
@@ -144,6 +175,8 @@ export const useContentVideoQueue = (
             while (!signal.aborted) {
               const result = await pending;
               if (signal.aborted) return;
+              if (result && typeof result === "object" && "pending" in result && result.pending)
+                return;
               // TanStack fetchNextPage resolves an error result unless throwOnError is enabled.
               if (result && typeof result === "object" && "isError" in result && result.isError)
                 throw new Error("Source pagination failed");
@@ -171,7 +204,7 @@ export const useContentVideoQueue = (
             }
             return;
           }
-          if (scope.mode === "profile") {
+          if (scope.mode === "profile" || (featured && scope.authoritative)) {
             finish();
             return;
           }
@@ -196,6 +229,15 @@ export const useContentVideoQueue = (
         state.done = false;
       }
       const requestedRevision = interactionStateRef.current.revision;
+      if (
+        featured &&
+        scope.authoritative &&
+        !scope.entries.some((entry) => matchesFeedVideoEntry(entry, state.entry))
+      ) {
+        state.done = true;
+        progressed = true;
+        return;
+      }
       requestedVideo = true;
       const result = await getPostContentVideos(state.entry.postId, {
         limit: 20,
@@ -211,6 +253,15 @@ export const useContentVideoQueue = (
       if (signal.aborted) return;
       // Missing cursor is a contract error, not permission to restart offset pagination.
       if (
+        featured &&
+        sourceRef.current?.authoritative &&
+        !sourceRef.current.entries.some((entry) => matchesFeedVideoEntry(entry, state.entry))
+      ) {
+        state.done = true;
+        progressed = true;
+        return;
+      }
+      if (
         result.next_cursor !== null &&
         (typeof result.next_cursor !== "string" ||
           !result.next_cursor ||
@@ -224,6 +275,8 @@ export const useContentVideoQueue = (
           : result.data;
       if (featured && state.visited.size === 0 && candidates.length === 0)
         throw new Error("Requested video unavailable");
+      if (featured && scope.authoritative && candidates.length === 0)
+        scope.onVideoPassed?.(state.entry.distributionExposureId);
       // Post media fit in page one; prioritize the clicked media only for the initial entry.
       const focusedMediaIndex =
         state.page === 1 &&
@@ -273,6 +326,8 @@ export const useContentVideoQueue = (
           (continuation.current || (featured && state.visited.size > 0)) &&
           [403, 404].includes(getApiErrorHttpStatus(cause) ?? 0)
         ) {
+          if (featured && sourceRef.current?.authoritative)
+            sourceRef.current.onVideoPassed?.(state.entry.distributionExposureId);
           state.visited.add(`${state.entry.postId}:discussion`);
           if (featured) state.visited.add(feedVideoEntryKey(state.entry));
           state.done = true;
@@ -295,6 +350,7 @@ export const useContentVideoQueue = (
   useEffect(() => {
     void revision;
     void source?.entries.length;
+    void source?.revision;
     void source?.hasNextPage;
     if (error || ended || items.length > index + 1) return;
     const timer = window.setTimeout(() => {
@@ -309,6 +365,7 @@ export const useContentVideoQueue = (
     loadNext,
     revision,
     source?.entries.length,
+    source?.revision,
     source?.hasNextPage,
   ]);
 
@@ -326,12 +383,16 @@ export const useContentVideoQueue = (
     ended,
     select: (target: number) => {
       if (!Number.isFinite(target)) return;
+      if (target !== index)
+        sourceRef.current?.onVideoPassed?.(items[index]?.distribution_exposure_id);
       setIndex(
         Math.max(0, Math.min(Math.trunc(target), Math.max(0, items.length - (ended ? 1 : 0)))),
       );
     },
-    next: () =>
-      setIndex((value) => Math.min(value + 1, Math.max(0, items.length - (ended ? 1 : 0)))),
+    next: () => {
+      sourceRef.current?.onVideoPassed?.(items[index]?.distribution_exposure_id);
+      setIndex((value) => Math.min(value + 1, Math.max(0, items.length - (ended ? 1 : 0))));
+    },
     previous: () => setIndex((value) => Math.max(0, value - 1)),
     retry: () => {
       if (!expired) return loadNext();

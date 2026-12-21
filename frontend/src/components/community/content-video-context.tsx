@@ -26,9 +26,11 @@ export type ContentVideoSource = {
   entries: ContentVideoSourceEntry[];
   mode: "discussion" | "feed" | "profile";
   selection?: "featured";
+  authoritative?: boolean;
   revision?: number;
   hasNextPage?: boolean;
   onLoadMore?: () => unknown;
+  onVideoPassed?: (exposureId?: string) => void;
 };
 
 const SourceContext = createContext<ContentVideoSource | null>(null);

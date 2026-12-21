@@ -2,6 +2,76 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 export function registerFeedSelectionCases({ getPage, wait }) {
+  test("opening a later adaptive highlight neutrally passes earlier entries, not the selected video", async () => {
+    const page = getPage();
+    await page.evaluate(() => {
+      window.passed = [];
+      responses["q:1"] = response([video("q", "b")]);
+      const entries = [
+        { postId: "p", mediaUrl: "/video/a", distributionExposureId: "ea" },
+        { postId: "q", mediaUrl: "/video/b", distributionExposureId: "eb" },
+      ];
+      mount(entries[1], {
+        mode: "feed",
+        selection: "featured",
+        authoritative: true,
+        entries,
+        onVideoPassed: (id) => window.passed.push(id),
+      });
+    });
+    await wait(() => queue.items.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.passed), ["ea"]);
+    await page.evaluate(() => action("next"));
+    assert.deepEqual(await page.evaluate(() => window.passed), ["ea", "eb"]);
+  });
+  test("authoritative adaptive source never falls through to unrelated legacy communities", async () => {
+    const page = getPage();
+    await page.evaluate(() => {
+      responses["p:1"] = response([video("p", "a")]);
+      mount(
+        { postId: "p", mediaUrl: "/video/a" },
+        {
+          mode: "feed",
+          selection: "featured",
+          authoritative: true,
+          hasNextPage: false,
+          entries: [{ postId: "p", mediaUrl: "/video/a", distributionExposureId: "exposure-a" }],
+        },
+      );
+    });
+    await wait(() => queue.ended);
+    assert.deepEqual(await page.evaluate(() => communityCalls), []);
+    assert.deepEqual(await page.evaluate(() => queue.items.map((item) => item.id)), ["a"]);
+  });
+  test("adaptive reels remove contacted content after resume while retaining other loaded professionals", async () => {
+    const page = getPage();
+    await page.evaluate(() => {
+      responses["p:1"] = response([video("p", "a")]);
+      responses["q:1"] = response([video("q", "b")]);
+      window.adaptiveSource = {
+        mode: "feed",
+        selection: "featured",
+        authoritative: true,
+        hasNextPage: false,
+        entries: [
+          { postId: "p", mediaUrl: "/video/a" },
+          { postId: "q", mediaUrl: "/video/b" },
+        ],
+      };
+      mount({ postId: "p", mediaUrl: "/video/a" }, window.adaptiveSource);
+    });
+    await wait(() => queue.items.length === 2);
+    await page.evaluate(() =>
+      setSource({
+        ...window.adaptiveSource,
+        revision: 1,
+        entries: [window.adaptiveSource.entries[1]],
+      }),
+    );
+    await wait(() => queue.items.length === 1);
+    assert.deepEqual(await page.evaluate(() => queue.items.map((item) => item.id)), ["b"]);
+    assert.equal(await page.evaluate(() => queue.index), 0);
+  });
   test("featured continuation into another community keeps only its displayed highlight", async () => {
     const page = getPage();
     await page.evaluate(() => {

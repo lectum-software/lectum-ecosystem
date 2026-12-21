@@ -1191,3 +1191,52 @@ Validacao TASK-451 (0.1.992): 13 testes frontend e 62 testes reais PostgreSQL/
 HTTP sem skips, com cliente frontend no teste cruzado; typechecks e check geral
 aprovados. FRONTEND_FEED_FLOW_TEST documentada e excluida do template produtivo
 por ser opcao exclusiva de teste. Banco local encerrado; sem push/deploy.
+
+## TASK-453 - Entrega compartilhada entre feed e reels
+
+Home e comunidade em destaque usam o ciclo persistido quando a permissao atual
+e os gates do backend permitem. Busca, filtros especificos e respostas de API
+antiga/desligada conservam o fluxo legado. Nao ha mudanca nas flags produtivas.
+Somente o stateId opaco e mantido em sessionStorage, isolado por dono/contexto;
+conteudo entregue fica em memoria. Mudanca de permissao/conta invalida o fluxo.
+
+Feed e reels compartilham as mesmas entregas. O cache de renderizacao nao deduplica
+por post: respostas diferentes continuam distintas. A midia destacada recebe seu
+exposureId no rastreador, contato e entrada de perfil; resposta de outro profissional
+em post originalmente publicado por psicologo tambem pode ser destacada, sem
+modificar autoria. Abrir o post preserva a resposta escolhida.
+
+Fechamento espera o transporte de reproducao e usa revisoes sequenciais confirmadas.
+Passagem sem medicao confiavel, aprovada pelo usuario, usa sinal neutro: preserva
+interesse e segunda chance, nao inventa rejeicao nem exposicao qualificada. Fim do
+video, passagem acima da viewport ou tentativa explicita de continuar a rolagem
+no fim da pagina encerram a observacao; prefetch sozinho nao encerra.
+
+Retomar a aba consulta o servidor, remove membros retirados e mantem os demais.
+Reels adaptativos nao recorrem silenciosamente a catalogo legado quando esgotados.
+Falhas nao iniciam polling: preservam conteudo e oferecem tentativa explicita.
+O carregador existente foi extraido sem alterar sua interface para respeitar o
+limite de tamanho de fontes. Layout editorial e componentes existentes preservados.
+
+Risco: fluxo ponta a ponta depende de midia e medicao autorizadas; ativacao continua
+condicionada a validacao integrada e desempenho. Rollback: desligar gates existentes
+e retornar ao consumidor legado, sem apagar snapshots, contatos ou historicos.
+
+O resume interno do avanco tambem reconcilia o historico renderizado antes de
+anexar a proxima dobra. Passagem recebida durante uma retomada acorda a continuacao
+solicitada, sem polling. Abrir reels em um destaque posterior passa os anteriores
+neutramente; midia removida nao deve deixar a dobra esperando para sempre.
+
+Na primeira visita, o transporte pode chegar antes da captura autorizada da sessao.
+A confirmacao da captura emite evento interno sem payload pessoal; o consumidor
+revalida identidade e repete somente o inicio ainda indisponivel, preservando stateId.
+Evento durante requisicao pendente e consolidado; entrega ativa nao e reiniciada.
+Nao cria sessao por fora do fluxo de privacidade nem remove recusas existentes.
+
+Validacao TASK-453, 0.1.994: 37 testes de ciclo frontend, 11 de transporte,
+62 PostgreSQL/HTTP reais e 46 React/Chromium aprovados. Check raiz, novo check
+frontend apos ajuste de sessao, builds dos dois apps e health/ready/ping aprovados.
+Navegacao real com API/PG isolados em 390/1440px validou fallback/estado vazio;
+fronteiras de observacao/reels tiveram testes separados com React real.
+Nao constitui prova de desempenho ou jornada com midia produtiva. Sem push,
+deploy ou ativacao; pendencias globais registradas na TASK-406.

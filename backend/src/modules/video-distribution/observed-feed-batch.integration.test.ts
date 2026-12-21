@@ -165,18 +165,36 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     await testFeedClosure(t, db, activationId, previous);
     await testFeedFlowHttp(t, db, activationId, communitySlug);
     await t.test(
-      "open and unmeasured observations stay pending, even with a close marker",
+      "open observations wait; closed unmeasured observations advance neutrally",
       async () => {
         assert.equal((await service.next(viewer, { ...input, previous })).status, "pending");
-        assert.equal(
-          (
-            await service.next(viewer, {
-              ...input,
-              previous: previous.map((member) => ({ ...member, closed: true })),
-            })
-          ).status,
-          "pending",
-        );
+        const neutral = await service.next(viewer, {
+          ...input,
+          previous: previous.map((member) => ({ ...member, closed: true })),
+        });
+        assert.equal(neutral.status, "ready");
+        assert.equal(neutral.members.length, 0);
+        for (const weakBatches of [0, 1]) {
+          const retained = await service.next(viewer, {
+            ...input,
+            previous: previous.map((member) => ({
+              ...member,
+              closed: true,
+              interestedBatches: 2,
+              weakBatches,
+            })),
+          });
+          assert.equal(retained.status, "ready");
+          assert.deepEqual(
+            retained.members.map((member) => member.professionalId),
+            professionals,
+          );
+          assert.ok(
+            retained.members.every(
+              (member) => member.interestedBatches === 2 && member.weakBatches === weakBatches,
+            ),
+          );
+        }
       },
     );
     await t.test(

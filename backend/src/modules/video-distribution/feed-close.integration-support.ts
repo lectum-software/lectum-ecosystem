@@ -181,7 +181,7 @@ export async function testFeedClosure(
       assert.ok(current);
       assert.ok(current.members.every((m) => m.closed));
       assert.deepEqual(current.history, state.history);
-      assert.deepEqual(await flow.advance(viewer, state.id, 2, input), { status: "pending" });
+      assert.equal((await flow.advance(viewer, state.id, 2, input)).status, "exhausted");
       assert.equal(
         await db.distribution_video_exposure.count({
           where: {

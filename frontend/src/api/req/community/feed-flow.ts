@@ -1,12 +1,12 @@
-import { USER_COOKIE_AUTH_HEADERS } from "@/api/auth-cookie";
+import { settleDistributionExposure } from "@/components/analytics/distribution-exposure-binding";
+import { distributionObservationFinished } from "@/components/analytics/distribution-observation-events";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { internalMeasurementConsentScope } from "@/components/privacy/internal-measurement";
-import { getBearerToken, getToken } from "@/hooks/cookies/token";
-import { fingerprint } from "@/utils/fingerprint";
-import { getPublicApiSource } from "@/utils/public-asset-sources";
 import { createFeedFlowClient } from "./feed-flow-client";
 import type { FeedFlowContext } from "./feed-flow-contract";
 import { createFeedFlowController } from "./feed-flow-controller";
+import { sendFeedFlowRequest } from "./feed-flow-transport";
+import { closeFeedObservation } from "./feed-observation-client";
 
 function currentFeedIdentity() {
   if (typeof window === "undefined") return null;
@@ -17,15 +17,45 @@ function currentFeedIdentity() {
     ? { scope, visitor_id: identity.visitorId, session_id: identity.sessionId }
     : null;
 }
+export const currentFeedOwner = () => {
+  const identity = currentFeedIdentity();
+  return identity ? JSON.stringify(identity) : null;
+};
 
 export function createCommunityFeedFlowController(stateId: string, context: FeedFlowContext) {
+  const owner = currentFeedOwner();
   return createFeedFlowController({
     stateId,
     context,
-    client: createCommunityFeedFlowClient(),
-    owner: () => {
-      const identity = currentFeedIdentity();
-      return identity ? JSON.stringify(identity) : null;
+    owner: currentFeedOwner,
+    observed: distributionObservationFinished,
+    client: {
+      ...createCommunityFeedFlowClient(),
+      close: async (command, signal) => {
+        const identity = currentFeedIdentity();
+        if (!identity || !owner || owner !== currentFeedOwner()) return { status: "unavailable" };
+        const assertCurrent = () => {
+          if (signal.aborted || owner !== currentFeedOwner())
+            throw new Error("feed_context_changed");
+        };
+        if (!(await settleDistributionExposure(command.exposureId)))
+          return { status: "unavailable" };
+        const timeout = AbortSignal.timeout(10_000);
+        const combined = AbortSignal.any([signal, timeout]);
+        return closeFeedObservation(command, (body) =>
+          sendFeedFlowRequest(
+            "/api/public/analytics/distribution-exposure/close",
+            {
+              ...body,
+              visitor_id: identity.visitor_id,
+              session_id: identity.session_id,
+              measurement_allowed: true,
+            },
+            combined,
+            assertCurrent,
+          ),
+        );
+      },
     },
   });
 }
@@ -33,33 +63,7 @@ export function createCommunityFeedFlowController(stateId: string, context: Feed
 export function createCommunityFeedFlowClient() {
   return createFeedFlowClient({
     identity: currentFeedIdentity,
-    send: async (body, signal, assertCurrent) => {
-      assertCurrent();
-      const source = getPublicApiSource();
-      if (!source) return { status: 503, data: null };
-      const session = getToken();
-      const token = getBearerToken();
-      const device = session ? await fingerprint() : null;
-      assertCurrent();
-      if (session !== getToken()) return { status: 503, data: null };
-      const response = await fetch(`${source.origin}/api/private/community/feed/distribution`, {
-        method: "POST",
-        signal,
-        cache: "no-store",
-        credentials: session ? "include" : "omit",
-        headers: {
-          "Content-Type": "application/json",
-          ...(session ? USER_COOKIE_AUTH_HEADERS : {}),
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-          ...(device ? { "x-device": device } : {}),
-        },
-        body: JSON.stringify(body),
-      });
-      assertCurrent();
-      return {
-        status: response.status,
-        data: response.status === 200 || response.status === 409 ? await response.json() : null,
-      };
-    },
+    send: (body, signal, assertCurrent) =>
+      sendFeedFlowRequest("/api/private/community/feed/distribution", body, signal, assertCurrent),
   });
 }

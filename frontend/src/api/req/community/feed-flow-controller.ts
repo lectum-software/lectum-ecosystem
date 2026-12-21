@@ -1,12 +1,18 @@
 import type { FeedFlowCommand, FeedFlowContext, FeedFlowResponse } from "./feed-flow-contract";
+import type { FeedObservationCommand, FeedObservationResult } from "./feed-observation-client";
 
 type Batch = Extract<FeedFlowResponse, { videos: unknown }>;
 type Options = {
   stateId: string;
   context: FeedFlowContext;
   owner: () => string | null;
+  observed?: (exposureId: string) => boolean;
   client: {
     request: (command: FeedFlowCommand, signal?: AbortSignal) => Promise<FeedFlowResponse>;
+    close?: (
+      command: FeedObservationCommand,
+      signal: AbortSignal,
+    ) => Promise<FeedObservationResult>;
   };
 };
 
@@ -17,6 +23,7 @@ export function createFeedFlowController(options: Options) {
   const context = structuredClone(options.context);
   const stateId = options.stateId;
   let batch: Batch | null = null;
+  let resumedBatch: Batch | null = null;
   let disposed = false;
   let active: AbortController | null = null;
   const unavailable = (): FeedFlowResponse => ({ status: "unavailable" });
@@ -50,6 +57,8 @@ export function createFeedFlowController(options: Options) {
           controller.signal,
         ),
       );
+      resumedBatch =
+        result.status === "ready" || result.status === "exhausted" ? structuredClone(result) : null;
       if (
         action !== "advance" ||
         (result.status !== "ready" && result.status !== "exhausted") ||
@@ -57,9 +66,26 @@ export function createFeedFlowController(options: Options) {
         !current()
       )
         return result;
+      let revision = result.revision;
+      const observed = options.observed;
+      if (observed && result.videos.some((video) => !observed(video.exposureId)))
+        return { status: "pending" };
+      if (options.client.close) {
+        for (const video of result.videos) {
+          if (!current()) return unavailable();
+          const closed = await options.client.close(
+            { stateId, exposureId: video.exposureId, revision },
+            controller.signal,
+          );
+          if (!current()) return unavailable();
+          if (closed.status !== "closed") return { status: closed.status };
+          revision = closed.revision;
+          if (batch) batch.revision = revision;
+        }
+      }
       return accept(
         await options.client.request(
-          { action: "advance", stateId, context, revision: result.revision },
+          { action: "advance", stateId, context, revision },
           controller.signal,
         ),
       );
@@ -72,6 +98,7 @@ export function createFeedFlowController(options: Options) {
   }
   return {
     getSnapshot: () => (current() && batch ? structuredClone(batch) : null),
+    getResumedSnapshot: () => (current() && resumedBatch ? structuredClone(resumedBatch) : null),
     start: () => run("start"),
     resume: () => run("resume"),
     advance: () => run("advance"),

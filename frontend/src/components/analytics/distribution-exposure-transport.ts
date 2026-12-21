@@ -30,6 +30,12 @@ export function createExposureTransport({ permitted, send, schedule = scheduleDe
   let acceptedMs = 0;
   let queuedMs = 0;
   let retentionSupported = false;
+  const waiters = new Set<(settled: boolean) => void>();
+  const notify = () => {
+    if (!stopped && (request || pending || cancelRetry)) return;
+    const settled = !stopped && acceptedMs >= queuedMs;
+    for (const finish of [...waiters]) finish(settled);
+  };
 
   const stop = () => {
     stopped = true;
@@ -37,6 +43,7 @@ export function createExposureTransport({ permitted, send, schedule = scheduleDe
     cancelRetry?.();
     cancelRetry = null;
     request?.abort();
+    notify();
   };
   const allowed = () => {
     if (stopped) return false;
@@ -112,6 +119,7 @@ export function createExposureTransport({ permitted, send, schedule = scheduleDe
       return;
     }
     void drain();
+    notify();
   };
 
   return {
@@ -130,5 +138,18 @@ export function createExposureTransport({ permitted, send, schedule = scheduleDe
       void drain();
     },
     stop,
+    waitUntilSettled(timeoutMs = 15_000): Promise<boolean> {
+      if (!allowed()) return Promise.resolve(false);
+      if (!request && !pending && !cancelRetry) return Promise.resolve(acceptedMs >= queuedMs);
+      return new Promise((resolve) => {
+        const finish = (value: boolean) => {
+          clearTimeout(timer);
+          waiters.delete(finish);
+          resolve(value);
+        };
+        const timer = setTimeout(() => finish(false), timeoutMs);
+        waiters.add(finish);
+      });
+    },
   };
 }

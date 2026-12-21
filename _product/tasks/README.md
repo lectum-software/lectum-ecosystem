@@ -3033,3 +3033,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 450 | [TASK-450 - Conteudo publico das dobras adaptativas](TASK-450-feed-flow-presentation.md) | Validada localmente; sem ativacao |
 | 451 | [TASK-451 - Cliente do ciclo adaptativo](TASK-451-feed-flow-client.md) | Validada localmente; sem ativacao |
 | 452 | [TASK-452 - Controlador compartilhavel da dobra](TASK-452-feed-flow-controller.md) | Validada localmente; sem ativacao |
+| 453 | [TASK-453 - Integracao do ciclo adaptativo no frontend](TASK-453-adaptive-feed-integration.md) | Validada localmente; sem ativacao |

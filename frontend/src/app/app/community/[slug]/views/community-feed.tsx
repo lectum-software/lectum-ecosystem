@@ -16,6 +16,7 @@ import {
 } from "react";
 import { useFeedCommunityOptions, useInfiniteCommunityFeedPosts } from "@/api/callers/community";
 import type { CommunityFeedScope, CommunityPost } from "@/api/generator/types/community";
+import { markDistributionObservationFinished } from "@/components/analytics/distribution-observation-events";
 import {
   COMMUNITIES_PER_CAROUSEL,
   communityCarouselOffset,
@@ -23,6 +24,8 @@ import {
 import { CommunityRecommendationsCarousel } from "@/components/community/community-recommendations-carousel";
 import { feedVideoEntries } from "@/components/community/content-video-feed-selection";
 import { ContentVideoScope } from "@/components/community/content-video-host";
+import { FeedObservationBoundary } from "@/components/community/feed-observation-boundary";
+import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -136,7 +139,14 @@ export const CommunityFeedLogic = ({
     [deferredSearch, scope, selectedCommunitySlug, variationSeed, sort, period],
   );
   const communitiesQuery = useFeedCommunityOptions();
-  const feed = useInfiniteCommunityFeedPosts(query, variationSeed > 0);
+  const adaptive = useAdaptiveCommunityFeed(
+    variationSeed > 0 && sort === "featured" && scope === "all" && !deferredSearch,
+    selectedCommunitySlug,
+  );
+  const feed = useInfiniteCommunityFeedPosts(
+    query,
+    variationSeed > 0 && !adaptive.probing && !adaptive.active,
+  );
   const { shareLectumTarget } = useLectumShareDialog({
     onShared: (target) => {
       setShareFeedback(target.replyId ?? target.postId);
@@ -144,35 +154,52 @@ export const CommunityFeedLogic = ({
     },
   });
   const loadedPosts = useMemo(
-    () => flattenCommunityPostPages(feed.data?.pages),
-    [feed.data?.pages],
+    () =>
+      adaptive.active
+        ? adaptive.videos.map((video) => video.post)
+        : flattenCommunityPostPages(feed.data?.pages),
+    [adaptive.active, adaptive.videos, feed.data?.pages],
   );
   const replyTip = usePsychologistReplyTip(loadedPosts, JSON.stringify(query));
   const posts = loadedPosts;
-  const errorMessage = feed.isError ? resolveFeedError(feed.error) : null;
+  const errorMessage = adaptive.active
+    ? adaptive.error
+      ? "Não foi possível carregar os próximos vídeos."
+      : null
+    : feed.isError
+      ? resolveFeedError(feed.error)
+      : null;
   const firstFeedPage = feed.data?.pages[0];
   const hasNoFollowedCommunities =
     scope === "following" && (firstFeedPage?.following_count ?? 0) === 0;
   const isInitialFeedLoading =
-    ((feed.isLoading || feed.isPending) && posts.length === 0) || replyTip.isPreparing;
+    adaptive.probing ||
+    (!adaptive.active && (feed.isLoading || feed.isPending) && posts.length === 0) ||
+    replyTip.isPreparing;
   const showRecommendations =
-    feed.isSuccess &&
+    (adaptive.active || feed.isSuccess) &&
     !isInitialFeedLoading &&
     !search.trim() &&
     !deferredSearch &&
     !selectedCommunitySlug;
   const recommendations = useCommunityRecommendations(showRecommendations);
-  const {
-    fetchNextPage: fetchNextFeedPage,
-    hasNextPage: hasNextFeedPage,
-    isFetching: isFetchingFeed,
-    isFetchingNextPage: isFetchingNextFeedPage,
-  } = feed;
+  const fetchNextFeedPage = adaptive.active ? adaptive.loadMore : feed.fetchNextPage;
+  const hasNextFeedPage = adaptive.active ? adaptive.hasNext : feed.hasNextPage;
+  const isFetchingFeed = adaptive.active ? adaptive.loadingMore : feed.isFetching;
+  const isFetchingNextFeedPage = adaptive.active ? adaptive.loadingMore : feed.isFetchingNextPage;
   const loadMoreFeedPosts = useCallback(() => {
+    if (adaptive.active && adaptive.error) return;
     if (!hasNextFeedPage || isFetchingFeed || isFetchingNextFeedPage) return;
 
     void fetchNextFeedPage();
-  }, [fetchNextFeedPage, hasNextFeedPage, isFetchingFeed, isFetchingNextFeedPage]);
+  }, [
+    adaptive.active,
+    adaptive.error,
+    fetchNextFeedPage,
+    hasNextFeedPage,
+    isFetchingFeed,
+    isFetchingNextFeedPage,
+  ]);
   useCommunityFeedScrollRestoration({
     canLoadMore: Boolean(hasNextFeedPage),
     isLoadingMore: isFetchingNextFeedPage,
@@ -314,6 +341,11 @@ export const CommunityFeedLogic = ({
         {errorMessage ? (
           <InlineAlert title="Feed indisponível" variant="error">
             {errorMessage}
+            {adaptive.active ? (
+              <Button onClick={() => void adaptive.loadMore()} variant="outline">
+                Tentar novamente
+              </Button>
+            ) : null}
           </InlineAlert>
         ) : null}
 
@@ -358,26 +390,32 @@ export const CommunityFeedLogic = ({
           <ContentVideoScope
             mode="feed"
             selection="featured"
-            revision={feed.data?.pages.length ?? 0}
+            authoritative={adaptive.active}
+            revision={adaptive.active ? adaptive.revision : (feed.data?.pages.length ?? 0)}
             entries={feedVideoEntries(posts)}
             hasNextPage={Boolean(hasNextFeedPage)}
             onLoadMore={() => fetchNextFeedPage()}
+            onVideoPassed={adaptive.active ? markDistributionObservationFinished : undefined}
           >
             <div className="grid gap-4">
               {posts.map((post, index) => {
                 const offset = communityCarouselOffset(
                   index,
                   posts.length,
-                  feed.hasNextPage === false,
+                  hasNextFeedPage === false,
                 );
                 return (
-                  <Fragment key={post.id}>
-                    <PostCard
-                      onShare={sharePost}
-                      post={post}
-                      replyTipTarget={post.id === replyTip.targetPostId}
-                      onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
-                    />
+                  <Fragment key={adaptive.active ? adaptive.videos[index].exposureId : post.id}>
+                    <FeedObservationBoundary
+                      exposureId={adaptive.active ? adaptive.videos[index].exposureId : undefined}
+                    >
+                      <PostCard
+                        onShare={sharePost}
+                        post={post}
+                        replyTipTarget={post.id === replyTip.targetPostId}
+                        onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
+                      />
+                    </FeedObservationBoundary>
                     {showRecommendations && offset !== null ? (
                       <CommunityRecommendationsCarousel
                         communities={recommendations.slice(
@@ -393,7 +431,10 @@ export const CommunityFeedLogic = ({
           </ContentVideoScope>
         ) : null}
 
-        {feed.isFetching && !feed.isFetchingNextPage && !isInitialFeedLoading ? (
+        {!adaptive.active &&
+        feed.isFetching &&
+        !feed.isFetchingNextPage &&
+        !isInitialFeedLoading ? (
           <LoadingState label="Atualizando feed" />
         ) : null}
 

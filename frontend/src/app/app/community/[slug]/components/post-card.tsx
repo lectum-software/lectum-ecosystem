@@ -7,12 +7,11 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   useCallback,
-  useEffect,
-  useRef,
   useState,
 } from "react";
 import { useSavePost, useVotePost } from "@/api/callers/posts";
 import type { CommunityPost } from "@/api/generator/types/community";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
 import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import {
   CommunityActionBar,
@@ -41,7 +40,6 @@ import {
 import { useInteractionSnapshot } from "@/components/community/use-interaction-snapshot";
 import { usePendingPostSave } from "@/components/community/use-pending-post-save";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
-import { LoadingState } from "@/components/ui/loading-state";
 import { CaptionOverflowMenu } from "@/components/video-captions/transcript";
 import { useAppSelector } from "@/hooks/redux";
 import { useLectumShareDownloadDialog } from "@/hooks/use-lectum-share-download-dialog";
@@ -50,6 +48,7 @@ import {
   getCommunityAuthorDisplayName,
   getOriginalPostAuthorDisplayName,
 } from "@/utils/community-display";
+import { featuredDiscussionHref } from "@/utils/featured-discussion";
 import {
   createLectumSharePostVideoDownloadTarget,
   createLectumShareVideoDownloadTarget,
@@ -66,6 +65,8 @@ import {
   type VoteSnapshot,
 } from "../modules/feed-support";
 import { AuthorAvatar, AuthorIdentityLine } from "./feed-controls";
+
+export { InfinitePostLoader } from "./infinite-post-loader";
 
 export const PostMedia = ({
   enableFeedAutoplay = false,
@@ -100,7 +101,13 @@ export const PostMedia = ({
     <CommunityMediaBlock
       alt={post.title}
       analyticsTarget={
-        displayMediaType === "video" ? { targetId: post.id, targetType: "post" } : undefined
+        displayMediaType === "video"
+          ? {
+              targetId: post.id,
+              targetType: "post",
+              distributionExposureId: post.distribution_exposure_id,
+            }
+          : undefined
       }
       enableFeedAutoplay={enableFeedAutoplay}
       footer={footer}
@@ -131,7 +138,13 @@ export const ProfessionalReplyMedia = ({
       alt="Mídia da resposta profissional"
       className={reply.media_type === "video" ? "md:max-w-[300px]" : undefined}
       analyticsTarget={
-        reply.media_type === "video" ? { targetId: reply.id, targetType: "reply" } : undefined
+        reply.media_type === "video"
+          ? {
+              targetId: reply.id,
+              targetType: "reply",
+              distributionExposureId: reply.distribution_exposure_id,
+            }
+          : undefined
       }
       enableFeedAutoplay={enableFeedAutoplay}
       footer={footer}
@@ -156,10 +169,12 @@ export const ProfessionalReplyPreview = ({
 }) => {
   const reply = post.highlighted_professional_reply;
   const [replyExpanded, setReplyExpanded] = useState(false);
-  const postHref = communityPostDetailHref(post);
+  const postHref = reply?.distribution_exposure_id
+    ? featuredDiscussionHref(communityPostDetailHref(post), reply)
+    : communityPostDetailHref(post);
   const isPatientAuthoredPost = post.author.role === "paciente";
 
-  if (!reply || !isPatientAuthoredPost) return null;
+  if (!reply || (!isPatientAuthoredPost && !reply.distribution_exposure_id)) return null;
 
   const profileHref = `/psicologos/${reply.author.id}`;
   const handleProfileNavigationClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
@@ -176,6 +191,7 @@ export const ProfessionalReplyPreview = ({
       return;
     }
 
+    recordDistributionProfileEntry(reply.author.id, reply.distribution_exposure_id);
     rememberCommunityFeedScrollPosition(post.id);
   };
   const replyWhatsappCta = reply.author.whatsapp_url ? (
@@ -188,6 +204,7 @@ export const ProfessionalReplyPreview = ({
         path: postHref,
         targetId: reply.id,
         targetType: "post_reply",
+        distributionExposureId: reply.distribution_exposure_id,
       }}
     />
   ) : null;
@@ -325,8 +342,12 @@ const PostCardContent = ({
   const voteMutation = useVotePost(post.id);
   const saveMutation = useSavePost(post.id);
   const conversion = useProgressiveConversion();
-  const postDetailHref = communityPostDetailHref(post);
   const highlightedReply = post.highlighted_professional_reply;
+  const selectedResponse = Boolean(highlightedReply?.distribution_exposure_id);
+  const postDetailHref =
+    selectedResponse && highlightedReply
+      ? featuredDiscussionHref(communityPostDetailHref(post), highlightedReply)
+      : communityPostDetailHref(post);
   const hasPostMedia = Boolean(post.media_url || (post.media_items ?? []).length > 0);
   const hasVideoContact = post.media_type === "video" && Boolean(post.media_url);
   const psychologistProfileHref = isPsychologistPost ? `/psicologos/${post.author.id}` : undefined;
@@ -341,6 +362,7 @@ const PostCardContent = ({
           path: postDetailHref,
           targetId: post.id,
           targetType: "community_post",
+          distributionExposureId: post.distribution_exposure_id,
         }}
       />
     ) : null;
@@ -362,7 +384,7 @@ const PostCardContent = ({
     target: postSocialTarget,
   });
   const highlightedReplyHref = highlightedReply
-    ? `${postDetailHref}?focusReplyId=${encodeURIComponent(highlightedReply.id)}#reply-${highlightedReply.id}`
+    ? featuredDiscussionHref(communityPostDetailHref(post), highlightedReply)
     : postDetailHref;
   const highlightedReplySocialTarget =
     highlightedReply &&
@@ -487,6 +509,7 @@ const PostCardContent = ({
       return;
     }
 
+    recordDistributionProfileEntry(post.author.id, post.distribution_exposure_id);
     rememberPostNavigation();
   };
   const handleCardClick = (event: ReactMouseEvent<HTMLElement>) => {
@@ -516,12 +539,14 @@ const PostCardContent = ({
   const mediaBeforeActions = isPsychologistPost && hasPostMedia;
   const mediaContent = (
     <div className="mt-4 grid gap-3">
-      <PostMedia
-        enableFeedAutoplay
-        footer={hasVideoContact ? authorWhatsappCta : undefined}
-        overlayAction={postOverlayAction}
-        post={post}
-      />
+      {!selectedResponse ? (
+        <PostMedia
+          enableFeedAutoplay
+          footer={hasVideoContact ? authorWhatsappCta : undefined}
+          overlayAction={postOverlayAction}
+          post={post}
+        />
+      ) : null}
       <ProfessionalReplyPreview
         enableFeedAutoplay
         overlayAction={highlightedReplyOverlayAction}
@@ -649,51 +674,5 @@ const PostCardContent = ({
       {mediaBeforeActions ? null : mediaContent}
       {lectumDownloadDialog}
     </article>
-  );
-};
-
-export const InfinitePostLoader = ({
-  hasNextPage,
-  isLoading,
-  label,
-  onLoadMore,
-}: {
-  hasNextPage: boolean;
-  isLoading: boolean;
-  label: string;
-  onLoadMore: () => void;
-}) => {
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!hasNextPage || isLoading) return;
-
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          onLoadMore();
-        }
-      },
-      { rootMargin: "520px 0px" },
-    );
-
-    observer.observe(sentinel);
-
-    return () => observer.disconnect();
-  }, [hasNextPage, isLoading, onLoadMore]);
-
-  if (!hasNextPage && !isLoading) return null;
-
-  return (
-    <div className="grid min-h-10 place-items-center py-2" ref={sentinelRef}>
-      {isLoading ? (
-        <LoadingState label={label} />
-      ) : (
-        <span className="sr-only">Carregar mais posts automaticamente</span>
-      )}
-    </div>
   );
 };
