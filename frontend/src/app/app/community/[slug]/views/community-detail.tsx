@@ -30,6 +30,8 @@ import { ContentVideoScope } from "@/components/community/content-video-host";
 import { FeedObservationBoundary } from "@/components/community/feed-observation-boundary";
 import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
+import { filterContentPosts } from "@/components/content-preferences/content-exclusion-filter";
+import { useContentExclusions } from "@/components/content-preferences/use-content-exclusions";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -135,9 +137,11 @@ export const CommunityDetailLogic = ({
     }),
     [communitySearchOpen, deferredCommunitySearch, sort, sortPeriods.commented, sortPeriods.voted],
   );
+  const exclusions = useContentExclusions(sort === "featured" && !postsQueryParams.search);
   const adaptive = useAdaptiveCommunityFeed(
     Boolean(detail.data) && sort === "featured" && !postsQueryParams.search,
     slug,
+    exclusions,
   );
   const postsQuery = useInfiniteCommunityPosts(
     slug,
@@ -157,8 +161,8 @@ export const CommunityDetailLogic = ({
     () =>
       adaptive.active
         ? adaptive.videos.map((video) => video.post)
-        : flattenCommunityPostPages(postsQuery.data?.pages),
-    [adaptive.active, adaptive.videos, postsQuery.data?.pages],
+        : filterContentPosts(flattenCommunityPostPages(postsQuery.data?.pages), exclusions, false),
+    [adaptive.active, adaptive.videos, postsQuery.data?.pages, exclusions],
   );
   const sortedPosts = useMemo(
     () => (adaptive.active ? loadedPosts : sortCommunityPosts(loadedPosts, sort, sortPeriods)),

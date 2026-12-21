@@ -1440,3 +1440,21 @@ A pergunta contextual tambem respeita temas recusados pelo visitante.
 Esta escolha nao concede permissao de medicao e nao cria evento, exposicao ou
 resultado. Backend precede frontend no rollout; controles permanecem pendentes.
 Sem migracao, dependencia, flag nova, push ou deploy.
+## Complemento TASK-461: preferencias durante a navegacao
+
+As listas explicitas confirmadas passam a projetar o historico de exibicao ja
+carregado, inclusive os avatares auxiliares. A mesma entrega alimenta feed e
+reels. Respostas em voo recebem o mesmo filtro antes de serem exibidas.
+O filtro nao muda a ordem relativa, escolhe outro video, fecha observacoes,
+registra passagem, concede exposicao ou movimenta a fila comercial.
+
+O servidor permanece autoritativo na retomada e no avanco; membros ocultados
+nao exigem uma passagem sintetica para liberar a proxima consulta. Restaurar
+uma preferencia reabre a possibilidade de consultar uma entrega antes esgotada.
+Temas ocultados so restringem a home, nao a comunidade acessada diretamente.
+Busca e seguindo mantem seus contratos explicitos.
+
+Preferencias de visitante usam assinatura do armazenamento local via
+useSyncExternalStore, sem identificar ou medir o visitante. Listas da conta
+usam caches separados por usuario. Nenhuma escolha local e importada no login.
+Os menus visuais e a pagina de preferencias ainda nao sao declarados concluidos.

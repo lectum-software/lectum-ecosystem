@@ -27,8 +27,10 @@ import { ContentVideoScope } from "@/components/community/content-video-host";
 import { FeedObservationBoundary } from "@/components/community/feed-observation-boundary";
 import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
+import { filterContentPosts } from "@/components/content-preferences/content-exclusion-filter";
 import { ContextualThemeQuestion } from "@/components/content-preferences/contextual-theme-question";
 import { ThemeSelectionOnboarding } from "@/components/content-preferences/theme-selection-onboarding";
+import { useContentExclusions } from "@/components/content-preferences/use-content-exclusions";
 import { useHomeThemeOnboarding } from "@/components/content-preferences/use-home-theme-onboarding";
 import { useHomeThemeQuestion } from "@/components/content-preferences/use-home-theme-question";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
@@ -147,6 +149,9 @@ export const CommunityFeedLogic = ({
     pathname === "/" && !selectedCommunitySlug && !isPsychologistUser && !suppressPublishOnboarding,
     currentUser?.id ?? null,
   );
+  const exclusions = useContentExclusions(
+    sort === "featured" && scope === "all" && !deferredSearch,
+  );
   const adaptive = useAdaptiveCommunityFeed(
     themeOnboarding.ready &&
       variationSeed > 0 &&
@@ -154,6 +159,7 @@ export const CommunityFeedLogic = ({
       scope === "all" &&
       !deferredSearch,
     selectedCommunitySlug,
+    exclusions,
   );
   const feed = useInfiniteCommunityFeedPosts(
     query,
@@ -170,8 +176,12 @@ export const CommunityFeedLogic = ({
     () =>
       adaptive.active
         ? adaptive.videos.map((video) => video.post)
-        : flattenCommunityPostPages(feed.data?.pages),
-    [adaptive.active, adaptive.videos, feed.data?.pages],
+        : filterContentPosts(
+            flattenCommunityPostPages(feed.data?.pages),
+            exclusions,
+            !selectedCommunitySlug,
+          ),
+    [adaptive.active, adaptive.videos, feed.data?.pages, exclusions, selectedCommunitySlug],
   );
   const replyTip = usePsychologistReplyTip(loadedPosts, JSON.stringify(query));
   const posts = loadedPosts;

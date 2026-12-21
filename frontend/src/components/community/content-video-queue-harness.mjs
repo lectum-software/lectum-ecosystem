@@ -15,6 +15,8 @@ const modules = {
   "@/api/req/posts": "exports.getPostContentVideos = (...args) => window.requestVideos(...args);",
   "./use-adaptive-community-feed":
     "exports.useAdaptiveCommunityFeed = (enabled,slug) => { window.adaptiveArgs={enabled,slug};return window.adaptive; };",
+  "@/components/content-preferences/use-content-exclusions":
+    "exports.useContentExclusions = () => ({ professionalIds: [], communityIds: [] });",
   "@/components/analytics/distribution-observation-events":
     "exports.markDistributionObservationFinished = id => window.passed.push(id);",
   "./use-discussion-video-source": ts.transpileModule(

@@ -6,7 +6,117 @@ const { createFeedDeliverySession } = await import("./feed-delivery-session.ts")
 const video = (id, professionalId = id) => ({
   exposureId: id,
   professionalId,
-  post: { id: "same-post" },
+  post: { id: "same-post", community: { id: "theme" }, author: { id: professionalId } },
+});
+test("confirmed exclusions prune older batches and avatars without inventing observations", async () => {
+  const h = harness();
+  await h.session.start();
+  h.observed.add("a");
+  h.observed.add("b");
+  const latest = video("c");
+  latest.post.other_professional_reply_authors = [{ id: "a" }, { id: "d" }];
+  h.result({ status: "ready", revision: 1, videos: [latest] });
+  await h.session.loadMore();
+  assert.equal(h.session.getSnapshot().videos.length, 3);
+  const calls = [...h.calls];
+  assert.equal(h.session.setExclusions({ professionalIds: ["a"], communityIds: [] }, true), true);
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.exposureId),
+    ["b", "c"],
+  );
+  assert.deepEqual(h.session.getSnapshot().videos[1].post.other_professional_reply_authors, [
+    { id: "d" },
+  ]);
+  assert.deepEqual(latest.post.other_professional_reply_authors, [{ id: "a" }, { id: "d" }]);
+  assert.deepEqual(h.calls, calls);
+  assert.equal(h.observed.has("c"), false);
+  const revision = h.session.getSnapshot().revision;
+  assert.equal(
+    h.session.setExclusions({ professionalIds: ["a", "a"], communityIds: [] }, true),
+    false,
+  );
+  assert.equal(h.session.getSnapshot().revision, revision);
+});
+
+test("hidden current members do not require a fabricated passage to resume discovery", async () => {
+  const h = harness();
+  await h.session.start();
+  h.session.setExclusions({ professionalIds: ["a", "b"], communityIds: [] }, true);
+  h.resumed({ status: "exhausted", revision: 0, videos: [] });
+  h.result({ status: "ready", revision: 1, videos: [video("c")] });
+  await h.session.loadMore();
+  assert.deepEqual(h.calls, ["start", "advance"]);
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.professionalId),
+    ["c"],
+  );
+  assert.equal(h.observed.size, 0);
+});
+
+test("an in-flight response cannot reintroduce a newly hidden professional", async () => {
+  let release;
+  const session = createFeedDeliverySession(
+    {
+      start: () =>
+        new Promise((resolve) => {
+          release = resolve;
+        }),
+      dispose() {},
+    },
+    () => false,
+  );
+  const pending = session.start();
+  session.setExclusions({ professionalIds: ["a"], communityIds: [] }, true);
+  release({ status: "ready", revision: 0, videos: [video("a"), video("b")] });
+  await pending;
+  assert.deepEqual(
+    session.getSnapshot().videos.map((v) => v.professionalId),
+    ["b"],
+  );
+});
+
+test("hiding one theme does not remove the same professional's history in another theme", async () => {
+  const h = harness();
+  const first = video("a");
+  first.post.community.id = "keep";
+  h.result({ status: "ready", revision: 0, videos: [first] });
+  await h.session.start();
+  h.observed.add("a");
+  h.result({ status: "ready", revision: 1, videos: [video("a2", "a")] });
+  await h.session.loadMore();
+  h.session.setExclusions({ professionalIds: [], communityIds: ["theme"] }, true);
+  h.result({ status: "exhausted", revision: 1, videos: [] });
+  await h.session.resume();
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.exposureId),
+    ["a"],
+  );
+});
+
+test("theme exclusions are home-only and restoration reopens an exhausted delivery", async () => {
+  const h = harness();
+  await h.session.start();
+  assert.equal(
+    h.session.setExclusions({ professionalIds: [], communityIds: ["theme"] }, false),
+    false,
+  );
+  assert.equal(h.session.getSnapshot().videos.length, 2);
+  h.session.setExclusions({ professionalIds: [], communityIds: ["theme"] }, true);
+  assert.equal(h.session.getSnapshot().videos.length, 0);
+  h.resumed({ status: "exhausted", revision: 0, videos: [] });
+  h.result({ status: "exhausted", revision: 1, videos: [] });
+  await h.session.loadMore();
+  assert.equal(h.session.getSnapshot().hasNext, false);
+  h.session.setExclusions({ professionalIds: [], communityIds: [] }, true);
+  assert.equal(h.session.getSnapshot().hasNext, true);
+  h.result({ status: "ready", revision: 2, videos: [video("c")] });
+  await h.session.resume();
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.professionalId),
+    ["c"],
+  );
+  h.session.dispose();
+  assert.equal(h.session.setExclusions({ professionalIds: ["c"], communityIds: [] }, true), false);
 });
 function harness() {
   let result = { status: "ready", revision: 0, videos: [video("a"), video("b")] };

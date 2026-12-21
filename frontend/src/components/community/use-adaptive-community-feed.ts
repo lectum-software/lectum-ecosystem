@@ -11,6 +11,10 @@ import {
   distributionObservationFinished,
   subscribeDistributionObservations,
 } from "@/components/analytics/distribution-observation-events";
+import {
+  type ContentExclusions,
+  EMPTY_CONTENT_EXCLUSIONS,
+} from "@/components/content-preferences/content-exclusion-filter";
 import { useMeasurementScope } from "@/components/privacy/measurement-boundary";
 import { ANALYTICS_SESSION_READY_EVENT } from "@/utils/analytics-session";
 
@@ -39,7 +43,11 @@ function stateId(owner: string, context: FeedFlowContext) {
   }
 }
 
-export function useAdaptiveCommunityFeed(enabled: boolean, communitySlug?: string | null) {
+export function useAdaptiveCommunityFeed(
+  enabled: boolean,
+  communitySlug?: string | null,
+  exclusions: ContentExclusions = EMPTY_CONTENT_EXCLUSIONS,
+) {
   const scope = useMeasurementScope();
   const key = enabled && scope ? JSON.stringify([scope, communitySlug ?? null]) : null;
   const session = useRef<Session | null>(null);
@@ -92,6 +100,10 @@ export function useAdaptiveCommunityFeed(enabled: boolean, communitySlug?: strin
       document.removeEventListener("visibilitychange", resume);
     };
   }, [key, communitySlug]);
+  useEffect(() => {
+    const flow = session.current;
+    if (key && flow?.setExclusions(exclusions, !communitySlug)) void flow.resume();
+  }, [key, communitySlug, exclusions]);
   const snapshot = !key ? fallback : value.key === key ? value.snapshot : initial;
   const loadMore = useCallback(
     () => session.current?.loadMore() ?? Promise.resolve({ pending: true }),

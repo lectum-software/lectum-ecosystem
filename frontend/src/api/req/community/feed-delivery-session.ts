@@ -1,3 +1,9 @@
+import {
+  type ContentExclusions,
+  contentExclusionFilter,
+  contentExclusionsKey,
+  EMPTY_CONTENT_EXCLUSIONS,
+} from "@/components/content-preferences/content-exclusion-filter";
 import type { FeedFlowResponse } from "./feed-flow-contract";
 import type { createFeedFlowController } from "./feed-flow-controller";
 
@@ -27,6 +33,11 @@ export function createFeedDeliverySession(
     error: false,
   };
   let current: FeedDeliveryVideo[] = [];
+  let exclusionsKey = contentExclusionsKey(EMPTY_CONTENT_EXCLUSIONS);
+  let filter = contentExclusionFilter(EMPTY_CONTENT_EXCLUSIONS, true);
+  const allowed = (video: FeedDeliveryVideo) => filter.allows(video.post, video.professionalId);
+  const visible = (videos: FeedDeliveryVideo[]) =>
+    videos.filter(allowed).map((video) => ({ ...video, post: filter.project(video.post) }));
   let busy = false;
   let disposed = false;
   let requested = false;
@@ -43,7 +54,7 @@ export function createFeedDeliverySession(
     const remaining = new Set(delivery.videos.map((video) => video.exposureId));
     const removed = new Set(
       current
-        .filter((video) => !remaining.has(video.exposureId))
+        .filter((video) => allowed(video) && !remaining.has(video.exposureId))
         .map((video) => video.professionalId),
     );
     const history = append
@@ -53,7 +64,10 @@ export function createFeedDeliverySession(
     current = delivery.videos;
     update({
       status: "active",
-      videos: [...history.filter((video) => !replaced.has(video.exposureId)), ...delivery.videos],
+      videos: visible([
+        ...history.filter((video) => !replaced.has(video.exposureId)),
+        ...delivery.videos,
+      ]),
       revision: state.revision + 1,
       error: false,
     });
@@ -67,7 +81,8 @@ export function createFeedDeliverySession(
       return { pending: true };
     }
     if (action === "advance") {
-      if (current.some((video) => !observed(video.exposureId))) return { pending: true };
+      if (current.some((video) => allowed(video) && !observed(video.exposureId)))
+        return { pending: true };
     }
     busy = true;
     if (action === "advance") update({ loadingMore: true });
@@ -109,7 +124,11 @@ export function createFeedDeliverySession(
         void run("resume");
       } else if (observationPending && !disposed) {
         observationPending = false;
-        if (requested && !state.error && current.every((video) => observed(video.exposureId)))
+        if (
+          requested &&
+          !state.error &&
+          current.every((video) => !allowed(video) || observed(video.exposureId))
+        )
           void run("advance");
       }
     }
@@ -124,6 +143,21 @@ export function createFeedDeliverySession(
     },
     start: () => run("start"),
     resume: () => run("resume"),
+    setExclusions(value: ContentExclusions, home: boolean) {
+      if (disposed) return false;
+      const scoped = { ...value, communityIds: home ? value.communityIds : [] };
+      const key = contentExclusionsKey(scoped);
+      if (key === exclusionsKey) return false;
+      exclusionsKey = key;
+      filter = contentExclusionFilter(scoped, home);
+      update({
+        videos: visible(state.videos),
+        revision: state.revision + 1,
+        hasNext: state.status === "active" ? true : state.hasNext,
+      });
+      // The next resume/advance remains authoritative; this never closes an observation.
+      return true;
+    },
     loadMore: () => run("advance"),
     sessionReady() {
       if (disposed || state.status === "active") return;
@@ -132,7 +166,11 @@ export function createFeedDeliverySession(
     },
     observationChanged() {
       if (busy) observationPending = true;
-      if (requested && !busy && !current.some((video) => !observed(video.exposureId)))
+      if (
+        requested &&
+        !busy &&
+        !current.some((video) => allowed(video) && !observed(video.exposureId))
+      )
         void run("advance");
     },
     dispose() {
