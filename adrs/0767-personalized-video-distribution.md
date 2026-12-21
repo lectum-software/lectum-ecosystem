@@ -910,3 +910,33 @@ PostgreSQL/HTTP e 19 unitarios), check geral, build backend e saude compilada
 aprovados. /health, /ready e /ping 200. Teste frontend de timeout oscilou no
 primeiro check; passou isoladamente e no segundo check geral, sem alteracao.
 Sem push, deploy ou ativacao do feed publico.
+
+## TASK-443 - Snapshot interno da dobra
+
+Tabela aditiva distribution_feed_states armazena somente os membros emitidos,
+contadores, encerramento e referencias de entrega. Identidade e contexto sao
+metadados do servidor; gravacoes conferem as exposicoes reais, incluindo video,
+profissional, visitante, ativacao e superficie. Nao ha endpoint para aceitar
+contadores, encerramento ou candidatos arbitrarios do navegador.
+
+Leituras e gravacoes exigem permissao atual, conta ativa e isolamento de visitante.
+Navegador deslogado com identidade ja vinculada nao reutiliza o estado da conta.
+Revision compare-and-swap impede duas abas de sobrescrever o mesmo progresso.
+Conflito devolve null e exige reler/recalcular, nunca sobrescrever cegamente.
+
+Validade fixa de 90 dias desde a criacao, sem prolongar por update. Limpeza interna
+limitada a 1000 snapshots por chamada, por ativacao, sem apagar eventos brutos,
+resultados ou agregados. A chamada pelo ciclo operacional ainda precisa ser ligada
+antes de ativar publicamente; expirados nunca sao usados na retomada.
+
+Migration apenas cria tabela vazia e indices, sem backfill nem locks de alteracao
+de dados existentes. Volume previsto: um snapshot por fluxo de feed, no maximo
+cinco membros por snapshot; substituir com CAS, nao criar a cada heartbeat.
+Aplicar migration antes do backend novo. Rollback de codigo conserva tabela e
+compatibilidade com backend antigo. Sem flags/dependencias/layout novos.
+Ainda faltam orquestracao, historico de paginacao e transporte publico das dobras.
+
+Validacao TASK-443 (0.1.984): migration local aplicada por db:migrate; 18 testes
+reais PostgreSQL aprovados sem skips, incluindo retomada persistida apos contato,
+CAS concorrente e permissao real. Check geral, build backend e saude compilada
+(/health, /ready, /ping 200) aprovados. Sem push/deploy/ativacao.

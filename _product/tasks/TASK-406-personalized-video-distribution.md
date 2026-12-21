@@ -139,6 +139,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
 - TASK-442 conecta a evidencia individual ao compositor interno: retencao/perfil,
   observacao pendente, segunda chance e exclusao de contato confirmado.
   Estado de encerramento precisa vir do servidor; persistencia e rota pendentes.
+- TASK-443 persiste os membros e contadores da dobra com identidade, contexto,
+  revisao concorrente e validade de 90 dias. Orquestracao publica, fechamento
+  automatico e historicos de paginacao ainda precisam ser conectados.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

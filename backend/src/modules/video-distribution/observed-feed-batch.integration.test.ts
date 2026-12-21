@@ -7,6 +7,8 @@ import {
 } from "@/infra/video-stream/reference";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import type { FeedBatchSelection } from "./feed-batch-service";
+import { testFeedState } from "./feed-state.integration-support";
+import { DistributionFeedStateRepository } from "./feed-state-repository";
 import {
   createObservedFeedBatch,
   type ObservedFeedBatchInput,
@@ -149,6 +151,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     const previous: ObservedFeedMember[] = [];
     for (const member of first.members) previous.push(await observe(member));
     const before = structuredClone(previous);
+    await testFeedState(t, db, activationId, viewer, previous);
     await t.test(
       "open and unmeasured observations stay pending, even with a close marker",
       async () => {
@@ -193,11 +196,29 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
         );
         assert.deepEqual(previous, before);
         assert.deepEqual(await service.next(viewer, { ...input, previous }), next);
+        const states = new DistributionFeedStateRepository(db, activationId);
+        const feedContext = { surface: "home" as const, communitySlug: null };
+        const saved = await states.create(viewer, feedContext, previous);
+        assert.ok(saved);
+        const resumed = await new DistributionFeedStateRepository(db, activationId).read(
+          viewer,
+          feedContext,
+          saved.id,
+        );
+        assert.ok(resumed);
+        assert.deepEqual(await service.next(viewer, { ...input, previous: resumed.members }), next);
       },
     );
     await t.test(
       "a confirmed WhatsApp departure removes only that professional before the worker",
       async () => {
+        const feedContext = { surface: "home" as const, communitySlug: null };
+        const saved = await new DistributionFeedStateRepository(db, activationId).create(
+          viewer,
+          feedContext,
+          previous,
+        );
+        assert.ok(saved);
         await db.contact_request.create({
           data: {
             psychologist_id: a,
@@ -205,7 +226,13 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
             distribution_confirmed: true,
           },
         });
-        const next = await service.next(viewer, { ...input, previous });
+        const restored = await new DistributionFeedStateRepository(db, activationId).read(
+          viewer,
+          feedContext,
+          saved.id,
+        );
+        assert.ok(restored);
+        const next = await service.next(viewer, { ...input, previous: restored.members });
         assert.equal(next.status, "ready");
         assert.deepEqual(
           next.members.map((member) => member.professionalId),
@@ -314,6 +341,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
       );
     });
   } finally {
+    await db.distribution_feed_state.deleteMany({ where: { activation_id: activationId } });
     await db.distribution_video_exposure.deleteMany({ where: { activation_id: activationId } });
     await db.distribution_initial_position.deleteMany({ where: { activation_id: activationId } });
     await db.distribution_activation.deleteMany({ where: { id: activationId } });
