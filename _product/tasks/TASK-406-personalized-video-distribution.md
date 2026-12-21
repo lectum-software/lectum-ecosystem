@@ -310,3 +310,12 @@ modulo, rodada adicional com 37 testes de catalogo, check raiz, build e smoke
 compilado aprovados. Reset, visitante distinto e midia substituida testados.
 Transicao de reload e exclusao entre superficies na mesma rolagem ainda pendem
 de integracao do ciclo. Sem nova migration, ativacao ou publicacao.
+
+## Progresso local TASK-473
+
+Inicio persistido do fluxo conecta memorias recentes entre superficies sem
+retirar videos do catalogo. Transferencia de identidade preserva horario da
+observacao. Testes reais cobrem esgotamento na rolagem e disponibilidade em
+novo fluxo, isolamento, permissao e estabilidade nas revisoes. Check raiz,
+build backend e smoke compilado aprovados. Fechamento generico de observacoes
+fora do feed e transicao explicita de reload continuam pendentes.

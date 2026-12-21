@@ -97,10 +97,12 @@ export class DistributionContactResults {
                   },
                 });
               }
-              await tx.distribution_video_memory.updateMany({
-                where: { visitor_key: guestKey, actor_user_id: null },
-                data: { actor_user_id: actorId },
-              });
+              // Ownership transfer is not fresh viewing evidence. Preserve updated_at.
+              await tx.$executeRaw`
+                UPDATE distribution_video_memory
+                SET actor_user_id = ${actorId}
+                WHERE visitor_key = ${guestKey} AND actor_user_id IS NULL
+              `;
               await tx.distribution_learning_boundary.updateMany({
                 where: { visitor_key: guestKey, actor_user_id: null },
                 data: { actor_user_id: actorId },

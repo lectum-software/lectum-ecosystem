@@ -3,6 +3,9 @@ import { randomUUID } from "node:crypto";
 import type { TestContext } from "node:test";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { videoAssetIdFromReference } from "@/infra/video-stream/reference";
+import { DistributionExposureRepository } from "./exposure-repository";
+import { exposureVideoKey } from "./exposure-video-identity";
+import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
 import { createPersistedFeedFlow } from "./persisted-feed-flow";
 import { DistributionProfileEntries } from "./profile-entry-service";
 
@@ -23,6 +26,8 @@ export async function testPersistedFeedFlow(
   assert.equal(first.status, "ready");
   if (first.status !== "ready") throw new Error("Expected initial feed");
   let state = first.state;
+  const startedAt = state.startedAt;
+  assert.ok(startedAt instanceof Date);
   const interested = async (exposureId: string) =>
     assert.equal(
       await profiles.record(viewer, {
@@ -85,6 +90,7 @@ export async function testPersistedFeedFlow(
     const winner = results.find((result) => result.status === "ready");
     assert.ok(winner && winner.status === "ready");
     state = winner.state;
+    assert.deepEqual(state.startedAt, startedAt);
     assert.equal(state.revision, 1);
     assert.equal(state.history.deliveredVideoIds.length, 4);
     assert.equal(new Set(state.history.deliveredVideoIds).size, 4);
@@ -194,4 +200,58 @@ export async function testPersistedFeedFlow(
     });
     assert.equal(hidden.status, "exhausted");
   });
+  await t.test(
+    "watching other responses exhausts this flow, not the visitor's catalog",
+    async () => {
+      const visitor = { ...viewer, visitorKey: randomUUID() };
+      const opened = await flow().start(visitor, input);
+      if (opened.status !== "ready") throw new Error("Expected fresh flow");
+      const catalog = new DistributionFeedCandidatesRepository(db);
+      const issuedAt = new Date();
+      const measurements = new DistributionExposureRepository(
+        db,
+        activationId,
+        async () => true,
+        () => new Date(issuedAt.getTime() + 6000),
+      );
+      for (const member of opened.state.members) {
+        await profiles.record(visitor, { exposureId: member.exposureId, eventId: randomUUID() });
+        for (const kind of ["original", "response"] as const) {
+          const page = await catalog.page({ professionalId: member.professionalId, kind });
+          assert.equal(page.nextAfterId, null, "test fixture fits one page");
+          for (const candidate of page.candidates)
+            await measurements.record(
+              visitor,
+              {
+                id: randomUUID(),
+                professionalId: candidate.professionalId,
+                videoKey: exposureVideoKey(candidate),
+                contextKey: "community:reels:qa",
+                issuedAt,
+                durationMs: 20000,
+              },
+              [
+                {
+                  startMs: 0,
+                  endMs: 5000,
+                  mediaStartMs: 0,
+                  mediaEndMs: 5000,
+                  playbackRate: 1,
+                  visibleFraction: 0.8,
+                  playing: true,
+                  buffering: false,
+                  documentVisible: true,
+                },
+              ],
+            );
+        }
+      }
+      const next = await flow().advance(visitor, opened.state.id, opened.state.revision, input);
+      assert.equal(next.status, "exhausted");
+      if (next.status !== "exhausted") throw new Error("Expected observed catalog exclusion");
+      assert.deepEqual(next.state.startedAt, opened.state.startedAt);
+      const fresh = await flow().start(visitor, input);
+      assert.equal(fresh.status, "ready", "a new flow can still reach previously seen videos");
+    },
+  );
 }

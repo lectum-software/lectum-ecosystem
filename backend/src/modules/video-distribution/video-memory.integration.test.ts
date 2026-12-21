@@ -77,6 +77,22 @@ test("minimal video memory respects evidence, ownership and reset boundaries", {
         await repo.record(viewer, item, [interval(5000)]);
         const read = await memory.read(viewer, [item.videoKey, `${item.videoKey}:new-media`]);
         assert.deepEqual([...read.seenVideoKeys], [item.videoKey]);
+        assert.equal(read.recentVideoKeys.size, 0, "history alone does not exclude a video");
+        const marker = await db.distribution_video_memory.findFirstOrThrow({
+          where: { activation_id: activationId, video_key: item.videoKey },
+        });
+        assert.deepEqual(
+          [...(await memory.read(viewer, [item.videoKey], marker.updated_at)).recentVideoKeys],
+          [item.videoKey],
+        );
+        const later = await memory.read(
+          viewer,
+          [item.videoKey],
+          new Date(marker.updated_at.getTime() + 1),
+        );
+        assert.equal(later.recentVideoKeys.size, 0);
+        assert.equal(later.seenVideoKeys.has(item.videoKey), true);
+        await assert.rejects(memory.read(viewer, [item.videoKey], new Date(Number.NaN)));
         assert.equal(
           await db.distribution_video_memory.count({
             where: {
@@ -191,6 +207,9 @@ test("minimal video memory respects evidence, ownership and reset boundaries", {
           () => new Date(fresh.issuedAt.getTime() + 6000),
         );
         await clock.record(guestViewer, fresh, [interval(5000)]);
+        const beforeClaim = await db.distribution_video_memory.findFirstOrThrow({
+          where: { activation_id: activationId, video_key: fresh.videoKey },
+        });
         const contact = await db.contact_request.create({
           data: {
             user_id: actor,
@@ -201,6 +220,11 @@ test("minimal video memory respects evidence, ownership and reset boundaries", {
           },
         });
         await results.record(contact.id);
+        const afterClaim = await db.distribution_video_memory.findFirstOrThrow({
+          where: { activation_id: activationId, video_key: fresh.videoKey },
+        });
+        assert.deepEqual(afterClaim.updated_at, beforeClaim.updated_at);
+        assert.equal(afterClaim.actor_user_id, actor);
         const read = await memory.read(viewer, [old.videoKey, fresh.videoKey]);
         assert.deepEqual([...read.seenVideoKeys], [fresh.videoKey]);
         assert.equal((await memory.read(guestViewer, [fresh.videoKey])).permitted, false);

@@ -50,6 +50,7 @@ export class DistributionPersistedFeedFlow {
       professionalIds: await this.professionals.list(this.context.communitySlug ?? undefined),
       communitySlug: this.context.communitySlug ?? undefined,
       previous: state?.members ?? [],
+      flowStartedAt: state?.startedAt,
       seenVideoIds: new Set(),
       // Delivered is not watched/skipped: this only avoids repetition in this flow.
       skippedVideoIds: new Set([

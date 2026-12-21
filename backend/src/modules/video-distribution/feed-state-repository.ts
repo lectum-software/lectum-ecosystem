@@ -206,6 +206,7 @@ export class DistributionFeedStateRepository {
       return {
         id,
         revision: 0,
+        startedAt: now,
         batchNumber: parsed.data.length ? 1 : 0,
         members: parsed.data,
         history: await this.history(tx, id, parsed.data),
@@ -234,6 +235,7 @@ export class DistributionFeedStateRepository {
           ? {
               id: row.id,
               revision: row.revision,
+              startedAt: row.created_at,
               batchNumber: row.batch_number,
               members: parsed.data,
               history: await this.history(tx, row.id, parsed.data),
@@ -293,6 +295,7 @@ export class DistributionFeedStateRepository {
       return {
         id,
         revision: expectedRevision + 1,
+        startedAt: existing.created_at,
         batchNumber,
         members: parsed.data,
         history: await this.history(tx, id, parsed.data),

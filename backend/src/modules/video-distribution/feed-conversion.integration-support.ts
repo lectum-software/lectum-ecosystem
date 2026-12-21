@@ -221,6 +221,34 @@ export async function verifyFeedConversion(
         assert.equal((await service.next(viewer, request)).members[0].videoId, rows[0].key);
         await measure(0, 1999, true);
         assert.equal((await service.next(viewer, request)).members[0].videoId, rows[0].key);
+        const markers = await db.distribution_video_memory.findMany({
+          where: { activation_id: activationId, visitor_key: `v:${memoryVisitor}` },
+        });
+        const currentFlow = {
+          ...request,
+          flowStartedAt: new Date(Math.min(...markers.map((m) => m.updated_at.getTime()))),
+        };
+        assert.equal((await service.next(viewer, currentFlow)).members.length, 0);
+        assert.equal(
+          (
+            await service.next(viewer, {
+              ...request,
+              flowStartedAt: new Date(Math.max(...markers.map((m) => m.updated_at.getTime())) + 1),
+            })
+          ).members[0].videoId,
+          rows[0].key,
+          "an older memory still reorders but never permanently excludes",
+        );
+        assert.equal(
+          (await service.next({ ...viewer, visitorKey: randomUUID() }, currentFlow)).members[0]
+            .videoId,
+          rows[1].key,
+        );
+        assert.equal(
+          (await service.next({ ...viewer, measurementAllowed: false }, currentFlow)).members[0]
+            .videoId,
+          rows[1].key,
+        );
         assert.equal(
           (await service.next(viewer, { ...request, skippedVideoIds: new Set([rows[0].key]) }))
             .members[0].videoId,

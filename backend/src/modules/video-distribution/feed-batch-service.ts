@@ -19,6 +19,8 @@ export type FeedBatchInput = Omit<BatchInput, "professionals" | "contactedProfes
   // Trusted server candidate IDs, never accepted directly from a public request.
   professionalIds: readonly string[];
   communitySlug?: string;
+  // Persisted server boundary, never a browser-supplied timestamp.
+  flowStartedAt?: Date;
 };
 
 export type RankedCandidate = Readonly<FeedVideoCandidate> & { readonly key: string };
@@ -91,6 +93,7 @@ export class DistributionFeedBatch {
         }),
       });
     }
+    const seenVideoIds = new Set(input.seenVideoIds);
     if (this.memory && viewer.measurementAllowed) {
       const identities = new Map(
         [...byKey].map(([key, candidate]) => [key, exposureVideoKey(candidate)]),
@@ -98,12 +101,19 @@ export class DistributionFeedBatch {
       const keys = [...new Set(identities.values())];
       const seen = new Set<string>();
       const skipped = new Set<string>();
+      const recent = new Set<string>();
       for (let offset = 0; offset < keys.length; offset += 10000) {
-        const history = await this.memory.read(viewer, keys.slice(offset, offset + 10000));
+        const history = await this.memory.read(
+          viewer,
+          keys.slice(offset, offset + 10000),
+          input.flowStartedAt,
+        );
         if (!history.permitted) return { status: "disabled", members: [] };
         for (const key of history.seenVideoKeys) seen.add(key);
         for (const key of history.skippedVideoKeys) skipped.add(key);
+        for (const key of history.recentVideoKeys) recent.add(key);
       }
+      for (const [key, identity] of identities) if (recent.has(identity)) seenVideoIds.add(key);
       for (const professional of professionals)
         professional.videos = professional.videos.map((video) => ({
           ...video,
@@ -114,7 +124,7 @@ export class DistributionFeedBatch {
               : "unseen",
         }));
     }
-    const result = await this.resume.next(viewer, { ...input, professionals });
+    const result = await this.resume.next(viewer, { ...input, seenVideoIds, professionals });
     if (result.status === "pending") return result;
     return {
       status: "ready",

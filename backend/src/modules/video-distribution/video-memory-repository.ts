@@ -87,15 +87,18 @@ export class DistributionVideoMemory {
     private readonly mayMeasure = (userId: string) => allowsInternalMeasurement(true, userId),
   ) {}
 
-  async read(viewer: DistributionViewer, videoKeys: readonly string[]) {
+  async read(viewer: DistributionViewer, videoKeys: readonly string[], observedSince?: Date) {
     const empty = () => ({
       permitted: false,
       seenVideoKeys: new Set<string>(),
       skippedVideoKeys: new Set<string>(),
+      recentVideoKeys: new Set<string>(),
     });
     if (!viewer.measurementAllowed || (!viewer.userId && !viewer.visitorKey)) return empty();
     if (videoKeys.length > 10000 || videoKeys.some((key) => !key.trim() || key.length > 1024))
       throw new Error("Invalid video memory query");
+    if (observedSince && !Number.isFinite(observedSince.getTime()))
+      throw new Error("Invalid video memory boundary");
     return this.db.$transaction(
       async (tx) => {
         let owner: Prisma.distribution_video_memoryWhereInput;
@@ -130,7 +133,7 @@ export class DistributionVideoMemory {
             activation_id: this.activationId,
             video_key: { in: [...new Set(videoKeys)] },
           },
-          select: { video_key: true, seen: true, skipped: true },
+          select: { video_key: true, seen: true, skipped: true, updated_at: true },
         });
         const seenVideoKeys = new Set(rows.filter((row) => row.seen).map((row) => row.video_key));
         const skippedVideoKeys = new Set(
@@ -138,7 +141,12 @@ export class DistributionVideoMemory {
             .filter((row) => row.skipped && !seenVideoKeys.has(row.video_key))
             .map((row) => row.video_key),
         );
-        return { permitted: true, seenVideoKeys, skippedVideoKeys };
+        const recentVideoKeys = new Set(
+          rows
+            .filter((row) => observedSince && row.updated_at >= observedSince)
+            .map((row) => row.video_key),
+        );
+        return { permitted: true, seenVideoKeys, skippedVideoKeys, recentVideoKeys };
       },
       { isolationLevel: "RepeatableRead" },
     );

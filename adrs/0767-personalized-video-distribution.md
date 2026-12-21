@@ -1,5 +1,16 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-473: observacoes durante o fluxo
+
+O inicio persistido do fluxo delimita quais memorias novas tambem impedem
+repeticao na rolagem atual. Esse horario nao vem de parametros publicos.
+Memorias anteriores apenas ordenam ineditos, pulados e vistos; nao retiram
+videos do catalogo. Qualificacao em outras superficies usa a mesma identidade
+da midia. A transferencia de visitante para conta preserva o horario da
+memoria: vincular identidade nao equivale a assistir de novo.
+Sem alteracao da fila global, contagem de contatos, schema ou ativacao.
+Reload e fechamento generico fora do feed seguem como integracoes separadas.
+
 Data: 2026-12-19.
 Status: proposta tecnica baseada em requisitos aprovados; ativacao pendente.
 Relacionados: TASK-406, TASK-405, VIDEO-DISTRIBUTION-SPEC.
