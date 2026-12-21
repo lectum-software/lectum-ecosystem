@@ -1,0 +1,150 @@
+import { randomUUID } from "node:crypto";
+import type { PrismaClient } from "@/external/generated/prisma/client";
+import {
+  ContactedProfessionalsRepository,
+  type DistributionViewer,
+} from "./contacted-professionals-repository";
+import { DistributionExposureTracking } from "./exposure-tracking-service";
+import type { FeedBatchSelection } from "./feed-batch-service";
+import type { FeedRankingContext } from "./feed-conversion-ranking";
+import { DistributionFeedStateRepository, type FeedStateContext } from "./feed-state-repository";
+import {
+  createObservedFeedBatch,
+  type DistributionObservedFeedBatch,
+  type ObservedFeedMember,
+} from "./observed-feed-batch-service";
+
+type State = NonNullable<Awaited<ReturnType<DistributionFeedStateRepository["read"]>>>;
+export type FeedFlowInput = {
+  // Resolved by trusted server eligibility/preferences, never a public body.
+  professionalIds: readonly string[];
+  hiddenProfessionalIds: ReadonlySet<string>;
+};
+export type FeedFlowResult =
+  | { status: "ready" | "exhausted"; state: State }
+  | { status: "pending" | "disabled" | "conflict" | "unavailable" };
+
+// Internal lifecycle only. HTTP delivery, navigation closure and paging remain separate.
+export class DistributionPersistedFeedFlow {
+  constructor(
+    private readonly states: DistributionFeedStateRepository,
+    private readonly batches: DistributionObservedFeedBatch,
+    private readonly tracking: DistributionExposureTracking,
+    private readonly contacts: ContactedProfessionalsRepository,
+    private readonly context: FeedStateContext,
+  ) {
+    this.context = { ...context };
+  }
+
+  private async select(viewer: DistributionViewer, input: FeedFlowInput, state?: State) {
+    return this.batches.next(viewer, {
+      ...input,
+      communitySlug: this.context.communitySlug ?? undefined,
+      previous: state?.members ?? [],
+      seenVideoIds: new Set(),
+      // Delivered is not watched/skipped: this only avoids repetition in this flow.
+      skippedVideoIds: new Set([
+        ...(state?.history.deliveredVideoIds ?? []),
+        ...(state?.members.map((member) => member.videoId) ?? []),
+      ]),
+      recentPostIds: state?.history.recentPostIds ?? [],
+    });
+  }
+
+  private async issue(
+    viewer: DistributionViewer,
+    selection: Extract<FeedBatchSelection, { status: "ready" }>,
+  ) {
+    const members: ObservedFeedMember[] = [];
+    for (const member of selection.members) {
+      const issued = await this.tracking.issue(viewer, {
+        ...member.candidate,
+        id: randomUUID(),
+        issuedAt: new Date(),
+        expectedMediaUrl: member.candidate.mediaUrl,
+        surface: this.context.surface,
+      });
+      if (!issued) return null;
+      members.push({ ...member, ...issued, closed: false });
+    }
+    return members;
+  }
+
+  async start(viewer: DistributionViewer, input: FeedFlowInput): Promise<FeedFlowResult> {
+    if (!(await this.contacts.list(viewer, [])).permitted) return { status: "disabled" };
+    const selection = await this.select(viewer, input);
+    if (selection.status !== "ready") return { status: selection.status };
+    const members = await this.issue(viewer, selection);
+    if (!members) return { status: "unavailable" };
+    const state = await this.states.create(viewer, this.context, members);
+    return state
+      ? { status: members.length ? "ready" : "exhausted", state }
+      : { status: "disabled" };
+  }
+
+  async current(
+    viewer: DistributionViewer,
+    id: string,
+    input: FeedFlowInput,
+  ): Promise<FeedFlowResult> {
+    const state = await this.states.read(viewer, this.context, id);
+    if (!state) return { status: "disabled" };
+    const contacts = await this.contacts.list(
+      viewer,
+      state.members.map((member) => member.professionalId),
+    );
+    if (!contacts.permitted) return { status: "disabled" };
+    const eligible = new Set(input.professionalIds);
+    const members: ObservedFeedMember[] = [];
+    for (const member of state.members) {
+      if (
+        !eligible.has(member.professionalId) ||
+        input.hiddenProfessionalIds.has(member.professionalId) ||
+        contacts.professionalIds.has(member.professionalId)
+      )
+        continue;
+      if (await this.tracking.currentExposure(viewer, member.exposureId)) members.push(member);
+    }
+    // Filtering does not spend a second chance or commit another batch.
+    return { status: members.length ? "ready" : "exhausted", state: { ...state, members } };
+  }
+
+  async advance(
+    viewer: DistributionViewer,
+    id: string,
+    expectedRevision: number,
+    input: FeedFlowInput,
+  ): Promise<FeedFlowResult> {
+    if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
+      throw new Error("Invalid feed revision");
+    const before = await this.states.read(viewer, this.context, id);
+    if (!before) return { status: "disabled" };
+    if (before.revision !== expectedRevision) return { status: "conflict" };
+    const selection = await this.select(viewer, input, before);
+    if (selection.status !== "ready") return { status: selection.status };
+    if (!selection.members.length && !before.members.length)
+      return { status: "exhausted", state: before };
+    const members = await this.issue(viewer, selection);
+    if (!members) return { status: "unavailable" };
+    const state = await this.states.replace(viewer, this.context, id, expectedRevision, members);
+    // A losing request never returns its unused exposure IDs to the browser.
+    return state
+      ? { status: members.length ? "ready" : "exhausted", state }
+      : { status: "conflict" };
+  }
+}
+
+export function createPersistedFeedFlow(
+  db: PrismaClient,
+  context: FeedStateContext,
+  ranking: Omit<FeedRankingContext, "surface">,
+  activationId = "global-v1",
+) {
+  return new DistributionPersistedFeedFlow(
+    new DistributionFeedStateRepository(db, activationId),
+    createObservedFeedBatch(db, { ...ranking, surface: context.surface }, activationId),
+    new DistributionExposureTracking(db, activationId),
+    new ContactedProfessionalsRepository(db, activationId),
+    context,
+  );
+}

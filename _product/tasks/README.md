@@ -3024,3 +3024,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 441 | [TASK-441 - Interesse individual por entrega da dobra](TASK-441-batch-interest-evidence.md) | Validada localmente; sem ativacao |
 | 442 | [TASK-442 - Dobras internas com observacoes persistidas](TASK-442-observed-feed-batches.md) | Validada localmente; sem ativacao |
 | 443 | [TASK-443 - Estado persistido da dobra](TASK-443-persisted-feed-batch-state.md) | Validada localmente; sem ativacao |
+| 444 | [TASK-444 - Avanco interno da dobra persistida](TASK-444-persisted-feed-advance.md) | Validada localmente; sem ativacao |

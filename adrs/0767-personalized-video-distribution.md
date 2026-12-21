@@ -940,3 +940,34 @@ Validacao TASK-443 (0.1.984): migration local aplicada por db:migrate; 18 testes
 reais PostgreSQL aprovados sem skips, incluindo retomada persistida apos contato,
 CAS concorrente e permissao real. Check geral, build backend e saude compilada
 (/health, /ready, /ping 200) aprovados. Sem push/deploy/ativacao.
+
+### TASK-444 - Ciclo interno persistido (0.1.985)
+
+Inicio, retomada e avanco usam o compositor observado e o snapshot com CAS.
+Tabela aditiva distribution_feed_deliveries registra video/post/ordinal por fluxo,
+com unicidade de video e ordinal e exclusao em cascata do snapshot. Entrega nao
+significa reproducao, interesse ou oportunidade qualificada. O historico evita
+repeticao somente na rolagem continua; politica publica de recarregamento pendente.
+Os ultimos seis posts preservam a regra de cinco outros posts entre repeticoes.
+
+Leitura usa RepeatableRead para obter membros e historico consistentes. Avanco
+concorrente confirma apenas uma revisao e um historico. O perdedor pode ter emitido
+IDs de entrega sem medicao antes do CAS; eles nunca sao retornados ao cliente e nao
+consomem oportunidades qualificadas nem resultados. Inicio ainda nao tem chave
+idempotente de transporte; o futuro controlador deve retomar o ID retornado.
+
+Retomada remove contatos confirmados, ocultos e midia indisponivel sem gastar
+segunda chance ou alterar revisao. Avanco preserva interesse dos demais e nao
+converte ausencia de observacao em rejeicao. Contexto e permissao seguem isolados.
+Snapshots anteriores sem historico usam os membros atuais como base; substituicao
+semeia essas entregas no historico, sem backfill obrigatorio.
+
+Aplicar migration 20261221003543_distribution_feed_delivery antes do backend.
+Rollback de codigo conserva tabela e compatibilidade anterior. Volume cresce por
+video entregue no fluxo, com a mesma validade fixa de 90 dias do snapshot.
+Transporte HTTP, encerramento por navegacao, rotina de limpeza e frontend ainda
+pendentes. Nenhuma flag ativada ou dependencia adicionada.
+
+Validacao TASK-444: 25 testes PostgreSQL reais aprovados sem skips, migration
+aplicada localmente, check geral, build backend e smoke compilado aprovados
+(/health, /ready, /ping 200). Sem push/deploy/ativacao.

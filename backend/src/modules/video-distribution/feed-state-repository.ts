@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { Prisma, PrismaClient } from "@/external/generated/prisma/client";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
-import { PROFESSIONALS_PER_BATCH } from "./batch-policy";
+import { OTHER_POSTS_BEFORE_REPEAT, PROFESSIONALS_PER_BATCH } from "./batch-policy";
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { exposureContextKey } from "./exposure-context";
 import { exposureVideoKey } from "./exposure-video-identity";
@@ -116,6 +116,50 @@ export class DistributionFeedStateRepository {
     );
   }
 
+  private async appendHistory(
+    tx: Prisma.TransactionClient,
+    id: string,
+    members: readonly ObservedFeedMember[],
+  ) {
+    const latest = await tx.distribution_feed_delivery.aggregate({
+      where: { state_id: id },
+      _max: { ordinal: true },
+    });
+    const offset = (latest._max.ordinal ?? -1) + 1;
+    await tx.distribution_feed_delivery.createMany({
+      data: members.map((member, index) => ({
+        state_id: id,
+        video_id: member.videoId,
+        post_id: member.candidate.postId,
+        ordinal: offset + index,
+      })),
+      skipDuplicates: true,
+    });
+  }
+
+  private async history(
+    tx: Prisma.TransactionClient,
+    id: string,
+    fallback: readonly ObservedFeedMember[],
+  ) {
+    const rows = await tx.distribution_feed_delivery.findMany({
+      where: { state_id: id },
+      orderBy: { ordinal: "asc" },
+      select: { video_id: true, post_id: true },
+    });
+    // Pre-expansion snapshots have no history; keep their current delivery order.
+    const deliveries = rows.length
+      ? rows
+      : fallback.map((member) => ({
+          video_id: member.videoId,
+          post_id: member.candidate.postId,
+        }));
+    return {
+      deliveredVideoIds: deliveries.map((row) => row.video_id),
+      recentPostIds: deliveries.slice(-(OTHER_POSTS_BEFORE_REPEAT + 1)).map((row) => row.post_id),
+    };
+  }
+
   async create(
     viewer: DistributionViewer,
     context: FeedStateContext,
@@ -140,28 +184,44 @@ export class DistributionFeedStateRepository {
           expires_at: new Date(now.getTime() + FEED_STATE_RETENTION_MS),
         },
       });
-      return { id: row.id, revision: row.revision, members: parsed.data };
+      await this.appendHistory(tx, row.id, parsed.data);
+      return {
+        id: row.id,
+        revision: row.revision,
+        members: parsed.data,
+        history: await this.history(tx, row.id, parsed.data),
+      };
     });
   }
 
   async read(viewer: DistributionViewer, context: FeedStateContext, id: string) {
     const contextKey = this.contextKey(context);
-    return this.db.$transaction(async (tx) => {
-      const owner = await this.owner(tx, viewer);
-      if (!owner) return null;
-      const row = await tx.distribution_feed_state.findFirst({
-        where: {
-          id,
-          activation_id: this.activationId,
-          visitor_key: owner,
-          context_key: contextKey,
-          expires_at: { gt: this.now() },
-        },
-      });
-      if (!row) return null;
-      const parsed = membersSchema.safeParse(row.members);
-      return parsed.success ? { id: row.id, revision: row.revision, members: parsed.data } : null;
-    });
+    return this.db.$transaction(
+      async (tx) => {
+        const owner = await this.owner(tx, viewer);
+        if (!owner) return null;
+        const row = await tx.distribution_feed_state.findFirst({
+          where: {
+            id,
+            activation_id: this.activationId,
+            visitor_key: owner,
+            context_key: contextKey,
+            expires_at: { gt: this.now() },
+          },
+        });
+        if (!row) return null;
+        const parsed = membersSchema.safeParse(row.members);
+        return parsed.success
+          ? {
+              id: row.id,
+              revision: row.revision,
+              members: parsed.data,
+              history: await this.history(tx, row.id, parsed.data),
+            }
+          : null;
+      },
+      { isolationLevel: "RepeatableRead" },
+    );
   }
 
   async replace(
@@ -178,20 +238,30 @@ export class DistributionFeedStateRepository {
     return this.db.$transaction(async (tx) => {
       const owner = await this.owner(tx, viewer);
       if (!owner || !(await this.bind(tx, owner, context, parsed.data))) return null;
+      const where = {
+        id,
+        activation_id: this.activationId,
+        visitor_key: owner,
+        context_key: contextKey,
+        revision: expectedRevision,
+        expires_at: { gt: this.now() },
+      };
+      const existing = await tx.distribution_feed_state.findFirst({ where });
+      if (!existing) return null;
+      const before = membersSchema.safeParse(existing.members);
+      if (!before.success) return null;
       const result = await tx.distribution_feed_state.updateMany({
-        where: {
-          id,
-          activation_id: this.activationId,
-          visitor_key: owner,
-          context_key: contextKey,
-          revision: expectedRevision,
-          expires_at: { gt: this.now() },
-        },
+        where,
         data: { members: parsed.data, revision: { increment: 1 } },
       });
-      return result.count === 1
-        ? { id, revision: expectedRevision + 1, members: parsed.data }
-        : null;
+      if (result.count !== 1) return null;
+      await this.appendHistory(tx, id, [...before.data, ...parsed.data]);
+      return {
+        id,
+        revision: expectedRevision + 1,
+        members: parsed.data,
+        history: await this.history(tx, id, parsed.data),
+      };
     });
   }
 

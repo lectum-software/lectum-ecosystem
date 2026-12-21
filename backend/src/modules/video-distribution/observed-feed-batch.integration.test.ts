@@ -14,6 +14,7 @@ import {
   type ObservedFeedBatchInput,
   type ObservedFeedMember,
 } from "./observed-feed-batch-service";
+import { testPersistedFeedFlow } from "./persisted-feed-flow.integration-support";
 import { DistributionProfileEntries } from "./profile-entry-service";
 
 test("observed batches compose real catalog, ranking, playback, profile and contacts", {
@@ -152,6 +153,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     for (const member of first.members) previous.push(await observe(member));
     const before = structuredClone(previous);
     await testFeedState(t, db, activationId, viewer, previous);
+    await testPersistedFeedFlow(t, db, activationId, professionals, communitySlug);
     await t.test(
       "open and unmeasured observations stay pending, even with a close marker",
       async () => {

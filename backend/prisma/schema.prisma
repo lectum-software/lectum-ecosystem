@@ -1058,12 +1058,24 @@ model distribution_feed_state {
   members Json
   created_at DateTime @default(now())
   expires_at DateTime
+  deliveries distribution_feed_delivery[]
   activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
   actor user? @relation(fields: [actor_user_id], references: [id], onDelete: Cascade)
   @@index([activation_id, visitor_key, context_key], map: "distribution_feed_state_owner_idx")
   @@index([actor_user_id])
   @@index([expires_at])
   @@map("distribution_feed_states")
+}
+
+model distribution_feed_delivery {
+  state_id String
+  video_id String
+  post_id String
+  ordinal Int
+  state distribution_feed_state @relation(fields: [state_id], references: [id], onDelete: Cascade)
+  @@id([state_id, video_id])
+  @@unique([state_id, ordinal])
+  @@map("distribution_feed_deliveries")
 }
 
 model distribution_video_exposure {
