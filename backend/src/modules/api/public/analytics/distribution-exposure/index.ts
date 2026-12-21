@@ -14,6 +14,7 @@ import {
 } from "@/modules/video-distribution/exposure-tracking-service";
 import { distributionCloseObservationRoutes } from "./close-observation";
 import { distributionProfileEntryRoutes } from "./profile-entry";
+import { distributionResetLearningRoutes } from "./reset-learning";
 import { distributionVideoActionRoutes } from "./video-action";
 
 const trackingId = z
@@ -31,6 +32,7 @@ export const distributionExposureRequestSchema = exposureHeartbeatSchema
 
 export function distributionExposureRoutes(db: PrismaClient = prisma, activationId = "global-v1") {
   const routes = Router();
+  routes.use("/reset-learning", distributionResetLearningRoutes(db));
   routes.use("/profile-entry", distributionProfileEntryRoutes(db, activationId));
   routes.use("/action", distributionVideoActionRoutes(db, activationId));
   routes.use("/close", distributionCloseObservationRoutes(db, activationId));

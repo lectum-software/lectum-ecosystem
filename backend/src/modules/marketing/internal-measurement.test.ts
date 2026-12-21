@@ -6,7 +6,21 @@ import { ContactRepository } from "@/modules/api/private/directory/psychologists
 import { ImportantActionRepository } from "@/modules/api/public/analytics/action/repositories/ImportantActionRepository";
 import { store } from "@/modules/api/public/analytics/action/use-cases/services";
 import { MarketingConsentRepository } from "./consent-repository";
-import { allowsInternalMeasurement, guardMeasurementIdentity } from "./internal-measurement";
+import {
+  allowsInternalMeasurement,
+  guardMeasurementIdentity,
+  hasUserCredentials,
+} from "./internal-measurement";
+
+test("credential presence includes unresolved cookie sessions without logging their values", () => {
+  for (const request of [
+    { headers: { authorization: "" } },
+    { headers: { cookie: "other=x; lectum_user_session=" } },
+    { headers: {}, cookies: { lectum_user_session: "" } },
+  ])
+    assert.equal(hasUserCredentials(request as unknown as Request), true);
+  assert.equal(hasUserCredentials({ headers: { cookie: "other=x" } } as Request), false);
+});
 
 test("identity guard preserves authenticated choices and denies unresolved credentials", () => {
   for (const authenticated of [true, false]) {

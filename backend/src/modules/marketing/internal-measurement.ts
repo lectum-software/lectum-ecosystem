@@ -4,15 +4,19 @@ import { MarketingConsentRepository } from "./consent-repository";
 
 // Optional authentication may keep contact access available after a failed login.
 // That fallback must not turn an unresolved account into consented guest measurement.
-export function guardMeasurementIdentity(req: Request, _res: Response, next: NextFunction) {
-  const hasCredentials =
+export function hasUserCredentials(req: Request) {
+  return (
     req.headers.authorization !== undefined ||
     Object.hasOwn(req.cookies ?? {}, USER_AUTH_COOKIE_NAME) ||
     (req.headers.cookie ?? "").split(";").some((part) => {
       const name = part.split("=", 1)[0].trim();
       return name === USER_AUTH_COOKIE_NAME;
-    });
-  if (!req.auth?.id && hasCredentials && req.body && typeof req.body === "object") {
+    })
+  );
+}
+
+export function guardMeasurementIdentity(req: Request, _res: Response, next: NextFunction) {
+  if (!req.auth?.id && hasUserCredentials(req) && req.body && typeof req.body === "object") {
     req.body.measurement_allowed = false;
   }
   next();

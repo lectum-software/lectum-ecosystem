@@ -250,3 +250,11 @@ edicao/restauracao reais e acessos por perfil/menu. Testes Chrome 320/390/1280
 aprovados, incluindo falha de salvamento, retorno de foco e troca de conta.
 Build e check raiz integral aprovados. Historico aprendido e limpeza ainda pendentes;
 nao se declara concluida a pagina completa nem toda a distribuicao.
+
+## Progresso local TASK-466
+
+Contrato de reinicio do funil pessoal validado localmente, preservando evidencias,
+preferencias e deduplicacao. Validacao PostgreSQL/HTTP inclui propriedade,
+credenciais invalidas, aliases, ausencia de consentimento e concorrencia.
+Botao de limpeza e reinicio dos controladores ainda nao conectados.
+Check raiz integral, build backend e smoke compilado aprovados; sem publicacao.

@@ -3046,3 +3046,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 463 | [TASK-463 - Acoes de preferencia nos menus de conteudo](TASK-463-content-preference-menu-actions.md) | Validada localmente; sem ativacao |
 | 464 | [TASK-464 - Edicao explicita dos temas preferidos](TASK-464-edit-content-theme-preferences.md) | Validada localmente; sem ativacao |
 | 465 | [TASK-465 - Pagina de escolhas explicitas de conteudo](TASK-465-content-preferences-page.md) | Validada localmente; historico aprendido separado, sem ativacao |
+| 466 | [TASK-466 - Reinicio do aprendizado do funil](TASK-466-reset-personalized-feed-learning.md) | Backend validado localmente; interface pendente, sem ativacao |

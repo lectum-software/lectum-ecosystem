@@ -1536,3 +1536,26 @@ Builder indisponivel; referencia local aprovada e browser mobile-first usados.
 Acesso anonimo liberado somente para a rota exata de preferencias no proxy;
 editar perfil e descendentes arbitrarios continuam privados. Smoke HTTP real
 local confirmou 200 para preferencias e 307 para essas rotas protegidas.
+
+## Complemento TASK-466: reinicio do estado aprendido
+
+POST /api/public/analytics/distribution-exposure/reset-learning recebe corpo
+vazio para conta autenticada ou visitor_id/session_id para visitante com sessao
+preexistente. Credencial presente e nao resolvida e erro, nunca fallback anonimo.
+Nao cria identidade, nao renova consentimento e nao exige aceitar medicao para
+limpar aprendizado. A rota continua disponivel com distribuicao desligada.
+
+O aprendizado pessoal atualmente consumido pelo algoritmo reside nos estados
+do funil. Em transacao serializavel com repeticao limitada, eles sao esvaziados
+e expirados, e suas entregas removidas. IDs expirados permanecem temporariamente
+como tombstones para rejeitar start/advance antigos. Novo funil com novo ID
+comeca sem o interesse anterior. Todos os contextos/ativacoes da conta e seus
+aliases comprovados sao abrangidos; conta diferente e visitante nao vinculado
+ficam intactos. Esta operacao nao altera a fila global.
+
+Exposicoes, acoes, contatos e preferencias explicitas nao sao apagados. O
+descarte dos eventos apos 90 dias permanece dependente de consolidacao duravel.
+Este contrato reinicia o funil atual, nao afirma apagar telemetria individual.
+Qualquer futuro modelo pessoal derivado precisa participar deste reset antes
+de ser ativado. A interface deve aguardar ACK real, renovar seus IDs de funil,
+invalidar caches e descartar respostas antigas; conexao visual em etapa seguinte.
