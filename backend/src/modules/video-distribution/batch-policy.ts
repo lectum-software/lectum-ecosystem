@@ -8,6 +8,7 @@ export type DistributionVideo = {
   postId: string | null;
   available: boolean;
   relevant: boolean;
+  communitySlug?: string;
 };
 
 export type DistributionProfessional = {
@@ -48,6 +49,9 @@ export type BatchInput = {
   recentPostIds: readonly string[];
   // At most one reserved new slot; ordinary queue eligibility remains independent.
   launchSlots?: number;
+  // Trusted explicit choices; empty preserves the ordinary queue.
+  preferredCommunitySlugs?: readonly string[];
+  afterPreferredCommunitySlug?: string;
 };
 
 export type BatchResult =
@@ -140,11 +144,17 @@ export function selectNextBatch(input: BatchInput): BatchResult {
     professional: DistributionProfessional,
     state: { interestedBatches: number; weakBatches: number },
     reason: BatchMember["reason"],
+    communitySlug?: string,
   ): boolean => {
     if (selected.length >= PROFESSIONALS_PER_BATCH || selectedProfessionals.has(professional.id)) {
       return false;
     }
-    const ready = availableVideos(professional, state.interestedBatches, selectedVideos, posts);
+    const ready = availableVideos(
+      professional,
+      state.interestedBatches,
+      selectedVideos,
+      posts,
+    ).filter((video) => !communitySlug || video.communitySlug === communitySlug);
     const presentation =
       state.interestedBatches >= 2
         ? ready.find((video) => video.kind === "presentation")
@@ -177,6 +187,39 @@ export function selectNextBatch(input: BatchInput): BatchResult {
   );
   const fresh = { interestedBatches: 0, weakBatches: 0 };
   let launchAssigned = 0;
+  const themes = [...new Set(input.preferredCommunitySlugs ?? [])].filter(Boolean);
+  let themeCursor =
+    (themes.indexOf(input.afterPreferredCommunitySlug ?? "") + 1) % (themes.length || 1);
+  while (themes.length && selected.length < PROFESSIONALS_PER_BATCH) {
+    let assigned = false;
+    for (let offset = 0; offset < themes.length; offset += 1) {
+      const index = (themeCursor + offset) % themes.length;
+      const theme = themes[index];
+      if (launchAssigned < launchSlots) {
+        for (const professional of newcomers) {
+          if (professional.initialPriority && append(professional, fresh, "launch", theme)) {
+            launchAssigned += 1;
+            assigned = true;
+            break;
+          }
+        }
+      }
+      if (!assigned) {
+        for (const professional of newcomers) {
+          if (append(professional, fresh, "queue", theme)) {
+            assigned = true;
+            break;
+          }
+        }
+      }
+      if (assigned) {
+        themeCursor = (index + 1) % themes.length;
+        break;
+      }
+    }
+    if (!assigned) break;
+  }
+  // Only after preferred themes cannot fill another slot, use the remaining queue.
   for (const professional of newcomers) {
     if (launchAssigned >= launchSlots || selected.length >= PROFESSIONALS_PER_BATCH) break;
     if (professional.initialPriority && append(professional, fresh, "launch")) launchAssigned += 1;

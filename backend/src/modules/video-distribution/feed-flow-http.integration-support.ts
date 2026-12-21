@@ -106,6 +106,7 @@ export async function testFeedFlowHttp(
       for (const extra of [
         { professionalIds: [] },
         { hiddenProfessionalIds: [] },
+        { preferredCommunitySlugs: ["injected"] },
         { members: [] },
         { revision: 0 },
         { stateId: "not-a-uuid" },

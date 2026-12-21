@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { PrismaClient } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
 import { parseThemePreferenceInput, type ThemePreferenceInput } from "./policy";
 
@@ -6,8 +7,8 @@ export const CONTENT_PREFERENCE_TYPE = "content_theme_preferences_v1";
 const recordId = (userId: string) =>
   createHash("sha256").update(`${CONTENT_PREFERENCE_TYPE}:${userId}`).digest("hex");
 
-export const readThemePreferences = async (userId: string) => {
-  const row = await prisma.user_background.findFirst({
+export const readThemePreferences = async (userId: string, db: PrismaClient = prisma) => {
+  const row = await db.user_background.findFirst({
     where: { id: recordId(userId), user_id: userId, type: CONTENT_PREFERENCE_TYPE, deleted: false },
     select: { data: true },
   });

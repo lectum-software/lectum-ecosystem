@@ -4,6 +4,7 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { getLimiter } from "@/external/limiter";
 import prisma from "@/infra/database/prisma";
 import { HiddenProfessionalsRepository } from "@/modules/api/private/account/content-preferences/hidden-professionals";
+import { readThemePreferences } from "@/modules/api/private/account/content-preferences/repository";
 import {
   allowsInternalMeasurement,
   guardMeasurementIdentity,
@@ -33,6 +34,7 @@ const identitySchema = z.object({
   visitor_id: trackingId,
   session_id: trackingId,
   measurement_allowed: z.boolean(),
+  themeCommunityIds: z.array(z.string().min(1).max(128)).max(500).optional(),
   stateId: z.string().uuid(),
   context: contextSchema,
 });
@@ -117,7 +119,26 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
         );
         const viewer = { userId, visitorKey: data.visitor_id, measurementAllowed: true };
         // Resolve explicit account choices on every transition, including resume.
+        const choices =
+          userId && context.surface === "home" ? await readThemePreferences(userId, db) : null;
+        const communityIds =
+          context.surface !== "home"
+            ? []
+            : userId
+              ? (choices?.communityIds ?? [])
+              : [...new Set(data.themeCommunityIds ?? [])];
+        const chosenCommunities = communityIds.length
+          ? await db.community.findMany({
+              where: { id: { in: communityIds }, active: true, deleted: false },
+              select: { id: true, slug: true },
+            })
+          : [];
+        const slugs = new Map(chosenCommunities.map((community) => [community.id, community.slug]));
         const input = {
+          preferredCommunitySlugs: communityIds.flatMap((id) => {
+            const slug = slugs.get(id);
+            return slug ? [slug] : [];
+          }),
           hiddenProfessionalIds: userId
             ? await new HiddenProfessionalsRepository(db).list(userId)
             : new Set<string>(),

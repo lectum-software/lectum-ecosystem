@@ -1,7 +1,9 @@
 import { settleDistributionExposure } from "@/components/analytics/distribution-exposure-binding";
 import { distributionObservationFinished } from "@/components/analytics/distribution-observation-events";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
+import { readLocalThemePreferences } from "@/components/content-preferences/theme-preference-storage";
 import { internalMeasurementConsentScope } from "@/components/privacy/internal-measurement";
+import { getToken } from "@/hooks/cookies/token";
 import { createFeedFlowClient } from "./feed-flow-client";
 import type { FeedFlowContext } from "./feed-flow-contract";
 import { createFeedFlowController } from "./feed-flow-controller";
@@ -63,6 +65,11 @@ export function createCommunityFeedFlowController(stateId: string, context: Feed
 export function createCommunityFeedFlowClient() {
   return createFeedFlowClient({
     identity: currentFeedIdentity,
+    themeCommunityIds: () => {
+      if (getToken()) return [];
+      const preferences = readLocalThemePreferences(null);
+      return preferences?.action === "select" ? preferences.communityIds : [];
+    },
     send: (body, signal, assertCurrent) =>
       sendFeedFlowRequest("/api/private/community/feed/distribution", body, signal, assertCurrent),
   });

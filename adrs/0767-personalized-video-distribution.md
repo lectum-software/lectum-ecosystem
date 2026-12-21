@@ -1263,3 +1263,27 @@ um video fora do post original, o adaptador ja inicia em modo de destaques.
 Sem mudanca visual, schema, endpoint ou ativacao. Os testes de navegador usam
 React real com fronteiras de transporte controladas; testes HTTP/PostgreSQL do
 ciclo permanecem separados. Nao representam uma medicao de conversao em producao.
+
+## Temas explicitos e pergunta contextual (TASK-455/456)
+
+Mistura aprovada em 21/12/2026: interessados permanecem; vagas novas alternam
+temas escolhidos com a fila dentro de cada tema. Sem candidato elegivel nesses
+temas, usar os demais. Reserva de lancamento continua limitada a uma vaga,
+sem deslocar interessados ou inserir tema externo antes do esgotamento.
+
+Na home autenticada, a rota resolve escolhas privadas da conta contra o
+catalogo ativo a cada transicao. IDs/ordens de profissionais e slugs preferidos
+nao sao aceitos do cliente. A superficie comunidade continua com filtro rigido.
+O ranking existente escolhe o melhor video dentro do tema, sem comparar CTRs
+brutas de contextos diferentes. Escolhas nao alteram a fila comercial global.
+
+A politica da pergunta contextual usa numero de dobra explicito, posicoes em
+conteudos e distancias tanto anteriores quanto posteriores. Planejar um slot
+nao conta como exibi-lo nem altera preferencias. Limites aprovados: uma pergunta
+por sessao, desde a terceira dobra e cinco conteudos de outras dicas/carrossel.
+Visitantes usam themeCommunityIds opcional no transporte da home, validado contra
+catalogo ativo no servidor; contas autenticadas ignoram esse campo e usam o banco.
+O cliente le escolhas explicitas locais somente apos permissao de medicao, sem
+gravar temas em metadados da fila. Selecionar temas nao concede essa permissao.
+Montagem depende da arbitragem de dicas e registro da exibicao efetiva;
+nao ativada por estes testes parciais.

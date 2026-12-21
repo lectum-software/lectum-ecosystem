@@ -18,6 +18,45 @@ const command = (action = "start") => ({
   context: { surface: "home" },
   ...(action === "advance" ? { revision: 0 } : {}),
 });
+
+test("explicit themes are sent only to home and re-read without persisting them in feed state", async () => {
+  const sent = [];
+  let themes = ["one", "one", "two"];
+  const client = createFeedFlowClient({
+    identity: () => identity,
+    themeCommunityIds: () => themes,
+    send: async (body) => {
+      sent.push(body);
+      return { status: 200, data: { status: "pending" } };
+    },
+  });
+  await client.request(command());
+  assert.deepEqual(sent[0].themeCommunityIds, ["one", "two"]);
+  themes = ["three"];
+  await client.request(command("resume"));
+  assert.deepEqual(sent[1].themeCommunityIds, ["three"]);
+  await client.request({ ...command(), context: { surface: "community", communitySlug: "other" } });
+  assert.equal("themeCommunityIds" in sent[2], false);
+  themes = Array(501).fill("one");
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+  assert.equal(sent.length, 3);
+});
+
+test("theme choices never grant measurement permission", async () => {
+  let reads = 0;
+  const client = createFeedFlowClient({
+    identity: () => null,
+    themeCommunityIds: () => {
+      reads += 1;
+      return ["one"];
+    },
+    send: async () => {
+      throw new Error("must not send");
+    },
+  });
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+  assert.equal(reads, 0);
+});
 const author = {
   id: "professional-1",
   name: "Public name",

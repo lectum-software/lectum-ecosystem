@@ -81,6 +81,7 @@ export class DistributionFeedBatch {
             kind: candidate.kind,
             available: true,
             relevant: true,
+            communitySlug: candidate.communitySlug,
           };
         }),
       });

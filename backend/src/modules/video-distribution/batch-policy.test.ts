@@ -71,6 +71,106 @@ const members = (data: BatchInput): BatchMember[] => {
 };
 const ids = (data: BatchInput) => members(data).map((item) => item.professionalId);
 
+const themed = (id: string, communitySlug: string, initialPriority = false) =>
+  professional(id, { initialPriority, videos: [video(id, { communitySlug })] });
+
+test("chosen themes alternate new slots before unrelated queue members", () => {
+  const data = input({
+    preferredCommunitySlugs: ["a", "b"],
+    professionals: [
+      themed("outside", "c"),
+      themed("a1", "a"),
+      themed("a2", "a"),
+      themed("a3", "a"),
+      themed("b1", "b"),
+      themed("b2", "b"),
+    ],
+  });
+  assert.deepEqual(ids(data), ["a1", "b1", "a2", "b2", "a3"]);
+  assert.deepEqual(ids({ ...data, afterPreferredCommunitySlug: "a" }), [
+    "b1",
+    "a1",
+    "b2",
+    "a2",
+    "a3",
+  ]);
+  assert.equal(data.professionals[0].id, "outside");
+});
+
+test("theme choice preserves interest and only fills missing preferred slots from outside", () => {
+  assert.deepEqual(
+    ids(
+      input({
+        preferredCommunitySlugs: ["a", "b"],
+        previous: [previous("kept", { signal: "interested" })],
+        professionals: [
+          themed("kept", "c"),
+          themed("outside", "c"),
+          themed("a1", "a"),
+          themed("b1", "b"),
+        ],
+      }),
+    ),
+    ["kept", "a1", "b1", "outside"],
+  );
+});
+
+test("theme filtering selects the best eligible video within that theme", () => {
+  const result = members(
+    input({
+      preferredCommunitySlugs: ["a"],
+      professionals: [
+        professional("A", {
+          videos: [video("other", { communitySlug: "b" }), video("chosen", { communitySlug: "a" })],
+        }),
+      ],
+    }),
+  );
+  assert.equal(result[0].videoId, "chosen");
+});
+
+test("seen, skipped, hidden and contacted choices do not block theme fallback", () => {
+  assert.deepEqual(
+    ids(
+      input({
+        preferredCommunitySlugs: ["a"],
+        professionals: ["seen", "skipped", "hidden", "contacted"]
+          .map((id) => themed(id, "a"))
+          .concat(themed("outside", "b")),
+        seenVideoIds: new Set(["seen"]),
+        skippedVideoIds: new Set(["skipped"]),
+        hiddenProfessionalIds: new Set(["hidden"]),
+        contactedProfessionalIds: new Set(["contacted"]),
+      }),
+    ),
+    ["outside"],
+  );
+});
+
+test("launch reserve stays within eligible chosen themes and never displaces continuation", () => {
+  const result = members(
+    input({
+      launchSlots: 1,
+      preferredCommunitySlugs: ["a", "b"],
+      previous: [previous("kept", { signal: "interested" })],
+      professionals: [
+        themed("kept", "c"),
+        themed("outside-launch", "c", true),
+        themed("a1", "a"),
+        themed("a2", "a"),
+        themed("a-launch", "a", true),
+        themed("b1", "b"),
+        themed("b-launch", "b", true),
+      ],
+    }),
+  );
+  assert.deepEqual(
+    result.map((member) => member.professionalId),
+    ["kept", "a-launch", "b1", "a1", "b-launch"],
+  );
+  assert.equal(result.filter((member) => member.reason === "launch").length, 1);
+});
+
 test("unavailable observations preserve interest without incrementing or resetting counters", () => {
   for (const weakBatches of [0, 1]) {
     const result = members(

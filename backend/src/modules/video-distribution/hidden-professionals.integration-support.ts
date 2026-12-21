@@ -15,6 +15,7 @@ import {
   HiddenProfessionalsRepository,
 } from "@/modules/api/private/account/content-preferences/hidden-professionals";
 import {
+  CONTENT_PREFERENCE_TYPE,
   readThemePreferences,
   saveThemePreferences,
 } from "@/modules/api/private/account/content-preferences/repository";
@@ -85,7 +86,7 @@ export async function testHiddenProfessionals(
       .object({ data: z.object({ professionalIds: z.array(z.string()) }) })
       .parse(await response.json()).data.professionalIds;
   };
-  const flow = async (data: Record<string, unknown>, account = 0) => {
+  const flow = async (data: Record<string, unknown>, account: number | null = 0) => {
     const response = await request(
       "/feed",
       {
@@ -128,6 +129,92 @@ export async function testHiddenProfessionals(
       });
     }
     await db.visitor_session.create({ data: { visitor_id: visitorId, session_id: sessionId } });
+    await t.test(
+      "home consumes authenticated themes without changing community scope or another account",
+      async () => {
+        const original = await db.community.findUniqueOrThrow({ where: { slug: communitySlug } });
+        const theme = await db.community.create({
+          data: { slug: `qa-theme-${randomUUID()}`, name: "Theme preference QA" },
+        });
+        try {
+          await db.community_post.updateMany({
+            where: { author_id: professionals[1], community_id: original.id },
+            data: { community_id: theme.id },
+          });
+          await db.video_asset.updateMany({
+            where: { owner_id: professionals[1], context_id: communitySlug },
+            data: { context_id: theme.slug },
+          });
+          const saved = await request("/preferences", {
+            action: "select",
+            communityIds: [theme.id],
+          });
+          assert.equal(saved.status, 200);
+          const selected = await flow({ action: "start", stateId: randomUUID() });
+          assert.deepEqual(
+            selected.videos?.map((video) => video.professionalId),
+            [...professionals].reverse(),
+          );
+          const other = await flow({ action: "start", stateId: randomUUID() }, 1);
+          assert.deepEqual(
+            other.videos?.map((video) => video.professionalId),
+            professionals,
+          );
+          const guest = await flow(
+            {
+              action: "start",
+              stateId: randomUUID(),
+              themeCommunityIds: [theme.id],
+            },
+            null,
+          );
+          assert.deepEqual(
+            guest.videos?.map((video) => video.professionalId),
+            [...professionals].reverse(),
+          );
+          const accountIgnoresGuest = await flow(
+            {
+              action: "start",
+              stateId: randomUUID(),
+              themeCommunityIds: [theme.id],
+            },
+            1,
+          );
+          assert.deepEqual(
+            accountIgnoresGuest.videos?.map((video) => video.professionalId),
+            professionals,
+          );
+          const community = await flow({
+            action: "start",
+            stateId: randomUUID(),
+            context: { surface: "community", communitySlug },
+          });
+          assert.deepEqual(
+            community.videos?.map((video) => video.professionalId),
+            [professionals[0]],
+          );
+          await db.community.update({ where: { id: theme.id }, data: { active: false } });
+          const stale = await flow({ action: "start", stateId: randomUUID() });
+          assert.deepEqual(
+            stale.videos?.map((video) => video.professionalId),
+            [professionals[0]],
+          );
+        } finally {
+          await db.community_post.updateMany({
+            where: { community_id: theme.id },
+            data: { community_id: original.id },
+          });
+          await db.video_asset.updateMany({
+            where: { owner_id: professionals[1], context_id: theme.slug },
+            data: { context_id: communitySlug },
+          });
+          await db.user_background.deleteMany({
+            where: { user_id: users[0], type: CONTENT_PREFERENCE_TYPE },
+          });
+          await db.community.delete({ where: { id: theme.id } });
+        }
+      },
+    );
     await t.test(
       "hidden preferences require real authentication and reject injected owners",
       async () => {
@@ -312,6 +399,12 @@ export async function testHiddenProfessionals(
     );
     await db.distribution_feed_state.deleteMany({ where: { actor_user_id: { in: users } } });
     await db.distribution_video_exposure.deleteMany({ where: { actor_user_id: { in: users } } });
+    await db.distribution_feed_state.deleteMany({
+      where: { activation_id: activationId, visitor_key: `v:${visitorId}` },
+    });
+    await db.distribution_video_exposure.deleteMany({
+      where: { activation_id: activationId, visitor_key: `v:${visitorId}` },
+    });
     await db.visitor_session.deleteMany({ where: { visitor_id: visitorId } });
     await db.user.deleteMany({ where: { id: { in: users } } });
   }

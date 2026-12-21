@@ -14,6 +14,7 @@ export type FeedFlowBody = FeedFlowCommand & {
   visitor_id: string;
   session_id: string;
   measurement_allowed: true;
+  themeCommunityIds?: string[];
 };
 type Options = {
   identity: () => FeedFlowIdentity | null;
@@ -23,6 +24,7 @@ type Options = {
     assertCurrent: () => void,
   ) => Promise<{ status: number; data: unknown }>;
   timeoutMs?: number;
+  themeCommunityIds?: () => readonly string[];
 };
 const unavailable = (): FeedFlowResponse => ({ status: "unavailable" });
 const sameIdentity = (a: FeedFlowIdentity, b: FeedFlowIdentity | null) =>
@@ -32,7 +34,12 @@ const sameIdentity = (a: FeedFlowIdentity, b: FeedFlowIdentity | null) =>
   a.session_id === b.session_id;
 
 // One client belongs to one feed flow. The caller explicitly decides when to resume/advance.
-export function createFeedFlowClient({ identity, send, timeoutMs = 10_000 }: Options) {
+export function createFeedFlowClient({
+  identity,
+  send,
+  timeoutMs = 10_000,
+  themeCommunityIds,
+}: Options) {
   let busy = false;
   return {
     async request(input: FeedFlowCommand, signal?: AbortSignal): Promise<FeedFlowResponse> {
@@ -58,11 +65,20 @@ export function createFeedFlowClient({ identity, send, timeoutMs = 10_000 }: Opt
         const request = Promise.resolve()
           .then(async (): Promise<FeedFlowResponse> => {
             assertCurrent();
+            const themes =
+              parsed.data.context.surface === "home" ? themeCommunityIds?.() : undefined;
+            if (
+              themes &&
+              (themes.length > 500 ||
+                themes.some((id) => typeof id !== "string" || !id.length || id.length > 128))
+            )
+              return unavailable();
             const body: FeedFlowBody = {
               ...parsed.data,
               visitor_id: owner.visitor_id,
               session_id: owner.session_id,
               measurement_allowed: true,
+              ...(themes?.length ? { themeCommunityIds: [...new Set(themes)] } : {}),
             };
             const result = await send(body, controller.signal, assertCurrent);
             assertCurrent();

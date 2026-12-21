@@ -19,7 +19,9 @@ export function registerDiscussionSelectionCases({ getPage, wait }) {
     await wait(() => queue.items.length === 1 && !queue.loading);
     assert.equal(await page.evaluate(() => queue.ended), false);
     assert.equal(await page.evaluate(() => communityCalls.length), 0);
-    await page.evaluate(() => setSource({ ...source, pending: false, hasNextPage: false }));
+    await page.evaluate(() => {
+      setSource({ ...source, pending: false, hasNextPage: false });
+    });
     await wait(() => queue.ended);
     assert.deepEqual(await page.evaluate(() => queue.items.map((x) => x.id)), ["a"]);
   });

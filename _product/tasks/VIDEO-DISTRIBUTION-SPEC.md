@@ -36,6 +36,9 @@ valores numericos. Parametros sem evidencia ficam indicados como pendentes.
   novo direito de acesso em funcao de um video antigo.
 - Na comunidade, o tema limita os candidatos. Na home, contexto e preferencias
   orientam a mistura de temas.
+- Mistura aprovada em 21/12/2026: preservar interessados e alternar os temas
+  escolhidos nas vagas novas, respeitando a fila dentro do tema. Outros temas
+  entram somente quando faltar conteudo elegivel nos escolhidos.
 - Exclusao explicita de tema/profissional prevalece sobre recomendacao automatica.
   Indisponibilidade e ocultacao explicita nao se confundem com "ja assistido".
 
