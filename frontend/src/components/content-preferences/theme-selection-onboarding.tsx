@@ -15,10 +15,12 @@ export function ThemeSelectionOnboarding({
   userId,
   sessionReady,
   onPreferencesChanged,
+  onResolution,
 }: {
   userId: string | null;
   sessionReady: boolean;
   onPreferencesChanged: (communityIds: string[]) => void;
+  onResolution?: (preferences: SavedThemePreferences | null) => void;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -37,9 +39,11 @@ export function ThemeSelectionOnboarding({
     preferences: SavedThemePreferences;
   } | null>(null);
   const notifyRef = useRef(onPreferencesChanged);
+  const resolutionRef = useRef(onResolution);
   useLayoutEffect(() => {
     notifyRef.current = onPreferencesChanged;
-  }, [onPreferencesChanged]);
+    resolutionRef.current = onResolution;
+  }, [onPreferencesChanged, onResolution]);
 
   useEffect(() => {
     if (!sessionReady || pathname !== "/") return;
@@ -60,10 +64,14 @@ export function ThemeSelectionOnboarding({
             });
         if (cancelled || currentContext.current !== context) return;
         setResolved({ context, preferences });
+        resolutionRef.current?.(preferences);
         notifyRef.current(preferences.action === "select" ? preferences.communityIds : []);
       } catch {
         // API outage or an older backend is not proof that preferences are absent.
-        if (!cancelled && currentContext.current === context) setResolved(null);
+        if (!cancelled && currentContext.current === context) {
+          setResolved(null);
+          resolutionRef.current?.(null);
+        }
       }
     })();
     return () => {
@@ -85,6 +93,7 @@ export function ThemeSelectionOnboarding({
       : rememberThemePreferences(null, payload);
     if (currentContext.current !== context) return;
     setResolved({ context, preferences });
+    resolutionRef.current?.(preferences);
     notifyRef.current(preferences.action === "select" ? preferences.communityIds : []);
   };
 

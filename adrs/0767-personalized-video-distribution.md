@@ -1360,3 +1360,21 @@ na limpeza; retornos de outro contexto nao alteram estado ou navegacao. Escritas
 ja enviadas nao sao tratadas como revertidas: podem concluir na conta original.
 Esta protecao precede a montagem publica da modal; nao altera contrato de API,
 layout, permissao de privacidade ou persistencia de temas de visitantes.
+
+## Montagem inicial e preferencias sem medicao
+
+A home aguarda a resolucao da identidade e das preferencias antes de iniciar
+o feed. Uma escolha explicita nao autoriza medicao: o caminho sem medicao usa
+POST de leitura com temas no corpo, nunca na URL. Para contas autenticadas,
+o servidor ignora temas enviados pelo cliente e le as escolhas da propria conta.
+Preferencias do visitante nao sao importadas ao entrar em uma conta.
+
+O fallback alterna comunidades escolhidas, preserva ranking interno e mantem
+os demais posts depois delas, antes de paginar. Nao muda busca, seguindo nem
+comunidade especifica. A rota nao emite exposicoes, nao segue comunidades e
+nao altera a fila. A excecao de admin view-as permite somente esse POST exato
+de leitura, mantendo escritas e medicao bloqueadas.
+
+Backend deve preceder frontend. 404/405 permite fallback antigo; outras falhas
+continuam erros. Rollback preserva preferencias. Sem migracao, dependencia,
+env ou ativacao de flags. Validacao integral da release continua separada.

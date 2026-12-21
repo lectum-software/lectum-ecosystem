@@ -420,6 +420,7 @@ export type ICommunityPostsDTO = {
 export type ICommunityFeedDTO = {
   q: CommunityFeedQuery;
   auth?: user;
+  explicitThemeCommunityIds?: readonly string[];
 };
 
 export type ICommunityTopMentorsDTO = {

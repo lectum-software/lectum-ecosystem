@@ -28,6 +28,8 @@ import { FeedObservationBoundary } from "@/components/community/feed-observation
 import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
 import { ContextualThemeQuestion } from "@/components/content-preferences/contextual-theme-question";
+import { ThemeSelectionOnboarding } from "@/components/content-preferences/theme-selection-onboarding";
+import { useHomeThemeOnboarding } from "@/components/content-preferences/use-home-theme-onboarding";
 import { useHomeThemeQuestion } from "@/components/content-preferences/use-home-theme-question";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -141,13 +143,22 @@ export const CommunityFeedLogic = ({
     [deferredSearch, scope, selectedCommunitySlug, variationSeed, sort, period],
   );
   const communitiesQuery = useFeedCommunityOptions();
+  const themeOnboarding = useHomeThemeOnboarding(
+    pathname === "/" && !selectedCommunitySlug && !isPsychologistUser && !suppressPublishOnboarding,
+    currentUser?.id ?? null,
+  );
   const adaptive = useAdaptiveCommunityFeed(
-    variationSeed > 0 && sort === "featured" && scope === "all" && !deferredSearch,
+    themeOnboarding.ready &&
+      variationSeed > 0 &&
+      sort === "featured" &&
+      scope === "all" &&
+      !deferredSearch,
     selectedCommunitySlug,
   );
   const feed = useInfiniteCommunityFeedPosts(
     query,
-    variationSeed > 0 && !adaptive.probing && !adaptive.active,
+    themeOnboarding.ready && variationSeed > 0 && !adaptive.probing && !adaptive.active,
+    themeOnboarding.communityIds,
   );
   const { shareLectumTarget } = useLectumShareDialog({
     onShared: (target) => {
@@ -175,6 +186,7 @@ export const CommunityFeedLogic = ({
   const hasNoFollowedCommunities =
     scope === "following" && (firstFeedPage?.following_count ?? 0) === 0;
   const isInitialFeedLoading =
+    !themeOnboarding.ready ||
     adaptive.probing ||
     (!adaptive.active && (feed.isLoading || feed.isPending) && posts.length === 0) ||
     replyTip.isPreparing;
@@ -312,6 +324,7 @@ export const CommunityFeedLogic = ({
       navigationTheme="solidWhite"
       showHeader
     >
+      {themeOnboarding.props ? <ThemeSelectionOnboarding {...themeOnboarding.props} /> : null}
       <section className="mx-auto grid w-full max-w-[430px] grid-cols-1 gap-4 sm:max-w-2xl lg:max-w-[760px]">
         <header
           data-home-feed-header

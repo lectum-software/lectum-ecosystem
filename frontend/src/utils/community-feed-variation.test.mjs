@@ -86,7 +86,7 @@ test("sessao conserva seed em remount e renova somente no refresh", async () => 
   assert.match(view, /seed: variationSeed \|\| undefined/);
   assert.match(
     view,
-    /useInfiniteCommunityFeedPosts\(\s*query,\s*variationSeed > 0 && !adaptive.probing && !adaptive.active/,
+    /useInfiniteCommunityFeedPosts\(\s*query,\s*themeOnboarding.ready && variationSeed > 0 && !adaptive.probing && !adaptive.active/,
   );
   assert.match(view, /useAdaptiveCommunityFeed\(/);
   assert.match(view, /const posts = loadedPosts/);

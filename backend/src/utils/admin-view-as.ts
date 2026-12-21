@@ -59,7 +59,11 @@ export const isAdminViewAsLogoutRequest = (req: Request) => {
 };
 
 export const isSafeAdminViewAsRequest = (req: Request) =>
-  isSafeAdminViewAsMethod(req.method) || isAdminViewAsLogoutRequest(req);
+  isSafeAdminViewAsMethod(req.method) ||
+  isAdminViewAsLogoutRequest(req) ||
+  // This POST reads preferences; its body avoids putting sensitive themes in URLs.
+  (req.method.toUpperCase() === "POST" &&
+    (req.originalUrl || req.url).split("?")[0] === "/api/private/community/feed/preferences");
 
 export const shouldBlockAdminViewAsWrite = (
   req: Request,

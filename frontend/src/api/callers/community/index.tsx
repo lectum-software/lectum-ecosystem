@@ -97,19 +97,28 @@ export const useCommunityFeedPosts = (query: CommunityFeedQuery = {}, enabled = 
   });
 };
 
-export const useInfiniteCommunityFeedPosts = (query: CommunityFeedQuery = {}, enabled = true) => {
+export const useInfiniteCommunityFeedPosts = (
+  query: CommunityFeedQuery = {},
+  enabled = true,
+  themeCommunityIds?: readonly string[],
+) => {
   const user = useAppSelector((state) => state.user);
   const measurementScope = useMeasurementScope();
   return useInfiniteQuery({
     queryKey: keys.community.feed({
       ...query,
       mode: "infinite",
+      themeCommunityIds,
       measurementScope,
       viewer: user?.id ?? null,
       role: user?.role ?? null,
     }),
     queryFn: ({ pageParam }) =>
-      api.getCommunityFeedPosts({ ...query, page: pageParam as number }, measurementScope),
+      api.getCommunityFeedPosts(
+        { ...query, page: pageParam as number },
+        measurementScope,
+        themeCommunityIds,
+      ),
     initialPageParam: 1,
     getNextPageParam: (lastPage) =>
       lastPage.page < lastPage.pages ? lastPage.page + 1 : undefined,

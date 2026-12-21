@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
@@ -6,17 +7,20 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
-test("theme transport checks ownership after asynchronous authentication for reads and writes", async () => {
+test("theme transport checks ownership after asynchronous authentication for reads and writes", async (t) => {
   const backend = createRequire(path.join(root, "../backend/package.json"));
   const { build } = createRequire(backend.resolve("tsx"))("esbuild");
-  const bundle = await build({
+  const directory = await mkdtemp(path.join(root, ".theme-transport-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const outfile = path.join(directory, "transport.cjs");
+  await build({
     stdin: {
-      contents: `export * from './src/api/req/account/content-preferences';export {transport} from '@/api/handle';`,
+      contents: `export * from './src/api/req/account/content-preferences';export {explicitThemeFeed} from './src/api/req/community/explicit-theme-feed';export {transport} from '@/api/handle';export {setToken} from '@/hooks/cookies/token';`,
       loader: "ts",
       resolveDir: root,
     },
     bundle: true,
-    write: false,
+    outfile,
     platform: "node",
     format: "cjs",
     packages: "external",
@@ -24,26 +28,23 @@ test("theme transport checks ownership after asynchronous authentication for rea
       {
         name: "transport-boundary",
         setup(b) {
-          b.onResolve({ filter: /^@\/api\/handle$/ }, () => ({
-            path: "handle",
+          b.onResolve({ filter: /^(@\/api\/handle|@\/hooks\/cookies\/token)$/ }, (args) => ({
+            path: args.path,
             namespace: "test",
           }));
-          b.onLoad({ filter: /.*/, namespace: "test" }, () => ({
+          b.onLoad({ filter: /.*/, namespace: "test" }, (args) => ({
             loader: "js",
             resolveDir: root,
-            contents: `import axios from 'axios';export const transport=axios.create();export const handleReq=({config,body,method,url})=>transport.request({...config,data:body,method,url}).then(response=>response.data);`,
+            contents:
+              args.path === "@/hooks/cookies/token"
+                ? `let token=null;export const getToken=()=>token;export const setToken=value=>{token=value};`
+                : `import axios from 'axios';export const transport=axios.create();export const handleReq=({config,body,method,url})=>transport.request({...config,data:body,method,url}).then(response=>response.data);`,
           }));
         },
       },
     ],
   });
-  const compiled = { exports: {} };
-  new Function("require", "module", "exports", bundle.outputFiles[0].text)(
-    createRequire(path.join(root, "package.json")),
-    compiled,
-    compiled.exports,
-  );
-  const api = compiled.exports;
+  const api = createRequire(import.meta.url)(outfile);
   const sent = [];
   api.transport.defaults.adapter = async (config) => {
     sent.push(config);
@@ -87,6 +88,19 @@ test("theme transport checks ownership after asynchronous authentication for rea
   assert.equal(sent.length, 0);
   await api.saveThemePreferences({ action: "select", communityIds: ["a"] }, () => {});
   assert.deepEqual(JSON.parse(sent[0].data), { action: "select", communityIds: ["a"] });
+  await api.explicitThemeFeed({ limit: 10 }, ["sensitive-theme"]);
+  assert.deepEqual(JSON.parse(sent[1].data), { themeCommunityIds: ["sensitive-theme"] });
+  assert.ok(!sent[1].url.includes("sensitive-theme"));
+  api.setToken("account-a");
+  await api.explicitThemeFeed({ limit: 10 }, ["guest-choice"]);
+  assert.deepEqual(JSON.parse(sent[2].data), { themeCommunityIds: [] });
+  const interceptor = api.transport.interceptors.request.use(async (config) => {
+    api.setToken("account-b");
+    return config;
+  });
+  await assert.rejects(api.explicitThemeFeed({}, ["a"]), /Context changed/);
+  api.transport.interceptors.request.eject(interceptor);
+  assert.equal(sent.length, 3);
 });
 
 test("onboarding uses account-scoped persistence, waits for identity and never redirects on return", async (t) => {
@@ -99,10 +113,12 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
     stdin: {
       contents: `import React,{useState}from'react';import{createRoot}from'react-dom/client';
       import{ThemeSelectionOnboarding}from'./src/components/content-preferences/theme-selection-onboarding';
+      import{useHomeThemeOnboarding}from'./src/components/content-preferences/use-home-theme-onboarding';
       window.records={};window.calls=[];window.moves=[];window.changes=[];window.delay=0;window.dispatchDelay=0;window.pendingSaves=0;window.abortedReads=0;window.failRead=false;
       function App(){const[user,setUser]=useState(null),[ready,setReady]=useState(false),[route,setRoute]=useState('/'),[mounted,setMounted]=useState(true);
       window.user=user;window.route=route;window.setUser=setUser;window.setReady=setReady;window.setRoute=setRoute;window.setMounted=setMounted;
-      return mounted?<ThemeSelectionOnboarding userId={user} sessionReady={ready} onPreferencesChanged={ids=>window.changes.push(ids)}/>:null;}
+      const onboarding=useHomeThemeOnboarding(ready&&mounted,user);window.feedReady=onboarding.ready;window.preferenceIds=onboarding.communityIds;
+      return onboarding.props?<ThemeSelectionOnboarding {...onboarding.props} onPreferencesChanged={ids=>window.changes.push(ids)}/>:null;}
       createRoot(document.getElementById('root')).render(<React.StrictMode><App/></React.StrictMode>);`,
       loader: "tsx",
       resolveDir: root,
@@ -121,7 +137,7 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
           b.onResolve(
             {
               filter:
-                /^(next\/navigation|@\/api\/req\/account\/content-preferences|@\/api\/callers\/community)$/,
+                /^(next\/navigation|@\/api\/req\/account\/content-preferences|@\/api\/callers\/community|@\/hooks\/use-auth-token-presence)$/,
             },
             (a) => ({ path: a.path, namespace: "isolated" }),
           );
@@ -130,9 +146,11 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
             contents:
               a.path === "next/navigation"
                 ? "export const usePathname=()=>window.route;export const useRouter=()=>({push:href=>window.moves.push(href)});"
-                : a.path.includes("callers")
-                  ? "export const useFeedCommunityOptions=()=>({data:[{id:'a',name:'Ansiedade',slug:'ansiedade'},{id:'b',name:'Relacionamentos',slug:'relacionamentos'}],isPending:false,isError:false,refetch:async()=>{}});"
-                  : `export async function readThemePreferences(signal,assertOwner){assertOwner?.();signal?.addEventListener('abort',()=>window.abortedReads++);const id=window.user;window.calls.push(['read',id]);await new Promise(r=>setTimeout(r,window.delay));if(window.failRead)throw Error('offline');return window.records[id]??{action:'unselected',communityIds:[]};}
+                : a.path.includes("use-auth-token-presence")
+                  ? "export const useAuthTokenPresence=()=>Boolean(window.user);"
+                  : a.path.includes("callers")
+                    ? "export const useFeedCommunityOptions=()=>({data:[{id:'a',name:'Ansiedade',slug:'ansiedade'},{id:'b',name:'Relacionamentos',slug:'relacionamentos'}],isPending:false,isError:false,refetch:async()=>{}});"
+                    : `export async function readThemePreferences(signal,assertOwner){assertOwner?.();signal?.addEventListener('abort',()=>window.abortedReads++);const id=window.user;window.calls.push(['read',id]);await new Promise(r=>setTimeout(r,window.delay));if(window.failRead)throw Error('offline');return window.records[id]??{action:'unselected',communityIds:[]};}
                  export async function saveThemePreferences(body,assertOwner){window.pendingSaves++;if(window.dispatchDelay)await new Promise(r=>setTimeout(r,window.dispatchDelay));assertOwner?.();const id=window.user;window.calls.push(['save',id,body]);await new Promise(r=>setTimeout(r,window.delay));window.records[id]=body;return body;}`,
           }));
         },
@@ -155,10 +173,14 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
   assert.equal(await page.locator("dialog[open]").count(), 0);
   assert.deepEqual(await page.evaluate(() => window.calls), []);
   await page.evaluate(() => window.setReady(true));
+  await page.getByRole("button", { name: "Ansiedade", exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.feedReady), false);
   await page.getByRole("button", { name: "Ansiedade", exact: true }).click();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.waitForFunction(() => window.moves.length === 1);
   assert.deepEqual(await page.evaluate(() => window.moves), ["/comunidades/ansiedade"]);
+  await page.waitForFunction(() => window.feedReady);
+  assert.deepEqual(await page.evaluate(() => window.preferenceIds), ["a"]);
   assert.deepEqual(await page.evaluate(() => window.calls), []);
   await page.reload();
   await page.waitForFunction(() => typeof window.setReady === "function");

@@ -39,6 +39,7 @@ import {
   toCommunityResponse,
 } from "../support/community-ranking";
 import { postSearchWhere, toPostResponse } from "../support/community-response";
+import { orderByExplicitThemes } from "../support/explicit-theme-order";
 import { getOtherProfessionalReplyAuthors } from "../support/other-professional-replies";
 
 import { CommunityRepositoryContext } from "./CommunityRepositoryContext";
@@ -391,7 +392,15 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
             data.q.seed,
           )
         : sortCommunityPostResults(eligibleItems, sort, period, sortMetricsByPostId);
-    const items = rankedItems.slice(pagination.skip, pagination.skip + pagination.limit);
+    const orderedItems =
+      sort === "featured" &&
+      !communitySlug &&
+      !search &&
+      scope === "all" &&
+      data.explicitThemeCommunityIds?.length
+        ? orderByExplicitThemes(rankedItems, data.explicitThemeCommunityIds)
+        : rankedItems;
+    const items = orderedItems.slice(pagination.skip, pagination.skip + pagination.limit);
     const highlightedRepliesByPostId = await selectHighlightedProfessionalReplies(items);
     const postIds = items.map((item) => item.id);
     const communityIds = [...new Set(items.map((item) => item.community.id))];

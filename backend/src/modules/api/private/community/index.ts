@@ -24,6 +24,7 @@ import {
   uploadPostMedia,
   uploadPostMediaMultipartPart,
 } from "./use-cases/controller";
+import { createExplicitThemeFeedHandler } from "./use-cases/explicit-theme-feed";
 import { createFeedDeliveryHandler } from "./use-cases/feed-delivery";
 import {
   createPostValidator,
@@ -39,7 +40,11 @@ import {
   suggestionValidator,
   topMentorsValidator,
 } from "./validator";
-import { communityDeliveryValidator, feedDeliveryValidator } from "./validator/feed-delivery";
+import {
+  communityDeliveryValidator,
+  explicitThemeFeedValidator,
+  feedDeliveryValidator,
+} from "./validator/feed-delivery";
 
 const routes = Router();
 routes.use("/feed/distribution", distributionFeedFlowRoutes());
@@ -50,6 +55,15 @@ const postMediaMultipartChunkMiddleware = createMultipartChunkMiddleware({
 
 routes.get("", indexValidator, index);
 routes.get("/feed/posts", feedValidator, feed);
+routes.post(
+  "/feed/preferences",
+  (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  },
+  explicitThemeFeedValidator,
+  createExplicitThemeFeedHandler(),
+);
 routes.post(
   "/feed/delivery",
   guardMeasurementIdentity,

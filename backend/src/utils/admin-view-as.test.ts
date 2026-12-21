@@ -60,7 +60,7 @@ describe("admin view-as session", () => {
     assert.equal(shouldBlockAdminViewAsWrite(request, payload), false);
   });
 
-  it("mantém escrita bloqueada e libera somente o logout exato da própria sessão", () => {
+  it("mantém escrita bloqueada e libera o logout exato da própria sessão", () => {
     const blocked = requestWith({ method: "POST", token, url: "/api/private/account/security" });
     assert.equal(shouldBlockAdminViewAsWrite(blocked), true);
 
@@ -84,5 +84,35 @@ describe("admin view-as session", () => {
       assert.equal(isAdminViewAsLogoutRequest(request), false, url);
       assert.equal(shouldBlockAdminViewAsWrite(request), true, url);
     }
+  });
+
+  it("allows only the exact read-only theme feed POST, not preference writes or tracking", () => {
+    assert.equal(
+      shouldBlockAdminViewAsWrite(
+        requestWith({
+          method: "POST",
+          token,
+          url: "/api/private/community/feed/preferences?limit=10",
+        }),
+      ),
+      false,
+    );
+    for (const url of [
+      "/api/private/community/feed/preferences/extra",
+      "/api/private/community/feed/preferences%2Fextra",
+      "/api/private/community/feed/delivery",
+      "/api/private/account/content-preferences",
+    ])
+      assert.equal(
+        shouldBlockAdminViewAsWrite(requestWith({ method: "POST", token, url })),
+        true,
+        url,
+      );
+    assert.equal(
+      shouldBlockAdminViewAsWrite(
+        requestWith({ method: "PUT", token, url: "/api/private/community/feed/preferences" }),
+      ),
+      true,
+    );
   });
 });

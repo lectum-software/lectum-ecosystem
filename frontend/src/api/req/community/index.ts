@@ -33,6 +33,7 @@ import {
   throwIfMediaUploadCanceled,
 } from "@/utils/upload-lifecycle";
 import { uploadVideoAsset } from "@/utils/video-asset-upload";
+import { explicitThemeFeed } from "./explicit-theme-feed";
 import { measuredCommunityDelivery } from "./measured-delivery";
 
 const COMMUNITY_POST_MEDIA_MULTIPART_THRESHOLD_BYTES = MULTIPART_DEFAULT_CHUNK_BYTES;
@@ -92,7 +93,17 @@ export const getCommunities = async (query: CommunityListQuery = {}) => {
 export const getCommunityFeedPosts = async (
   query: CommunityFeedQuery = {},
   measurementScope?: string | null,
+  themeCommunityIds?: readonly string[],
 ) => {
+  if (
+    themeCommunityIds?.length &&
+    !query.community &&
+    !query.search &&
+    query.scope !== "following"
+  ) {
+    const explicit = await explicitThemeFeed(query, themeCommunityIds);
+    if (explicit) return explicit;
+  }
   const measured = await measuredCommunityDelivery<CommunityFeedResponse>(
     { route: "/api/private/community/feed/delivery", query },
     measurementScope,

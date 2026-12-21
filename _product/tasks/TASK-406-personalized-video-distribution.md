@@ -186,7 +186,9 @@ somente nos testes de contrato das etapas anteriores.
   conserva o modo de fila, sem expandir indevidamente o post seguinte.
 - TASK-456 conecta temas explicitos da conta e do visitante ao seletor da home,
   preservando interessados e usando outros temas somente quando necessario.
-  A montagem das telas e a arbitragem das dicas ainda nao estao concluidas.
+  TASK-409 monta a modal inicial e oferece consumo explicito sem medicao no
+  fallback. TASK-455 integra a pergunta contextual e arbitragem das dicas.
+  Ambas validadas localmente; controles de personalizacao restantes pendentes.
 - Apresentacao contextual, montagem dos controles aprovados, ordenacao no reload
   e consolidacao historica permanecem
   pendentes. Limites da pergunta contextual aprovados em 21/12/2026: uma por
