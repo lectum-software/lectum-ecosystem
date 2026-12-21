@@ -41,11 +41,12 @@ export const addThemeInterest = (communityId: string, assertOwner: () => void) =
     hideError: true,
     signOutOnUnauthorized: false,
   });
-export const saveThemePreferences = (body: ThemePreferenceUpdate) =>
+export const saveThemePreferences = (body: ThemePreferenceUpdate, assertOwner?: () => void) =>
   handleReq<SavedThemePreferences>({
     url: "/api/private/account/content-preferences",
     method: "PUT",
     body,
+    config: guardedConfig(assertOwner),
     hideError: true,
     signOutOnUnauthorized: false,
   });

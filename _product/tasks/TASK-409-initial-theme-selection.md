@@ -58,6 +58,23 @@ A integracao publica permanece desligada: o componente ainda nao esta no feed.
   Contrato puro ainda nao conectado ao feed. Contadores devem ser reservados
   atomicamente pelo futuro consumidor, sem reinicio por upload ou reload.
 
+## Protecao de requisicoes pendentes
+
+- Confirmacao inicial passa uma guarda de contexto ao transporte, executada
+  depois dos interceptadores de autenticacao e antes do envio. Troca de conta,
+  rota ou desmontagem enquanto aguarda impede dispatch com contexto antigo.
+- Leituras recebem AbortSignal e sao canceladas na limpeza. Respostas e erros
+  tardios nao alteram estado de outro contexto. Uma escrita ja enviada pode
+  concluir na conta original, mas nao confirma nem redireciona a conta seguinte.
+- Suite de temas: 41 testes aprovados sem skips, incluindo Chrome com troca
+  de conta antes do dispatch e preservacao das escolhas existentes. Transporte
+  Axios real tambem valida leituras/escritas apos interceptador assincrono,
+  com adapter local de teste sem rede externa.
+- `pnpm check` completo aprovado em 0.1.1001; integracoes opcionais preservam
+  seus skips de ambiente. Biome e ESLint dos arquivos alterados aprovados.
+- Montagem no feed e consumo fora do motor adaptativo continuam pendentes.
+  Nenhuma ativacao publica, alteracao visual ou permissao nova nesta etapa.
+
 ## Operacao
 Backend aditivo pode preceder frontend. Rollback remove o consumidor sem apagar
 escolhas. Nao habilitar tracking, seguir comunidades, enviar mensagens ou alterar

@@ -1350,3 +1350,13 @@ Sem nova migracao, dependencia ou env. Backend aditivo deve preceder o consumido
 rollback do frontend preserva preferencias. Flags e permissoes existentes nao
 sao ativadas. Testes de browser usam hook e card reais com fronteiras de API
 controladas; nao comprovam desempenho de conversao nem o fluxo integral de midia.
+
+## Guarda da confirmacao inicial
+
+A modal inicial usa a mesma guarda tardia de transporte das escolhas aditivas.
+O contexto de conta/rota/sessao e conferido antes de salvar e imediatamente
+antes do dispatch, depois dos interceptadores assincronos. Leituras sao abortadas
+na limpeza; retornos de outro contexto nao alteram estado ou navegacao. Escritas
+ja enviadas nao sao tratadas como revertidas: podem concluir na conta original.
+Esta protecao precede a montagem publica da modal; nao altera contrato de API,
+layout, permissao de privacidade ou persistencia de temas de visitantes.

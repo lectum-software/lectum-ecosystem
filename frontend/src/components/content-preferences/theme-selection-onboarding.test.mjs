@@ -6,6 +6,89 @@ import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 
+test("theme transport checks ownership after asynchronous authentication for reads and writes", async () => {
+  const backend = createRequire(path.join(root, "../backend/package.json"));
+  const { build } = createRequire(backend.resolve("tsx"))("esbuild");
+  const bundle = await build({
+    stdin: {
+      contents: `export * from './src/api/req/account/content-preferences';export {transport} from '@/api/handle';`,
+      loader: "ts",
+      resolveDir: root,
+    },
+    bundle: true,
+    write: false,
+    platform: "node",
+    format: "cjs",
+    packages: "external",
+    plugins: [
+      {
+        name: "transport-boundary",
+        setup(b) {
+          b.onResolve({ filter: /^@\/api\/handle$/ }, () => ({
+            path: "handle",
+            namespace: "test",
+          }));
+          b.onLoad({ filter: /.*/, namespace: "test" }, () => ({
+            loader: "js",
+            resolveDir: root,
+            contents: `import axios from 'axios';export const transport=axios.create();export const handleReq=({config,body,method,url})=>transport.request({...config,data:body,method,url}).then(response=>response.data);`,
+          }));
+        },
+      },
+    ],
+  });
+  const compiled = { exports: {} };
+  new Function("require", "module", "exports", bundle.outputFiles[0].text)(
+    createRequire(path.join(root, "package.json")),
+    compiled,
+    compiled.exports,
+  );
+  const api = compiled.exports;
+  const sent = [];
+  api.transport.defaults.adapter = async (config) => {
+    sent.push(config);
+    return {
+      data: { action: "select", communityIds: ["a"] },
+      status: 200,
+      statusText: "OK",
+      headers: {},
+      config,
+    };
+  };
+  for (const invoke of [
+    (guard) => api.readThemePreferences(undefined, guard),
+    (guard) => api.saveThemePreferences({ action: "select", communityIds: ["a"] }, guard),
+    (guard) => api.addThemeInterest("a", guard),
+  ]) {
+    let release;
+    let intercepted;
+    const entered = new Promise((resolve) => {
+      intercepted = resolve;
+    });
+    const gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    const interceptor = api.transport.interceptors.request.use(async (config) => {
+      intercepted();
+      await gate;
+      return config;
+    });
+    let current = true;
+    const pending = invoke(() => {
+      if (!current) throw new Error("Context changed");
+    });
+    const rejected = assert.rejects(pending, /Context changed/);
+    await entered;
+    current = false;
+    release();
+    await rejected;
+    api.transport.interceptors.request.eject(interceptor);
+  }
+  assert.equal(sent.length, 0);
+  await api.saveThemePreferences({ action: "select", communityIds: ["a"] }, () => {});
+  assert.deepEqual(JSON.parse(sent[0].data), { action: "select", communityIds: ["a"] });
+});
+
 test("onboarding uses account-scoped persistence, waits for identity and never redirects on return", async (t) => {
   if (!process.env.PLAYWRIGHT_MODULE) return t.skip("Set PLAYWRIGHT_MODULE");
   const require = createRequire(import.meta.url);
@@ -16,7 +99,7 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
     stdin: {
       contents: `import React,{useState}from'react';import{createRoot}from'react-dom/client';
       import{ThemeSelectionOnboarding}from'./src/components/content-preferences/theme-selection-onboarding';
-      window.records={};window.calls=[];window.moves=[];window.changes=[];window.delay=0;window.failRead=false;
+      window.records={};window.calls=[];window.moves=[];window.changes=[];window.delay=0;window.dispatchDelay=0;window.pendingSaves=0;window.abortedReads=0;window.failRead=false;
       function App(){const[user,setUser]=useState(null),[ready,setReady]=useState(false),[route,setRoute]=useState('/'),[mounted,setMounted]=useState(true);
       window.user=user;window.route=route;window.setUser=setUser;window.setReady=setReady;window.setRoute=setRoute;window.setMounted=setMounted;
       return mounted?<ThemeSelectionOnboarding userId={user} sessionReady={ready} onPreferencesChanged={ids=>window.changes.push(ids)}/>:null;}
@@ -49,8 +132,8 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
                 ? "export const usePathname=()=>window.route;export const useRouter=()=>({push:href=>window.moves.push(href)});"
                 : a.path.includes("callers")
                   ? "export const useFeedCommunityOptions=()=>({data:[{id:'a',name:'Ansiedade',slug:'ansiedade'},{id:'b',name:'Relacionamentos',slug:'relacionamentos'}],isPending:false,isError:false,refetch:async()=>{}});"
-                  : `export async function readThemePreferences(){const id=window.user;window.calls.push(['read',id]);await new Promise(r=>setTimeout(r,window.delay));if(window.failRead)throw Error('offline');return window.records[id]??{action:'unselected',communityIds:[]};}
-                 export async function saveThemePreferences(body){const id=window.user;window.calls.push(['save',id,body]);await new Promise(r=>setTimeout(r,window.delay));window.records[id]=body;return body;}`,
+                  : `export async function readThemePreferences(signal,assertOwner){assertOwner?.();signal?.addEventListener('abort',()=>window.abortedReads++);const id=window.user;window.calls.push(['read',id]);await new Promise(r=>setTimeout(r,window.delay));if(window.failRead)throw Error('offline');return window.records[id]??{action:'unselected',communityIds:[]};}
+                 export async function saveThemePreferences(body,assertOwner){window.pendingSaves++;if(window.dispatchDelay)await new Promise(r=>setTimeout(r,window.dispatchDelay));assertOwner?.();const id=window.user;window.calls.push(['save',id,body]);await new Promise(r=>setTimeout(r,window.delay));window.records[id]=body;return body;}`,
           }));
         },
       },
@@ -118,5 +201,27 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
     window.calls.some((c) => c[0] === "read" && c[1] === "account-c"),
   );
   assert.equal(await page.locator("dialog[open]").count(), 0);
+  // A request still waiting for authentication must not be dispatched for the next account.
+  await page.evaluate(() => {
+    window.failRead = false;
+    window.setUser("account-d");
+    window.dispatchDelay = 300;
+    window.pendingSaves = 0;
+  });
+  await page.getByRole("button", { name: "Ansiedade", exact: true }).click();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await page.waitForFunction(() => window.pendingSaves === 1);
+  const savesBeforeSwitch = await page.evaluate(
+    () => window.calls.filter((c) => c[0] === "save").length,
+  );
+  await page.evaluate(() => window.setUser("account-a"));
+  await page.waitForTimeout(400);
+  assert.equal(
+    await page.evaluate(() => window.calls.filter((c) => c[0] === "save").length),
+    savesBeforeSwitch,
+  );
+  assert.deepEqual(await page.evaluate(() => window.records["account-a"].communityIds), ["a", "b"]);
+  assert.equal(await page.evaluate(() => window.records["account-d"]), undefined);
+  assert.ok(await page.evaluate(() => window.abortedReads > 0));
   assert.deepEqual(errors, []);
 });

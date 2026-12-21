@@ -44,35 +44,44 @@ export function ThemeSelectionOnboarding({
   useEffect(() => {
     if (!sessionReady || pathname !== "/") return;
     let cancelled = false;
+    const controller = new AbortController();
+    const assertCurrent = () => {
+      if (cancelled || currentContext.current !== context) throw new Error("Context changed");
+    };
     void (async () => {
       try {
         // Account state is authoritative. Never copy a guest's sensitive choices
         // into a signed-in account automatically on a shared browser.
         const preferences = userId
-          ? await readThemePreferences()
+          ? await readThemePreferences(controller.signal, assertCurrent)
           : (readLocalThemePreferences(null) ?? {
               action: "unselected" as const,
               communityIds: [],
             });
-        if (cancelled) return;
+        if (cancelled || currentContext.current !== context) return;
         setResolved({ context, preferences });
         notifyRef.current(preferences.action === "select" ? preferences.communityIds : []);
       } catch {
         // API outage or an older backend is not proof that preferences are absent.
-        if (!cancelled) setResolved(null);
+        if (!cancelled && currentContext.current === context) setResolved(null);
       }
     })();
     return () => {
       cancelled = true;
+      controller.abort();
     };
   }, [context, pathname, sessionReady, userId]);
 
   const persist = async (selection: ThemeSelection | null) => {
+    const assertCurrent = () => {
+      if (currentContext.current !== context) throw new Error("Context changed");
+    };
+    assertCurrent();
     const payload = selection
       ? { action: "select" as const, communityIds: selection.communityIds }
       : { action: "skip" as const, communityIds: [] };
     const preferences = userId
-      ? await saveThemePreferences(payload)
+      ? await saveThemePreferences(payload, assertCurrent)
       : rememberThemePreferences(null, payload);
     if (currentContext.current !== context) return;
     setResolved({ context, preferences });
