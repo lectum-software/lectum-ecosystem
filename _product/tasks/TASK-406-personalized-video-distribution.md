@@ -176,3 +176,16 @@ de temas consumidas pelo ranking, controles aprovados, continuacao adaptativa
 apos os videos de um post, ordenacao no reload e consolidacao antes de exclusao
 de eventos precisam de integracao e verificacao. Nao ativar a release com base
 somente nos testes de contrato das etapas anteriores.
+
+## Continuidade posterior
+
+- TASK-405 auditou as entradas do WhatsApp e protegeu tentativas concorrentes,
+  respostas tardias e timers de transicao. Commit local 0.1.995, sem publicacao.
+- TASK-454 conecta a continuacao adaptativa apos a discussao inicial. Retorno
+  ao aplicativo conserva o viewer; retorno do perfil para um destaque externo
+  conserva o modo de fila, sem expandir indevidamente o post seguinte.
+- Apresentacao contextual, preferencias de temas consumidas pelo ranking,
+  controles aprovados, ordenacao no reload e consolidacao historica permanecem
+  pendentes. Limites da pergunta contextual aprovados em 21/12/2026: uma por
+  sessao, desde a terceira dobra e cinco conteudos de distancia do carrossel
+  e outras dicas, imediatamente depois de conteudo do mesmo tema.

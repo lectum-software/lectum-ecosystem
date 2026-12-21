@@ -43,23 +43,27 @@ export const ContentVideoHost = ({
   const userId = useAppSelector((state) => state.user?.id) ?? "guest";
   useEffect(() => {
     void pathname;
-    const restore = () => {
+    const restore = (preserveOpen = false) => {
       const initial = readContentVideoLink(window.location.href);
       const owner = window.history.state?.lectumReelScope ?? "root";
-      setRequest(
-        initial
-          ? directLink || owner === scope
-            ? { initial }
-            : null
-          : readContentVideoHistory(scope, userId),
+      setRequest((current) =>
+        preserveOpen && current
+          ? current
+          : initial
+            ? directLink || owner === scope
+              ? { initial }
+              : null
+            : readContentVideoHistory(scope, userId),
       );
     };
+    const restoreHistory = () => restore();
+    const restoreVisiblePage = () => restore(true);
     restore();
-    window.addEventListener("popstate", restore);
-    window.addEventListener("pageshow", restore);
+    window.addEventListener("popstate", restoreHistory);
+    window.addEventListener("pageshow", restoreVisiblePage);
     return () => {
-      window.removeEventListener("popstate", restore);
-      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("popstate", restoreHistory);
+      window.removeEventListener("pageshow", restoreVisiblePage);
     };
   }, [pathname, scope, userId, directLink]);
   return (

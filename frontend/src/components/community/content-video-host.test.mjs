@@ -108,6 +108,13 @@ test("host restores external links, refresh, back/forward and closes without los
     await page.waitForSelector("output");
     assert.equal(await page.locator("output").textContent(), "b");
     await page.evaluate(() => {
+      viewer.onActiveVideo({ postId: "other", videoId: "next" });
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await page.waitForTimeout(50);
+    assert.equal(await page.evaluate(() => viewer.initial.postId), "p");
+    assert.equal(await page.evaluate(() => viewer.initial.videoId), "b");
+    await page.evaluate(() => {
       viewer.onNavigate({
         initial: { postId: "p", videoId: "c" },
         initialTime: 12,

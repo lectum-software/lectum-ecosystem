@@ -300,8 +300,10 @@ vertical propria, mantendo Pular e Continuar acessiveis.
 - "Agora nao" adia; rolar sem responder nao recusa nem altera preferencias.
 - Nunca sugerir tema explicitamente ocultado.
 - Ficar longe do carrossel de seguir comunidades e de outras solicitacoes.
-- Limite de frequencia e distancia em itens devem ser configuraveis e definidos
-  antes da ativacao; nao confundir requisito qualitativo com numero ja aprovado.
+- Limites iniciais aprovados em 21/12/2026: no maximo uma pergunta por sessao,
+  a partir da terceira dobra, com pelo menos cinco conteudos de distancia do
+  carrossel de comunidades e de outras dicas. Continuar imediatamente apos
+  um conteudo do tema. Manter os limites configuraveis.
 - A pergunta complementa, nao substitui a modal inicial.
 - Dica de criar post fica para a segunda/terceira dobra ou depois; nao compete
   com selecao de tema. Nao acrescentar dica redundante ao WhatsApp animado.

@@ -26,6 +26,7 @@ const sourceKey = (source: ContentVideoSource | null) =>
     source?.mode,
     source?.selection,
     source?.authoritative,
+    source?.pending,
     source?.revision,
     source?.orderToken,
     source?.hasNextPage,
@@ -91,13 +92,15 @@ export const useContentVideoQueue = (
 
   if (source?.authoritative) {
     const active = items[index];
-    const remaining = items.filter((item) =>
-      source.entries.some(
-        (entry) =>
-          entry.postId === item.post_id &&
-          (entry.replyId ?? null) === (item.reply_id ?? null) &&
-          entry.mediaUrl === item.media_url,
-      ),
+    const remaining = items.filter(
+      (item) =>
+        (source.mode === "discussion" && item.post_id === initial.postId) ||
+        source.entries.some(
+          (entry) =>
+            entry.postId === item.post_id &&
+            (entry.replyId ?? null) === (item.reply_id ?? null) &&
+            entry.mediaUrl === item.media_url,
+        ),
     );
     if (remaining.length !== items.length) {
       const activeIndex = active
@@ -135,7 +138,13 @@ export const useContentVideoQueue = (
     };
     try {
       const scope = sourceRef.current ?? { mode: "discussion", entries: [] };
-      featured = scope.mode === "feed" && scope.selection === "featured";
+      const discussionHighlights = scope.mode === "discussion" && scope.selection === "featured";
+      featured =
+        scope.selection === "featured" &&
+        (scope.mode === "feed" ||
+          (discussionHighlights &&
+            (state.entry.postId !== initialRef.current.postId || state.done)));
+      if (featured && scope.pending) return;
       const entryKey = (entry: ContentVideoSourceEntry) =>
         featured
           ? feedVideoEntryKey(entry)
@@ -160,9 +169,15 @@ export const useContentVideoQueue = (
         );
         let next = continuation.current
           ? undefined
-          : scope.entries
-              .slice(Math.max(0, position + 1))
-              .find((entry) => !state.visited.has(entryKey(entry)));
+          : scope.entries.slice(Math.max(0, position + 1)).find((entry) => {
+              if (discussionHighlights && entry.postId === initialRef.current.postId) {
+                // These videos already belong to the initial discussion. Passing
+                // a duplicate delivery is neutral, never fabricated playback.
+                scope.onVideoPassed?.(entry.distributionExposureId);
+                return false;
+              }
+              return !state.visited.has(entryKey(entry));
+            });
         if (!next) {
           if (!continuation.current && scope.hasNextPage && scope.onLoadMore) {
             const before = sourceKey(scope);
@@ -310,6 +325,8 @@ export const useContentVideoQueue = (
         state.seen.add(key);
         return true;
       });
+      if (featured && scope.authoritative && candidates.length > 0 && added.length === 0)
+        scope.onVideoPassed?.(state.entry.distributionExposureId);
       state.page += 1;
       state.nextCursor = result.next_cursor ?? undefined;
       state.done = featured || result.next_cursor === null;
@@ -352,6 +369,7 @@ export const useContentVideoQueue = (
     void source?.entries.length;
     void source?.revision;
     void source?.hasNextPage;
+    void source?.pending;
     if (error || ended || items.length > index + 1) return;
     const timer = window.setTimeout(() => {
       void loadNext();
@@ -367,6 +385,7 @@ export const useContentVideoQueue = (
     source?.entries.length,
     source?.revision,
     source?.hasNextPage,
+    source?.pending,
   ]);
 
   return {

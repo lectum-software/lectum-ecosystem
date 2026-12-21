@@ -25,8 +25,10 @@ export type ContentVideoSource = {
   orderToken?: string;
   entries: ContentVideoSourceEntry[];
   mode: "discussion" | "feed" | "profile";
+  // In discussion mode, finish the initial post before selecting subsequent highlights.
   selection?: "featured";
   authoritative?: boolean;
+  pending?: boolean;
   revision?: number;
   hasNextPage?: boolean;
   onLoadMore?: () => unknown;

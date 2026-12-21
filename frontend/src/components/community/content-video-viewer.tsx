@@ -19,6 +19,7 @@ import { ContentVideoSlide } from "./content-video-slide";
 import styles from "./content-video-viewer.module.css";
 import { contentVideoKey, useContentVideoQueue } from "./use-content-video-queue";
 import { useContentVideoScroll } from "./use-content-video-scroll";
+import { useDiscussionVideoSource } from "./use-discussion-video-source";
 import { useReelsViewport } from "./use-reels-viewport";
 
 export const ContentVideoViewer = ({
@@ -36,7 +37,8 @@ export const ContentVideoViewer = ({
   onNavigate: (request: ContentVideoRequest) => void;
   onActiveVideo: (entry: ContentVideoSourceEntry & { videoId: string }) => void;
 }) => {
-  const source = useContentVideoSource();
+  const originalSource = useContentVideoSource();
+  const source = useDiscussionVideoSource(initial, originalSource);
   const [panelOpen, setPanelOpen] = useState(false);
   const [seeking, setSeeking] = useState(false);
   const [createPostOpen, setCreatePostOpen] = useState(false);

@@ -296,7 +296,7 @@ export const PostDetailLogic = ({
   return (
     <ContentVideoScope
       mode="discussion"
-      entries={post ? [{ postId: post.id }] : []}
+      entries={post ? [{ postId: post.id, communitySlug: post.community.slug }] : []}
       orderToken={orderToken}
     >
       <PrivateTemplate

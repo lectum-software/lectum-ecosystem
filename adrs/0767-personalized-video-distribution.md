@@ -1240,3 +1240,26 @@ Navegacao real com API/PG isolados em 390/1440px validou fallback/estado vazio;
 fronteiras de observacao/reels tiveram testes separados com React real.
 Nao constitui prova de desempenho ou jornada com midia produtiva. Sem push,
 deploy ou ativacao; pendencias globais registradas na TASK-406.
+
+## Continuacao de reels apos o post (TASK-454)
+
+O viewer de discussao reutiliza o controlador adaptativo com contexto da comunidade
+quando conhecido. Conserva cursor, token de ordem e todas as respostas do post
+inicial; somente depois dele selection=featured passa a escolher um unico video
+por entrada. O catalogo seguinte nao e expandido em discussoes completas.
+
+Enquanto a dobra esta sendo resolvida, o post inicial pode tocar normalmente;
+a continuacao espera sem consultar catalogo legado. Ausencia de permissao/ativacao
+preserva o caminho anterior. Esgotamento de uma fonte autoritativa nao autoriza
+fallback. Entregas que duplicam videos ja percorridos fecham observacao neutra,
+sem criar retencao, exposicao qualificada ou desinteresse.
+
+Retomada concilia os destaques externos, preservando a discussao aberta. Pageshow
+nao remonta um viewer ainda aberto pelo ID do ultimo video, pois isso perderia o
+percurso e poderia expandir indevidamente um post seguinte. Popstate e retorno
+com viewer fechado continuam restaurando historico. Ao retornar do perfil para
+um video fora do post original, o adaptador ja inicia em modo de destaques.
+
+Sem mudanca visual, schema, endpoint ou ativacao. Os testes de navegador usam
+React real com fronteiras de transporte controladas; testes HTTP/PostgreSQL do
+ciclo permanecem separados. Nao representam uma medicao de conversao em producao.
