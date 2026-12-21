@@ -140,19 +140,21 @@ export const PsychologistContactLogic = () => {
   const [isWhatsAppTransitionOpen, setIsWhatsAppTransitionOpen] = useState(false);
   const [manualFallbackVisible, setManualFallbackVisible] = useState(false);
   const redirectTimersRef = useRef<number[]>([]);
+  const submissionRef = useRef<object | null>(null);
   const { Form, formProps, hook } = useForm(storedUser?.patient_profile?.phone);
 
   const profile = useDirectoryPsychologist(psychologistId);
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: A different account or professional invalidates the pending contact.
   useEffect(() => {
-    const timers = redirectTimersRef.current;
-
     return () => {
-      for (const timer of timers) {
+      submissionRef.current = null;
+      for (const timer of redirectTimersRef.current) {
         window.clearTimeout(timer);
       }
+      redirectTimersRef.current = [];
     };
-  }, []);
+  }, [psychologistId, storedUser?.id]);
 
   const setRedirectTimer = (callback: () => void, ms: number) => {
     const timer = window.setTimeout(callback, ms);
@@ -184,24 +186,7 @@ export const PsychologistContactLogic = () => {
     window.open(trustedUrl, "_blank", "noopener,noreferrer");
   };
 
-  const contact = useDirectoryPsychologistContact(psychologistId, {
-    onSuccess: (data) => {
-      setApiError(null);
-      startWhatsappTransition(data.whatsapp_url);
-    },
-    onError: (error) => {
-      setWhatsappUrl(null);
-      setWhatsappRedirectUrl(null);
-      setIsWhatsAppTransitionOpen(false);
-      setManualFallbackVisible(false);
-      setApiError(
-        resolveApiErrorMessage(
-          error,
-          "Não foi possível registrar o contato agora. Tente novamente.",
-        ),
-      );
-    },
-  });
+  const contact = useDirectoryPsychologistContact(psychologistId);
 
   const profileErrorMessage = useMemo(() => {
     if (!profile.error) return null;
@@ -227,27 +212,49 @@ export const PsychologistContactLogic = () => {
     navigateBackToPersistedOrigin(router, "/psicologos");
   };
 
-  const onSubmit = hook.handleSubmit(async (values: WhatsAppContactForm) => {
-    setApiError(null);
-    setWhatsappUrl(null);
-    setWhatsappRedirectUrl(null);
-    setIsWhatsAppTransitionOpen(false);
-    setManualFallbackVisible(false);
+  const submitContact = async (values: WhatsAppContactForm) => {
+    if (submissionRef.current) return;
+    const attempt = {};
+    submissionRef.current = attempt;
+    try {
+      setApiError(null);
+      setWhatsappUrl(null);
+      setWhatsappRedirectUrl(null);
+      setIsWhatsAppTransitionOpen(false);
+      setManualFallbackVisible(false);
 
-    if (!professional?.whatsapp_available) {
+      if (!professional?.whatsapp_available) {
+        setApiError(
+          "Este perfil ainda não possui WhatsApp verificado. O contato será liberado após a verificação.",
+        );
+        return;
+      }
+
+      if (!(await requestPricingNotice()) || submissionRef.current !== attempt) return;
+      const data = await contact.mutateAsync({
+        patient_phone: toContactPhoneE164(values.patient_phone),
+        consent_accepted: values.consent_accepted,
+        contact_confirmed: true,
+      });
+      if (submissionRef.current !== attempt) return;
+      setApiError(null);
+      startWhatsappTransition(data.whatsapp_url);
+    } catch (error) {
+      if (submissionRef.current !== attempt) return;
+      setWhatsappUrl(null);
+      setWhatsappRedirectUrl(null);
+      setIsWhatsAppTransitionOpen(false);
+      setManualFallbackVisible(false);
       setApiError(
-        "Este perfil ainda não possui WhatsApp verificado. O contato será liberado após a verificação.",
+        resolveApiErrorMessage(
+          error,
+          "Não foi possível registrar o contato agora. Tente novamente.",
+        ),
       );
-      return;
+    } finally {
+      if (submissionRef.current === attempt) submissionRef.current = null;
     }
-
-    if (!(await requestPricingNotice())) return;
-    contact.mutate({
-      patient_phone: toContactPhoneE164(values.patient_phone),
-      consent_accepted: values.consent_accepted,
-      contact_confirmed: true,
-    });
-  });
+  };
 
   return (
     <PrivateTemplate allowAnonymous>
@@ -358,7 +365,13 @@ export const PsychologistContactLogic = () => {
                 <Link href={`/psicologos/${psychologistId}`}>Voltar ao perfil</Link>
               </Button>
             ) : (
-              <Form {...formProps} className="grid gap-4" onSubmit={onSubmit}>
+              <Form
+                {...formProps}
+                className="grid gap-4"
+                onSubmit={(event) => {
+                  void hook.handleSubmit(submitContact)(event);
+                }}
+              >
                 <div className="grid gap-3 pt-1">
                   <Button
                     className={cn(
@@ -418,7 +431,11 @@ export const PsychologistContactLogic = () => {
         <PsychologistWhatsAppRedirectModal
           isOpen={isWhatsAppTransitionOpen}
           manualFallbackVisible={manualFallbackVisible}
-          onClose={() => setIsWhatsAppTransitionOpen(false)}
+          onClose={() => {
+            for (const timer of redirectTimersRef.current) window.clearTimeout(timer);
+            redirectTimersRef.current = [];
+            setIsWhatsAppTransitionOpen(false);
+          }}
           onManualOpen={handleManualWhatsappOpen}
           psychologist={{
             avatar: professional.avatar,
