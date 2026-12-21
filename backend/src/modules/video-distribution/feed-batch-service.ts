@@ -13,7 +13,7 @@ import type {
 export const feedCandidateKey = (candidate: FeedVideoCandidate) =>
   JSON.stringify([candidate.kind, candidate.postId, candidate.replyId, candidate.mediaId]);
 
-type FeedBatchInput = Omit<BatchInput, "professionals" | "contactedProfessionalIds"> & {
+export type FeedBatchInput = Omit<BatchInput, "professionals" | "contactedProfessionalIds"> & {
   // Trusted server candidate IDs, never accepted directly from a public request.
   professionalIds: readonly string[];
   communitySlug?: string;

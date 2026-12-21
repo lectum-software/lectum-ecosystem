@@ -71,6 +71,30 @@ const members = (data: BatchInput): BatchMember[] => {
 };
 const ids = (data: BatchInput) => members(data).map((item) => item.professionalId);
 
+test("unavailable observations preserve interest without incrementing or resetting counters", () => {
+  for (const weakBatches of [0, 1]) {
+    const result = members(
+      input({
+        previous: [previous("A", { signal: "unavailable", interestedBatches: 2, weakBatches })],
+      }),
+    );
+    assert.equal(result[0].professionalId, "A");
+    assert.equal(result[0].interestedBatches, 2);
+    assert.equal(result[0].weakBatches, weakBatches);
+  }
+});
+
+test("unavailable observations without prior interest do not invent continuation", () => {
+  assert.deepEqual(
+    ids(
+      input({
+        previous: [previous("A", { signal: "unavailable" })],
+      }),
+    ),
+    ["B", "C", "D", "E", "F"],
+  );
+});
+
 test("pending members without usable content cannot stall new candidates", () => {
   for (const videos of [
     [],

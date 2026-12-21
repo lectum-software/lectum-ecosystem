@@ -878,3 +878,35 @@ Esta etapa nao conecta nem ativa as dobras no feed publico.
 Validacao TASK-441 (0.1.982): 36 testes reais PostgreSQL/HTTP aprovados, sem
 skips, cinco cenarios novos; check geral das quatro aplicacoes, build backend
 e saude compilada (/health, /ready, /ping 200) aprovados. Nenhum push/deploy.
+
+## TASK-442 - Composicao interna a partir das observacoes
+
+DistributionObservedFeedBatch liga a leitura por entrega ao compositor existente
+de fila/catalogo/ranking e retomada apos contato. Os membros anteriores, seus
+contadores e o encerramento da observacao sao metadados confiaveis do servidor,
+nunca progresso arbitrario aceito em uma rota. A persistencia e o transporte
+desse ciclo ainda sao pendencias da integracao publica.
+
+Retencao/perfil confirmados geram interesse. Retencao insuficiente gera ausencia
+de interesse somente quando a observacao foi encerrada. Sem medicao conhecida,
+inclusive com encerramento, permanece pendente. Identidades de profissional,
+par post/video e midia precisam corresponder a entrega emitida.
+
+Midia removida/substituida encerra a espera com estado unavailable, distinto
+de rejeicao: preserva interesse anterior e contadores se houver outro video
+elegivel do profissional. Sem interesse anterior ou outro video, selecionar
+outros profissionais. Nunca incrementar a rodada fraca por indisponibilidade.
+Supressao do video anterior na
+selecao nao grava um pulo ou exposicao qualificada; esses eventos continuam
+dependendo da telemetria. Entradas do chamador nao sao mutadas.
+
+A retomada consulta contatos confirmados antes do worker e preserva os demais
+interesses. Recusa de permissao continua descartando progresso comportamental.
+Nao muda pesos, limiares, reserva ou fila global; nenhuma rota, flag, layout,
+schema ou dependencia nova. Rollback de codigo, sem acao manual.
+
+Validacao TASK-442 (0.1.983): 66 testes focados aprovados sem skips (47 reais
+PostgreSQL/HTTP e 19 unitarios), check geral, build backend e saude compilada
+aprovados. /health, /ready e /ping 200. Teste frontend de timeout oscilou no
+primeiro check; passou isoladamente e no segundo check geral, sem alteracao.
+Sem push, deploy ou ativacao do feed publico.

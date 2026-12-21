@@ -136,6 +136,9 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   PostgreSQL/HTTP reais; sem ativacao publica ou limpeza de eventos.
 - TASK-441 prepara leitura individual de retencao e visita ao perfil por entrega,
   sem transformar ausencia de medicao em rejeicao. Orquestracao publica pendente.
+- TASK-442 conecta a evidencia individual ao compositor interno: retencao/perfil,
+  observacao pendente, segunda chance e exclusao de contato confirmado.
+  Estado de encerramento precisa vir do servidor; persistencia e rota pendentes.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

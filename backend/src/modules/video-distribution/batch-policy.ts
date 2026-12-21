@@ -33,7 +33,7 @@ export type PreviousMember = {
   interestedBatches: number;
   weakBatches: number;
   // A missing observation is not a negative observation.
-  signal: "interested" | "not_interested" | "pending";
+  signal: "interested" | "not_interested" | "pending" | "unavailable";
 };
 
 export type BatchInput = {
@@ -55,6 +55,11 @@ export type BatchResult =
   | { status: "ready"; members: BatchMember[] };
 
 function progress(member: PreviousMember) {
+  if (member.signal === "unavailable") {
+    return member.interestedBatches > 0
+      ? { interestedBatches: member.interestedBatches, weakBatches: member.weakBatches }
+      : null;
+  }
   if (member.signal === "interested") {
     return { interestedBatches: member.interestedBatches + 1, weakBatches: 0 };
   }
