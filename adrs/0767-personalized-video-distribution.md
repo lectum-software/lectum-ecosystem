@@ -1287,3 +1287,23 @@ O cliente le escolhas explicitas locais somente apos permissao de medicao, sem
 gravar temas em metadados da fila. Selecionar temas nao concede essa permissao.
 Montagem depende da arbitragem de dicas e registro da exibicao efetiva;
 nao ativada por estes testes parciais.
+
+## Numero persistido da dobra (TASK-455)
+
+A revisao otimista nao representa uma dobra: encerramentos individuais tambem
+a incrementam. Adicionamos `batch_number` anulavel ao estado do feed,
+incrementado no mesmo update protegido pela revisao apenas quando uma nova
+dobra nao vazia e gravada. Nao depende da quantidade de profissionais, nao
+incrementa em resume/close e nao e aceito como progresso vindo do navegador.
+Cada video recebe `batchNumber` no contrato publico, opcional no consumidor
+para tolerar o backend anterior. Ausencia significa desconhecido, nao terceira
+dobra; a pergunta contextual nao pode antecipar sua elegibilidade por inferencia.
+
+Expansao compativel: migrar antes do backend e manter coluna no rollback.
+Contadores anteriores ficam desconhecidos (null), inclusive gravacoes feitas
+pelo backend antigo durante rollout; nao enviar batchNumber nesse caso. A
+proxima dobra nao vazia inicia contagem em um. Novos estados vazios comecam em
+zero; uma sessao antiga pode receber a pergunta mais tarde, nunca antes por
+contagem inventada. A expansao inicial ja aplicada localmente nao foi editada:
+uma segunda migracao remove default/not-null e invalida a contagem anterior.
+Nao ha mudanca de permissao, fila comercial, retencao ou ativacao de flags.

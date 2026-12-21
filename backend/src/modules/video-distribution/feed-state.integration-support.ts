@@ -79,6 +79,7 @@ export async function testFeedState(
     const restarted = new DistributionFeedStateRepository(db, activationId);
     assert.deepEqual(await restarted.read(viewer, context, created.id), created);
     assert.equal(created.revision, 0);
+    assert.equal(created.batchNumber, 1);
     assert.deepEqual(
       created.members.map((m) => m.exposureId),
       previous.map((m) => m.exposureId),
@@ -171,10 +172,73 @@ export async function testFeedState(
     const winner = results.find(Boolean);
     assert.ok(winner);
     assert.equal(winner.revision, 1);
+    assert.equal(winner.batchNumber, 2);
     assert.deepEqual(await repo.read(viewer, context, created.id), winner);
     assert.equal(await repo.replace(viewer, context, created.id, 0, previous), null);
     assert.deepEqual(await repo.read(viewer, context, created.id), winner);
   });
+  await t.test("batch count survives closures, retries, short batches and exhaustion", async () => {
+    const isolated = await repo.create(viewer, context, [previous[0]]);
+    assert.ok(isolated);
+    try {
+      const exposureId = previous[0].exposureId;
+      assert.deepEqual(await repo.closeObservation(viewer, isolated.id, 0, exposureId), {
+        status: "accepted",
+        revision: 1,
+      });
+      assert.deepEqual(await repo.closeObservation(viewer, isolated.id, 0, exposureId), {
+        status: "accepted",
+        revision: 1,
+      });
+      const resumed = await repo.read(viewer, context, isolated.id);
+      assert.equal(resumed?.batchNumber, 1);
+      const second = await repo.replace(viewer, context, isolated.id, 1, [previous[1]]);
+      assert.equal(second?.batchNumber, 2);
+      const third = await repo.replace(viewer, context, isolated.id, 2, [previous[0]]);
+      assert.equal(third?.batchNumber, 3);
+      const empty = await repo.replace(viewer, context, isolated.id, 3, []);
+      assert.equal(empty?.batchNumber, 3);
+      assert.equal(await repo.replace(viewer, context, isolated.id, 3, previous), null);
+      assert.deepEqual(
+        await new DistributionFeedStateRepository(db, activationId).read(
+          viewer,
+          context,
+          isolated.id,
+        ),
+        empty,
+      );
+      const fourth = await repo.replace(viewer, context, isolated.id, 4, [previous[1]]);
+      assert.equal(fourth?.batchNumber, 4);
+    } finally {
+      await db.distribution_feed_state.delete({ where: { id: isolated.id } });
+    }
+  });
+  await t.test(
+    "empty starts and legacy unknown batches never anticipate the third batch",
+    async () => {
+      const empty = await repo.create(viewer, context, []);
+      assert.ok(empty);
+      try {
+        assert.equal(empty.batchNumber, 0);
+        const first = await repo.replace(viewer, context, empty.id, 0, [previous[0]]);
+        assert.equal(first?.batchNumber, 1);
+        await db.distribution_feed_state.update({
+          where: { id: empty.id },
+          data: { batch_number: null },
+        });
+        assert.equal((await repo.read(viewer, context, empty.id))?.batchNumber, null);
+        const restarted = await repo.replace(viewer, context, empty.id, 1, [previous[1]]);
+        assert.equal(restarted?.batchNumber, 1);
+        await db.distribution_feed_state.update({
+          where: { id: empty.id },
+          data: { batch_number: 2_147_483_647 },
+        });
+        assert.equal(await repo.replace(viewer, context, empty.id, 2, previous), null);
+      } finally {
+        await db.distribution_feed_state.delete({ where: { id: empty.id } });
+      }
+    },
+  );
   await t.test(
     "expiry never slides, rejects resume and cleanup only deletes snapshots",
     async () => {

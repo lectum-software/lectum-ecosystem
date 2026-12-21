@@ -1055,6 +1055,7 @@ model distribution_feed_state {
   visitor_key String
   context_key String
   revision Int @default(0)
+  batch_number Int?
   members Json
   created_at DateTime @default(now())
   expires_at DateTime

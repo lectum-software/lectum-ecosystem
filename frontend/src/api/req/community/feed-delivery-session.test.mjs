@@ -41,6 +41,23 @@ function harness() {
     },
   };
 }
+test("render history keeps each real batch number across resume and short advances", async () => {
+  const h = harness();
+  const first = { ...video("a"), batchNumber: 1 };
+  h.result({ status: "ready", revision: 0, videos: [first] });
+  await h.session.start();
+  h.result({ status: "ready", revision: 5, videos: [first] });
+  await h.session.resume();
+  assert.equal(h.session.getSnapshot().videos[0].batchNumber, 1);
+  h.observed.add("a");
+  h.result({ status: "ready", revision: 6, videos: [{ ...video("a2", "a"), batchNumber: 2 }] });
+  await h.session.loadMore();
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.batchNumber),
+    [1, 2],
+  );
+});
+
 test("WhatsApp return removes contacted member without dropping other interested professionals", async () => {
   const h = harness();
   await h.session.start();

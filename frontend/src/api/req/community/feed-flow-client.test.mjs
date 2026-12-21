@@ -69,6 +69,18 @@ const author = {
   whatsapp_name: null,
   whatsapp_url: null,
 };
+test("batch numbers are additive, validated and never inferred from revisions", () => {
+  const legacy = delivery();
+  legacy.revision = 99;
+  assert.equal(feedFlowResponseSchema.parse(legacy).videos[0].batchNumber, undefined);
+  const current = delivery();
+  current.videos[0].batchNumber = 3;
+  assert.equal(feedFlowResponseSchema.parse(current).videos[0].batchNumber, 3);
+  for (const invalid of [0, -1, 1.5, "3", 2_147_483_648]) {
+    current.videos[0].batchNumber = invalid;
+    assert.equal(feedFlowResponseSchema.safeParse(current).success, false);
+  }
+});
 function delivery() {
   const exposureId = randomUUID();
   return {

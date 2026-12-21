@@ -19,6 +19,7 @@ const deliverySchema = z
       z
         .object({
           exposureId: z.string().uuid(),
+          batchNumber: z.number().int().positive().optional(),
           professionalId: z.string(),
           postId: z.string(),
           replyId: z.string().nullable(),
@@ -108,6 +109,7 @@ export async function testFeedFlowHttp(
         { hiddenProfessionalIds: [] },
         { preferredCommunitySlugs: ["injected"] },
         { members: [] },
+        { batchNumber: 3 },
         { revision: 0 },
         { stateId: "not-a-uuid" },
         { context: { surface: "home", communitySlug } },
@@ -147,6 +149,7 @@ export async function testFeedFlowHttp(
         ]);
         for (const video of first.body.videos)
           assert.deepEqual(Object.keys(video).sort(), [
+            "batchNumber",
             "exposureId",
             "kind",
             "mediaId",
@@ -156,6 +159,7 @@ export async function testFeedFlowHttp(
             "replyId",
           ]);
         for (const video of first.body.videos) {
+          assert.equal(video.batchNumber, 1);
           assert.equal(video.post.id, video.postId);
           assert.equal(video.post.distribution_exposure_id, video.exposureId);
           assert.equal("email" in video.post, false);
@@ -215,6 +219,20 @@ export async function testFeedFlowHttp(
       },
     );
     await t.test(
+      "legacy batch numbers remain unknown even after observation revisions",
+      async () => {
+        const data = body();
+        const first = await readyRequest(data);
+        await db.distribution_feed_state.update({
+          where: { id: first.body.stateId },
+          data: { batch_number: null, revision: 99 },
+        });
+        const resumed = await readyRequest({ ...data, action: "resume" });
+        assert.equal(resumed.body.revision, 99);
+        assert.ok(resumed.body.videos.every((video) => !("batchNumber" in video)));
+      },
+    );
+    await t.test(
       "advance uses persisted interest and rejects stale revisions without resetting on retry",
       async () => {
         const data = body();
@@ -233,6 +251,7 @@ export async function testFeedFlowHttp(
         const ready = { ...winner, body: deliverySchema.parse(winner.body) };
         assert.equal(ready.body.status, "ready");
         assert.equal(ready.body.revision, 1);
+        assert.ok(ready.body.videos.every((video) => video.batchNumber === 2));
         assert.equal(results.filter((result) => result.status === 409).length, 1);
         assert.deepEqual(
           ready.body.videos.map((v: { professionalId: string }) => v.professionalId),

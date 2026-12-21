@@ -96,6 +96,8 @@ const post: z.ZodType<CommunityPost> = z.object({
 });
 const video = z
   .object({
+    // Older backends omit this; never infer the batch from a revision or item count.
+    batchNumber: z.number().int().min(1).max(2_147_483_647).optional(),
     exposureId: z.string().uuid(),
     professionalId: id,
     postId: id,

@@ -184,6 +184,7 @@ export class DistributionFeedStateRepository {
           visitor_key: owner,
           context_key: contextKey,
           members: parsed.data,
+          batch_number: parsed.data.length ? 1 : 0,
           created_at: now,
           expires_at: new Date(now.getTime() + FEED_STATE_RETENTION_MS),
         },
@@ -194,6 +195,7 @@ export class DistributionFeedStateRepository {
       return {
         id,
         revision: 0,
+        batchNumber: parsed.data.length ? 1 : 0,
         members: parsed.data,
         history: await this.history(tx, id, parsed.data),
       };
@@ -221,6 +223,7 @@ export class DistributionFeedStateRepository {
           ? {
               id: row.id,
               revision: row.revision,
+              batchNumber: row.batch_number,
               members: parsed.data,
               history: await this.history(tx, row.id, parsed.data),
             }
@@ -254,17 +257,26 @@ export class DistributionFeedStateRepository {
       };
       const existing = await tx.distribution_feed_state.findFirst({ where });
       if (!existing) return null;
+      const batchNumber = parsed.data.length
+        ? (existing.batch_number ?? 0) + 1
+        : existing.batch_number;
+      if (batchNumber !== null && batchNumber > 2_147_483_647) return null;
       const before = membersSchema.safeParse(existing.members);
       if (!before.success) return null;
       const result = await tx.distribution_feed_state.updateMany({
         where,
-        data: { members: parsed.data, revision: { increment: 1 } },
+        data: {
+          members: parsed.data,
+          revision: { increment: 1 },
+          batch_number: batchNumber,
+        },
       });
       if (result.count !== 1) return null;
       await this.appendHistory(tx, id, [...before.data, ...parsed.data]);
       return {
         id,
         revision: expectedRevision + 1,
+        batchNumber,
         members: parsed.data,
         history: await this.history(tx, id, parsed.data),
       };

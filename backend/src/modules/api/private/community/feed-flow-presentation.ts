@@ -16,6 +16,7 @@ import { toPostResponse } from "./repositories/support/community-response";
 import { getOtherProfessionalReplyAuthors } from "./repositories/support/other-professional-replies";
 
 export type FeedFlowVideo = {
+  batchNumber?: number;
   exposureId: string;
   professionalId: string;
   postId: string;
@@ -148,6 +149,9 @@ export async function presentFeedFlowResult(
         ];
       }
       videos.push({
+        ...(result.state.batchNumber && result.state.batchNumber > 0
+          ? { batchNumber: result.state.batchNumber }
+          : {}),
         exposureId: member.exposureId,
         professionalId: member.professionalId,
         postId: candidate.postId,
