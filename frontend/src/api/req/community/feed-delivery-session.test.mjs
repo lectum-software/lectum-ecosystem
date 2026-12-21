@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { createFeedDeliverySession } = await import("./feed-delivery-session.ts");
+const { createFeedFlowController } = await import("./feed-flow-controller.ts");
 const video = (id, professionalId = id) => ({
   exposureId: id,
   professionalId,
@@ -118,6 +119,48 @@ test("theme exclusions are home-only and restoration reopens an exhausted delive
   h.session.dispose();
   assert.equal(h.session.setExclusions({ professionalIds: ["c"], communityIds: [] }, true), false);
 });
+for (const disabledAt of ["resume", "advance"]) {
+  test(`server disabled on ${disabledAt} clears accumulated delivery without retrying`, async () => {
+    let disable = false;
+    let revision = 0;
+    const calls = [];
+    const controller = createFeedFlowController({
+      stateId: "state",
+      context: { surface: "home" },
+      owner: () => "owner",
+      observed: () => true,
+      client: {
+        request: async (command) => {
+          calls.push(command.action);
+          if (disable && command.action === disabledAt) return { status: "disabled" };
+          if (command.action === "advance") revision++;
+          return { status: "ready", stateId: "state", revision, videos: [video(`v${revision}`)] };
+        },
+      },
+    });
+    const session = createFeedDeliverySession(controller, () => true);
+    await session.start();
+    await session.loadMore();
+    assert.equal(session.getSnapshot().videos.length, 2);
+    disable = true;
+    if (disabledAt === "resume") await session.resume();
+    else await session.loadMore();
+    const snapshot = session.getSnapshot();
+    assert.equal(snapshot.status, "fallback");
+    assert.deepEqual(snapshot.videos, []);
+    assert.equal(snapshot.hasNext, false);
+    assert.equal(snapshot.loadingMore, false);
+    assert.equal(snapshot.error, false);
+    assert.equal(controller.getSnapshot(), null);
+    assert.equal(controller.getResumedSnapshot(), null);
+    const count = calls.length;
+    session.observationChanged();
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.equal(calls.length, count);
+    session.dispose();
+  });
+}
+
 function harness() {
   let result = { status: "ready", revision: 0, videos: [video("a"), video("b")] };
   const observed = new Set();

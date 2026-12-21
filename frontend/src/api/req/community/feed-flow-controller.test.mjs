@@ -3,6 +3,30 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { createFeedFlowController } = await import("./feed-flow-controller.ts");
+for (const action of ["resume", "advance"]) {
+  test(`disabled ${action} discards both snapshots`, async () => {
+    let disabled = false;
+    const controller = createFeedFlowController({
+      stateId: "state",
+      context: { surface: "home" },
+      owner: () => "owner",
+      client: {
+        request: async (command) =>
+          disabled && command.action === action
+            ? { status: "disabled" }
+            : { status: "ready", stateId: "state", revision: 0, videos: [{ exposureId: "a" }] },
+      },
+    });
+    await controller.start();
+    assert.ok(controller.getSnapshot());
+    assert.ok(controller.getResumedSnapshot());
+    disabled = true;
+    assert.deepEqual(await controller[action](), { status: "disabled" });
+    assert.equal(controller.getSnapshot(), null);
+    assert.equal(controller.getResumedSnapshot(), null);
+  });
+}
+
 test("advance closes observed videos sequentially before using the latest revision", async () => {
   const calls = [];
   const controller = createFeedFlowController({

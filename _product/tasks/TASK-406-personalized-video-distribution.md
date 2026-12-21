@@ -258,3 +258,11 @@ preferencias e deduplicacao. Validacao PostgreSQL/HTTP inclui propriedade,
 credenciais invalidas, aliases, ausencia de consentimento e concorrencia.
 Botao de limpeza e reinicio dos controladores ainda nao conectados.
 Check raiz integral, build backend e smoke compilado aprovados; sem publicacao.
+
+## Progresso local TASK-467
+
+Contrato distingue entrega encerrada de indisponibilidade temporaria.
+Controlador e sessao descartam os snapshots antigos no resume/advance encerrado,
+sem fabricar observacoes. 53 testes do cliente e 68 integracoes PostgreSQL/HTTP
+passaram. Check raiz integral, build backend e smoke compilado aprovados;
+conexao do botao ainda pendente. Sem push ou deploy.

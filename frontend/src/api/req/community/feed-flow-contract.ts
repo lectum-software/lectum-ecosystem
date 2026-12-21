@@ -154,7 +154,7 @@ const batch = z
   });
 export const feedFlowResponseSchema = z.union([
   batch,
-  z.object({ status: z.enum(["pending", "conflict", "unavailable"]) }),
+  z.object({ status: z.enum(["pending", "conflict", "unavailable", "disabled"]) }),
 ]);
 export type FeedFlowResponse = z.infer<typeof feedFlowResponseSchema>;
 export const feedFlowContextSchema = z.discriminatedUnion("surface", [

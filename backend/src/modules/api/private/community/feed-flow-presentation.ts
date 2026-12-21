@@ -27,7 +27,7 @@ export type FeedFlowVideo = {
 };
 
 export type FeedFlowPresentation =
-  | { status: "pending" | "conflict" | "unavailable" }
+  | { status: "pending" | "conflict" | "unavailable" | "disabled" }
   | { status: "ready" | "exhausted"; stateId: string; revision: number; videos: FeedFlowVideo[] };
 
 export async function presentFeedFlowResult(
@@ -37,7 +37,7 @@ export async function presentFeedFlowResult(
   hiddenProfessionalIds: ReadonlySet<string> = new Set(),
 ): Promise<FeedFlowPresentation> {
   if (result.status !== "ready" && result.status !== "exhausted") {
-    return { status: result.status === "disabled" ? "unavailable" : result.status };
+    return { status: result.status };
   }
   const { members } = result.state;
   if (members.length > PROFESSIONALS_PER_BATCH) throw new Error("invalid_feed_delivery_size");

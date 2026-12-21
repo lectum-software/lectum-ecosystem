@@ -99,6 +99,7 @@ export function createFeedFlowClient({
             };
             const result = await send(body, controller.signal, assertCurrent);
             assertCurrent();
+            if (result.status === 204) return { status: "disabled" };
             if (result.status !== 200 && result.status !== 409) return unavailable();
             const response = feedFlowResponseSchema.safeParse(result.data);
             if (!response.success) return unavailable();

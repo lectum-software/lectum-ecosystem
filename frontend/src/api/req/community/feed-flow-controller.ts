@@ -40,6 +40,9 @@ export function createFeedFlowController(options: Options) {
     if (!current()) return unavailable();
     if (result.status === "ready" || result.status === "exhausted") {
       batch = structuredClone(result);
+    } else if (result.status === "disabled") {
+      batch = null;
+      resumedBatch = null;
     } else if (result.status === "unavailable") batch = null;
     return result;
   }

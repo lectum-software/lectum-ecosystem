@@ -333,9 +333,19 @@ test("conflict and pending remain explicit without retry or accidental advance",
     assert.equal(calls.length, 1);
   }
 });
-test("disabled, old API, invalid response and network failures safely decline", async () => {
+test("disabled delivery is explicit for flags-off and expired server state", async () => {
   for (const response of [
     { status: 204, data: null },
+    { status: 200, data: { status: "disabled" } },
+  ]) {
+    const { client, calls } = setup(async () => response);
+    assert.deepEqual(await client.request(command()), { status: "disabled" });
+    assert.equal(calls.length, 1);
+  }
+});
+
+test("old API, invalid response and network failures safely decline", async () => {
+  for (const response of [
     { status: 404, data: null },
     { status: 503, data: null },
     { status: 409, data: delivery() },

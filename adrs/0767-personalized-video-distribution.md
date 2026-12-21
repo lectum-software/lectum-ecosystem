@@ -1559,3 +1559,17 @@ Este contrato reinicia o funil atual, nao afirma apagar telemetria individual.
 Qualquer futuro modelo pessoal derivado precisa participar deste reset antes
 de ser ativado. A interface deve aguardar ACK real, renovar seus IDs de funil,
 invalidar caches e descartar respostas antigas; conexao visual em etapa seguinte.
+
+## Complemento TASK-467: entrega desabilitada nao e falha transitoria
+
+O contrato disabled pode representar um estado expirado pelo reset ou a
+distribuicao desligada. Em ambos os casos o cliente descarta os snapshots
+atuais/de retomada e o historico de renderizacao compartilhado entre feed e
+reels, usando fallback sem inventar observacoes ou solicitar avancos automaticos.
+Unavailable, pending e conflict mantem a politica existente. A invalidacao
+nao apaga preferencias nem contatos e nao reinicia a fila global.
+
+A apresentacao HTTP preserva disabled em vez de convertê-lo em unavailable.
+Frontend novo reconhece tambem HTTP 204 (flags desligadas); clientes antigos
+continuam recusando o status desconhecido sem aceitar entrega. A transicao e
+aditiva, sem alterar schema, consentimento ou eventos de contato.

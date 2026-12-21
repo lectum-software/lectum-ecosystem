@@ -245,7 +245,7 @@ export async function testFeedFlowHttp(
           for (const action of ["start", "resume"])
             assert.deepEqual(await request({ ...data, ...extra, action }), {
               status: 200,
-              body: { status: "unavailable" },
+              body: { status: "disabled" },
             });
         }
         assert.deepEqual(await request({ ...data, action: "resume" }), first);
@@ -340,7 +340,12 @@ export async function testFeedFlowHttp(
         where: { id: data.stateId },
         data: { expires_at: new Date(0) },
       });
-      assert.deepEqual(await request(data), { status: 200, body: { status: "unavailable" } });
+      for (const action of ["start", "resume", "advance"]) {
+        assert.deepEqual(
+          await request({ ...data, action, ...(action === "advance" ? { revision: 0 } : {}) }),
+          { status: 200, body: { status: "disabled" } },
+        );
+      }
       assert.equal(
         (
           await db.distribution_feed_state.findUniqueOrThrow({ where: { id: data.stateId } })

@@ -99,6 +99,20 @@ export function createFeedDeliverySession(
           requested = false;
           update({ hasNext: response.status !== "exhausted" });
         }
+      } else if (response.status === "disabled") {
+        // A revoked/expired delivery is not a temporary network failure.
+        current = [];
+        requested = false;
+        resumeRequested = false;
+        observationPending = false;
+        sessionReadyPending = false;
+        update({
+          status: "fallback",
+          videos: [],
+          revision: state.revision + 1,
+          hasNext: false,
+          error: false,
+        });
       } else if (action === "start") {
         update({ status: "fallback", hasNext: false });
       } else {
