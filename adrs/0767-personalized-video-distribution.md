@@ -1670,3 +1670,24 @@ monitorado antes de ativacao ampla. Sem novas envs ou dependencias.
 185 testes PostgreSQL passaram sem skips, incluindo regressao de contatos,
 retencao, feed e corrida reset/claim. A integracao da memoria na reordenacao
 entre visitas e o fechamento para retencao de 90 dias continuam separados.
+
+## Complemento TASK-472: memoria muda ordem, nao elegibilidade
+
+Compositor real associa candidatos validados a memoria pela identidade atual
+da midia, e nao so pelo post. Consulta em blocos limitados preserva portfolios
+inteiros. A selecao percorre ineditos, pulados e vistos; dentro de cada faixa
+preserva as regras de continuidade, contexto e fila. A reserva de lancamento
+continua unica na dobra inteira, nao uma por faixa. Cada profissional continua
+ocupando no maximo uma vaga por dobra. Nenhum marcador remove catalogo.
+
+Exclusoes da rolagem corrente continuam separadas e impedem reapresentar a mesma
+entrega. Assim um video visto em visita anterior pode aparecer depois dos novos,
+mas um video ja entregue neste fluxo nao retorna para completar a dobra.
+Recusa de medicao nao consulta memoria; recusa posterior na leitura de contatos
+tambem neutraliza os marcadores antes da selecao. Falha da consulta nao inventa
+historico vazio. Reset limpa a prioridade pessoal sem alterar a fila global.
+
+O factory usado pelo endpoint real passa a fornecer a memoria. Rotas/flags de
+ativacao e retorno do WhatsApp nao mudam. Recarregar ainda usa o ciclo existente;
+a transicao especifica de reload sera integrada separadamente. Sem schema, env
+ou layout novo. Rollback deixa de consultar memoria, mantendo dados intactos.

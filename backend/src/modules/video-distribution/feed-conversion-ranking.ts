@@ -6,6 +6,7 @@ import { exposureVideoKey } from "./exposure-video-identity";
 import { DistributionFeedBatch, type RankedCandidate } from "./feed-batch-service";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
 import { DistributionPerformanceEvidence } from "./performance-evidence-repository";
+import { DistributionVideoMemory } from "./video-memory-repository";
 import { rankVideosByPerformance } from "./video-ranking-policy";
 
 export type FeedRankingContext = { surface: ExposureSurface; from: Date; until: Date };
@@ -80,5 +81,6 @@ export function createConversionRankedFeedBatch(
     new DistributionFeedCandidatesRepository(db),
     new ContactedProfessionalsRepository(db, activationId),
     (candidates) => ranker.rank(candidates, snapshot),
+    new DistributionVideoMemory(db, activationId),
   );
 }

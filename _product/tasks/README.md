@@ -3052,3 +3052,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 469 | [TASK-469 - Consolidacao diaria de desempenho](TASK-469-performance-history-snapshots.md) | Validada localmente; sem descarte ou ativacao |
 | 470 | [TASK-470 - Leitura historica sem dupla contagem](TASK-470-performance-history-reader.md) | Validada localmente; sem descarte ou ativacao |
 | 471 | [TASK-471 - Memoria minima de videos vistos e pulados](TASK-471-durable-video-memory.md) | Validada localmente; sem descarte ou ativacao |
+| 472 | [TASK-472 - Ordem pessoal sem excluir videos do catalogo](TASK-472-video-memory-ordering.md) | Validada localmente; sem ativacao |

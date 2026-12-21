@@ -301,3 +301,12 @@ marcacoes antigas; cliques canonicos e preferencias explicitas permanecem.
 185 testes PostgreSQL, check raiz, build backend e smoke compilado aprovados.
 Migracoes aditivas somente no banco isolado. Reordenacao entre visitas,
 fechamento de retencao e apresentacao contextual ainda nao concluidos.
+
+## Progresso local TASK-472
+
+Selecao real consulta memoria por midia e ordena ineditos, pulados e vistos,
+sem excluir catalogo nem multiplicar a reserva de lancamento. 304 testes do
+modulo, rodada adicional com 37 testes de catalogo, check raiz, build e smoke
+compilado aprovados. Reset, visitante distinto e midia substituida testados.
+Transicao de reload e exclusao entre superficies na mesma rolagem ainda pendem
+de integracao do ciclo. Sem nova migration, ativacao ou publicacao.

@@ -9,6 +9,8 @@ export type DistributionVideo = {
   available: boolean;
   relevant: boolean;
   communitySlug?: string;
+  // Prior visits only. Current-flow delivery exclusions remain separate.
+  history?: "unseen" | "skipped" | "seen";
 };
 
 export type DistributionProfessional = {
@@ -145,6 +147,7 @@ export function selectNextBatch(input: BatchInput): BatchResult {
   const selectedVideos = new Set<string>([...input.seenVideoIds, ...input.skippedVideoIds]);
   const posts = [...input.recentPostIds];
   const previousIds = new Set(input.previous.map((member) => member.professionalId));
+  let historyTier: NonNullable<DistributionVideo["history"]> = "unseen";
 
   const append = (
     professional: DistributionProfessional,
@@ -160,7 +163,11 @@ export function selectNextBatch(input: BatchInput): BatchResult {
       state.interestedBatches,
       selectedVideos,
       posts,
-    ).filter((video) => !communitySlug || video.communitySlug === communitySlug);
+    ).filter(
+      (video) =>
+        (video.history ?? "unseen") === historyTier &&
+        (!communitySlug || video.communitySlug === communitySlug),
+    );
     const presentation =
       state.interestedBatches >= 2
         ? ready.find((video) => video.kind === "presentation")
@@ -181,13 +188,6 @@ export function selectNextBatch(input: BatchInput): BatchResult {
     return true;
   };
 
-  // Retain local interest before assigning any launch or ordinary queue slots.
-  for (const member of input.previous) {
-    if (member.signal === "pending") continue;
-    const professional = professionals.get(member.professionalId);
-    const state = progress(member);
-    if (professional && state) append(professional, state, "continuation");
-  }
   const newcomers = [...professionals.values()].filter(
     (professional) => !previousIds.has(professional.id),
   );
@@ -196,45 +196,56 @@ export function selectNextBatch(input: BatchInput): BatchResult {
   const themes = [...new Set(input.preferredCommunitySlugs ?? [])].filter(Boolean);
   let themeCursor =
     (themes.indexOf(input.afterPreferredCommunitySlug ?? "") + 1) % (themes.length || 1);
-  while (themes.length && selected.length < PROFESSIONALS_PER_BATCH) {
-    let assigned = false;
-    for (let offset = 0; offset < themes.length; offset += 1) {
-      const index = (themeCursor + offset) % themes.length;
-      const theme = themes[index];
-      if (launchAssigned < launchSlots) {
-        for (const professional of newcomers) {
-          if (professional.initialPriority && append(professional, fresh, "launch", theme)) {
-            launchAssigned += 1;
-            assigned = true;
-            break;
-          }
-        }
-      }
-      if (!assigned) {
-        for (const professional of newcomers) {
-          if (append(professional, fresh, "queue", theme)) {
-            assigned = true;
-            break;
-          }
-        }
-      }
-      if (assigned) {
-        themeCursor = (index + 1) % themes.length;
-        break;
-      }
+  for (const tier of ["unseen", "skipped", "seen"] as const) {
+    historyTier = tier;
+    // History changes order, never catalog eligibility or the global queue.
+    for (const member of input.previous) {
+      if (member.signal === "pending") continue;
+      const professional = professionals.get(member.professionalId);
+      const state = progress(member);
+      if (professional && state) append(professional, state, "continuation");
     }
-    if (!assigned) break;
-  }
-  // Only after preferred themes cannot fill another slot, use the remaining queue.
-  for (const professional of newcomers) {
-    if (launchAssigned >= launchSlots || selected.length >= PROFESSIONALS_PER_BATCH) break;
-    if (professional.initialPriority && append(professional, fresh, "launch")) launchAssigned += 1;
-  }
-  for (const professional of newcomers) {
-    if (selected.length >= PROFESSIONALS_PER_BATCH) break;
-    // The reserve grants priority, not exclusive eligibility. Launch members
-    // can still qualify by their ordinary queue position without an extra slot.
-    append(professional, fresh, "queue");
+    while (themes.length && selected.length < PROFESSIONALS_PER_BATCH) {
+      let assigned = false;
+      for (let offset = 0; offset < themes.length; offset += 1) {
+        const index = (themeCursor + offset) % themes.length;
+        const theme = themes[index];
+        if (launchAssigned < launchSlots) {
+          for (const professional of newcomers) {
+            if (professional.initialPriority && append(professional, fresh, "launch", theme)) {
+              launchAssigned += 1;
+              assigned = true;
+              break;
+            }
+          }
+        }
+        if (!assigned) {
+          for (const professional of newcomers) {
+            if (append(professional, fresh, "queue", theme)) {
+              assigned = true;
+              break;
+            }
+          }
+        }
+        if (assigned) {
+          themeCursor = (index + 1) % themes.length;
+          break;
+        }
+      }
+      if (!assigned) break;
+    }
+    // Only after preferred themes cannot fill another slot, use the remaining queue.
+    for (const professional of newcomers) {
+      if (launchAssigned >= launchSlots || selected.length >= PROFESSIONALS_PER_BATCH) break;
+      if (professional.initialPriority && append(professional, fresh, "launch"))
+        launchAssigned += 1;
+    }
+    for (const professional of newcomers) {
+      if (selected.length >= PROFESSIONALS_PER_BATCH) break;
+      // The reserve grants priority, not exclusive eligibility. Launch members
+      // can still qualify by their ordinary queue position without an extra slot.
+      append(professional, fresh, "queue");
+    }
   }
   return { status: "ready", members: selected };
 }

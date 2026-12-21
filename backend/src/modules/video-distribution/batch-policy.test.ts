@@ -74,6 +74,75 @@ const ids = (data: BatchInput) => members(data).map((item) => item.professionalI
 const themed = (id: string, communitySlug: string, initialPriority = false) =>
   professional(id, { initialPriority, videos: [video(id, { communitySlug })] });
 
+test("prior visits reorder the catalog but never permanently remove videos", () => {
+  const professionals = [
+    professional("A", { videos: [video("a", { history: "seen" })] }),
+    professional("B", { videos: [video("b", { history: "skipped" })] }),
+    professional("C"),
+  ];
+  assert.deepEqual(ids(input({ professionals })), ["C", "B", "A"]);
+  assert.deepEqual(ids(input({ professionals, skippedVideoIds: new Set(["C", "b"]) })), ["A"]);
+  assert.deepEqual(ids(input({ professionals, seenVideoIds: new Set(["C", "b", "a"]) })), []);
+});
+
+test("unseen outside the preferred queue precedes seen continuation and launch", () => {
+  const professionals = [
+    professional("A", { videos: [video("a", { history: "seen" })] }),
+    professional("N", { initialPriority: true, videos: [video("n", { history: "seen" })] }),
+    ...["B", "C", "D", "E", "F"].map((id) => professional(id)),
+  ];
+  assert.deepEqual(
+    ids(
+      input({
+        professionals,
+        launchSlots: 1,
+        previous: [previous("A", { signal: "interested", interestedBatches: 2 })],
+      }),
+    ),
+    ["B", "C", "D", "E", "F"],
+  );
+});
+
+test("history bands keep one launch reserve and the same professional only once", () => {
+  const result = members(
+    input({
+      launchSlots: 1,
+      professionals: [
+        professional("A", { videos: [video("a-old", { history: "seen" }), video("a-new")] }),
+        professional("B", { initialPriority: true }),
+        professional("C", { initialPriority: true, videos: [video("c", { history: "skipped" })] }),
+        professional("D", { videos: [video("d", { history: "seen" })] }),
+      ],
+    }),
+  );
+  assert.deepEqual(
+    result.map((member) => member.videoId),
+    ["B", "a-new", "c", "d"],
+  );
+  assert.equal(result.filter((member) => member.reason === "launch").length, 1);
+});
+
+test("interest is retained within the fresh band and historical tiers do not reset it", () => {
+  const result = members(
+    input({
+      professionals: [
+        professional("A", { videos: [video("a", { history: "skipped" })] }),
+        professional("B"),
+        professional("C"),
+      ],
+      previous: [
+        previous("A", { signal: "interested", interestedBatches: 2 }),
+        previous("C", { signal: "interested", interestedBatches: 1 }),
+      ],
+    }),
+  );
+  assert.deepEqual(
+    result.map((member) => member.professionalId),
+    ["C", "B", "A"],
+  );
+  assert.equal(result[2].interestedBatches, 3);
+});
+
 test("hidden themes override selection and interest without excluding the professional elsewhere", () => {
   const data = input({
     preferredCommunitySlugs: ["hidden"],

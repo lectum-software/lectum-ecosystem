@@ -5,10 +5,12 @@ import type {
   ContactedProfessionalsRepository,
   DistributionViewer,
 } from "./contacted-professionals-repository";
+import { exposureVideoKey } from "./exposure-video-identity";
 import type {
   DistributionFeedCandidatesRepository,
   FeedVideoCandidate,
 } from "./feed-candidates-repository";
+import type { DistributionVideoMemory } from "./video-memory-repository";
 
 export const feedCandidateKey = (candidate: FeedVideoCandidate) =>
   JSON.stringify([candidate.kind, candidate.postId, candidate.replyId, candidate.mediaId]);
@@ -37,6 +39,7 @@ export class DistributionFeedBatch {
     private readonly catalog: Pick<DistributionFeedCandidatesRepository, "page">,
     contacts: Pick<ContactedProfessionalsRepository, "list">,
     private readonly rankVideos: RankVideos,
+    private readonly memory?: Pick<DistributionVideoMemory, "read">,
   ) {
     this.resume = new DistributionBatchResume(contacts);
   }
@@ -87,6 +90,29 @@ export class DistributionFeedBatch {
           };
         }),
       });
+    }
+    if (this.memory && viewer.measurementAllowed) {
+      const identities = new Map(
+        [...byKey].map(([key, candidate]) => [key, exposureVideoKey(candidate)]),
+      );
+      const keys = [...new Set(identities.values())];
+      const seen = new Set<string>();
+      const skipped = new Set<string>();
+      for (let offset = 0; offset < keys.length; offset += 10000) {
+        const history = await this.memory.read(viewer, keys.slice(offset, offset + 10000));
+        if (!history.permitted) return { status: "disabled", members: [] };
+        for (const key of history.seenVideoKeys) seen.add(key);
+        for (const key of history.skippedVideoKeys) skipped.add(key);
+      }
+      for (const professional of professionals)
+        professional.videos = professional.videos.map((video) => ({
+          ...video,
+          history: seen.has(identities.get(video.id)!)
+            ? "seen"
+            : skipped.has(identities.get(video.id)!)
+              ? "skipped"
+              : "unseen",
+        }));
     }
     const result = await this.resume.next(viewer, { ...input, professionals });
     if (result.status === "pending") return result;

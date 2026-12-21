@@ -15,6 +15,12 @@ export class DistributionBatchResume {
     );
     return selectNextBatch({
       ...input,
+      professionals: contacts.permitted
+        ? input.professionals
+        : input.professionals.map((professional) => ({
+            ...professional,
+            videos: professional.videos.map((video) => ({ ...video, history: undefined })),
+          })),
       // Refusal must not reuse behavioral progress supplied by a stale session.
       previous: contacts.permitted ? input.previous : [],
       seenVideoIds: contacts.permitted ? input.seenVideoIds : new Set(),

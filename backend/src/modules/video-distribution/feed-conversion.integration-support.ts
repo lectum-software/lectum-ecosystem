@@ -5,6 +5,7 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
 import { DistributionContactResults } from "./contact-results-repository";
 import { exposureContextKey } from "./exposure-context";
+import { DistributionExposureRepository } from "./exposure-repository";
 import { exposureVideoKey } from "./exposure-video-identity";
 import { feedCandidateKey } from "./feed-batch-service";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
@@ -12,7 +13,9 @@ import {
   createConversionRankedFeedBatch,
   DistributionFeedConversionRanking,
 } from "./feed-conversion-ranking";
+import { DistributionLearningReset } from "./learning-reset-repository";
 import { DistributionPerformanceEvidence } from "./performance-evidence-repository";
+import { rememberVideoEvidence } from "./video-memory-repository";
 
 export async function verifyFeedConversion(
   t: TestContext,
@@ -36,6 +39,7 @@ export async function verifyFeedConversion(
   const exposures: string[] = [];
   const contacts: string[] = [];
   const extraPosts: string[] = [];
+  const memoryVisitor = randomUUID();
   const store = new DistributionPerformanceEvidence(db, activationId);
   const ranking = new DistributionFeedConversionRanking(store);
   const add = async (videoKey: string, converted: boolean, key = contextKey) => {
@@ -156,6 +160,125 @@ export async function verifyFeedConversion(
       },
     );
     await t.test(
+      "real memory reorders fresh, skipped and seen without hiding the catalog",
+      async () => {
+        const service = createConversionRankedFeedBatch(db, context, activationId);
+        const viewer = { userId: null, visitorKey: memoryVisitor, measurementAllowed: true };
+        const request = {
+          professionalIds: [professionalId],
+          communitySlug: slug,
+          previous: [],
+          seenVideoIds: new Set<string>(),
+          skippedVideoIds: new Set<string>(),
+          hiddenProfessionalIds: new Set<string>(),
+          recentPostIds: [],
+        };
+        const issuedAt = new Date();
+        const writer = new DistributionExposureRepository(
+          db,
+          activationId,
+          async () => true,
+          () => new Date(issuedAt.getTime() + 10000),
+        );
+        const measure = async (index: number, ms: number, closed = false) => {
+          const id = randomUUID();
+          exposures.push(id);
+          assert.equal(
+            await writer.record(
+              viewer,
+              {
+                id,
+                issuedAt,
+                professionalId,
+                videoKey: exposureVideoKey(rows[index]),
+                contextKey,
+                durationMs: 20000,
+              },
+              [
+                {
+                  startMs: 0,
+                  endMs: ms,
+                  mediaStartMs: 0,
+                  mediaEndMs: ms,
+                  playbackRate: 1,
+                  visibleFraction: 0.8,
+                  playing: true,
+                  buffering: false,
+                  documentVisible: true,
+                },
+              ],
+            ),
+            "created",
+          );
+          if (closed)
+            await db.$transaction(async (tx) => {
+              const row = await tx.distribution_video_exposure.findUniqueOrThrow({ where: { id } });
+              await rememberVideoEvidence(tx, row, true);
+            });
+        };
+        assert.equal((await service.next(viewer, request)).members[0].videoId, rows[1].key);
+        await measure(1, 5000);
+        assert.equal((await service.next(viewer, request)).members[0].videoId, rows[0].key);
+        await measure(0, 1999, true);
+        assert.equal((await service.next(viewer, request)).members[0].videoId, rows[0].key);
+        assert.equal(
+          (await service.next(viewer, { ...request, skippedVideoIds: new Set([rows[0].key]) }))
+            .members[0].videoId,
+          rows[1].key,
+        );
+        assert.equal(
+          (await service.next({ ...viewer, visitorKey: randomUUID() }, request)).members[0].videoId,
+          rows[1].key,
+        );
+        assert.equal(
+          (await service.next({ ...viewer, measurementAllowed: false }, request)).members[0]
+            .videoId,
+          rows[1].key,
+        );
+        const sessionId = randomUUID();
+        const replacement = await db.video_asset.create({
+          data: {
+            owner_id: professionalId,
+            purpose: "community_reply",
+            context_id: reply.postId,
+            status: "ready",
+            provider_uid: randomUUID(),
+            mime_type: "video/mp4",
+            size_bytes: 100,
+            upload_expires_at: new Date(),
+          },
+        });
+        try {
+          await db.post_reply.update({
+            where: { id: reply.replyId! },
+            data: { media_url: videoAssetPlaybackReference(replacement.id) },
+          });
+          const renewed = await service.next(viewer, request);
+          assert.equal(renewed.members[0].videoId, rows[1].key);
+          assert.equal(renewed.status, "ready");
+          if (renewed.status === "ready")
+            assert.equal(
+              renewed.members[0].candidate.mediaUrl,
+              videoAssetPlaybackReference(replacement.id),
+            );
+        } finally {
+          await db.post_reply.update({
+            where: { id: reply.replyId! },
+            data: { media_url: reply.mediaUrl },
+          });
+          await db.video_asset.delete({ where: { id: replacement.id } });
+        }
+        await db.visitor_session.create({
+          data: { visitor_id: memoryVisitor, session_id: sessionId },
+        });
+        assert.equal(
+          await new DistributionLearningReset(db).reset({ visitorId: memoryVisitor, sessionId }),
+          true,
+        );
+        assert.equal((await service.next(viewer, request)).members[0].videoId, rows[1].key);
+      },
+    );
+    await t.test(
       "composed ranker uses confirmed auxiliary weights and keeps conversion primary",
       async () => {
         const key = exposureContextKey("community", slug);
@@ -223,6 +346,13 @@ export async function verifyFeedConversion(
       },
     );
   } finally {
+    await db.distribution_video_memory.deleteMany({
+      where: { activation_id: activationId, visitor_key: `v:${memoryVisitor}` },
+    });
+    await db.distribution_learning_boundary.deleteMany({
+      where: { visitor_key: `v:${memoryVisitor}` },
+    });
+    await db.visitor_session.deleteMany({ where: { visitor_id: memoryVisitor } });
     await db.community_post.deleteMany({ where: { id: { in: extraPosts } } });
     await db.distribution_contact_result.deleteMany({
       where: { source_contact_id: { in: contacts } },
