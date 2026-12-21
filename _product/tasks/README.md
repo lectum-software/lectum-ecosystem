@@ -3032,3 +3032,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 449 | [TASK-449 - Estado compartilhado de profissionais ocultos](TASK-449-hidden-professional-client.md) | Validada localmente; sem ativacao |
 | 450 | [TASK-450 - Conteudo publico das dobras adaptativas](TASK-450-feed-flow-presentation.md) | Validada localmente; sem ativacao |
 | 451 | [TASK-451 - Cliente do ciclo adaptativo](TASK-451-feed-flow-client.md) | Validada localmente; sem ativacao |
+| 452 | [TASK-452 - Controlador compartilhavel da dobra](TASK-452-feed-flow-controller.md) | Validada localmente; sem ativacao |

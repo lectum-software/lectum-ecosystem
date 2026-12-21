@@ -5,22 +5,34 @@ import { getBearerToken, getToken } from "@/hooks/cookies/token";
 import { fingerprint } from "@/utils/fingerprint";
 import { getPublicApiSource } from "@/utils/public-asset-sources";
 import { createFeedFlowClient } from "./feed-flow-client";
+import type { FeedFlowContext } from "./feed-flow-contract";
+import { createFeedFlowController } from "./feed-flow-controller";
+
+function currentFeedIdentity() {
+  if (typeof window === "undefined") return null;
+  const scope = internalMeasurementConsentScope();
+  if (!scope) return null;
+  const identity = getOrCreateAnalyticsIdentity();
+  return identity
+    ? { scope, visitor_id: identity.visitorId, session_id: identity.sessionId }
+    : null;
+}
+
+export function createCommunityFeedFlowController(stateId: string, context: FeedFlowContext) {
+  return createFeedFlowController({
+    stateId,
+    context,
+    client: createCommunityFeedFlowClient(),
+    owner: () => {
+      const identity = currentFeedIdentity();
+      return identity ? JSON.stringify(identity) : null;
+    },
+  });
+}
 
 export function createCommunityFeedFlowClient() {
   return createFeedFlowClient({
-    identity: () => {
-      if (typeof window === "undefined") return null;
-      const scope = internalMeasurementConsentScope();
-      if (!scope) return null;
-      const identity = getOrCreateAnalyticsIdentity();
-      return identity
-        ? {
-            scope,
-            visitor_id: identity.visitorId,
-            session_id: identity.sessionId,
-          }
-        : null;
-    },
+    identity: currentFeedIdentity,
     send: async (body, signal, assertCurrent) => {
       assertCurrent();
       const source = getPublicApiSource();

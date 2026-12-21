@@ -2,6 +2,9 @@ import "./register-source-modules.mjs";
 import assert from "node:assert/strict";
 
 const { createFeedFlowClient } = await import("../src/api/req/community/feed-flow-client.ts");
+const { createFeedFlowController } = await import(
+  "../src/api/req/community/feed-flow-controller.ts"
+);
 let input = "";
 for await (const chunk of process.stdin) input += chunk;
 const { origin, token, deviceId, visitorId, sessionId, stateId } = JSON.parse(input);
@@ -43,9 +46,17 @@ const conflict = await client.request({
   revision: resumed.revision + 10,
 });
 assert.deepEqual(conflict, { status: "conflict" });
+const controller = createFeedFlowController({
+  ...command,
+  client,
+  owner: () => (owner ? JSON.stringify(owner) : null),
+});
+assert.deepEqual(await controller.resume(), resumed);
+assert.deepEqual(controller.getSnapshot(), resumed);
 owner = null;
+assert.equal(controller.getSnapshot(), null);
 assert.deepEqual(await client.request({ ...command, action: "resume" }), { status: "unavailable" });
-assert.equal(calls, 3);
+assert.equal(calls, 4);
 console.log(
   "Frontend real: resume/start preserve public content; stale advance conflicts; revoked permission sends nothing.",
 );

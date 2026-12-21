@@ -1174,6 +1174,19 @@ opcional FRONTEND_FEED_FLOW_TEST exercita o cliente real contra PostgreSQL e
 rota autenticada real; backend isolado nao exige dependencias de frontend.
 Rollback remove o consumidor; nenhum snapshot ou contador e alterado.
 
+## TASK-452 - Controlador da entrega atual
+
+Uma instancia compartilhavel conserva somente a entrega atual. Start, resume e
+advance sao explicitos; nao ha armazenamento comportamental adicional. Antes de
+advance, resume revalida elegibilidade/contatos e recupera a revisao, pois fechar
+observacoes tambem incrementa o contador. Pending/conflict nao causam retry nem
+apagam entrega confirmada; indisponibilidade limpa o snapshot. Troca de dono ou
+permissao invalida definitivamente a instancia e cancela a requisicao ativa.
+Uma entrega atual vazia nao prova esgotamento de todo o catalogo: advance ainda
+pode buscar outros elegiveis. O controlador nao esta montado nas telas.
+Validacao local 0.1.993: 23 testes frontend, 62 testes reais PostgreSQL/HTTP
+sem skips e check geral aprovados. Sem push/deploy/ativacao; banco local encerrado.
+
 Validacao TASK-451 (0.1.992): 13 testes frontend e 62 testes reais PostgreSQL/
 HTTP sem skips, com cliente frontend no teste cruzado; typechecks e check geral
 aprovados. FRONTEND_FEED_FLOW_TEST documentada e excluida do template produtivo

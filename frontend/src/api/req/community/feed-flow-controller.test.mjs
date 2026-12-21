@@ -1,0 +1,156 @@
+import "../../../../scripts/register-source-modules.mjs";
+import assert from "node:assert/strict";
+import test from "node:test";
+
+const { createFeedFlowController } = await import("./feed-flow-controller.ts");
+test("pending advance retains the refreshed batch without polling", async () => {
+  const calls = [];
+  const controller = createFeedFlowController({
+    stateId: "state",
+    context: { surface: "home" },
+    owner: () => "owner",
+    client: {
+      request: async (command) => {
+        calls.push(command.action);
+        return command.action === "advance"
+          ? { status: "pending" }
+          : {
+              status: "ready",
+              stateId: "state",
+              revision: 4,
+              videos: [{ exposureId: "remaining" }],
+            };
+      },
+    },
+  });
+  assert.deepEqual(await controller.advance(), { status: "pending" });
+  assert.deepEqual(controller.getSnapshot().videos, [{ exposureId: "remaining" }]);
+  assert.deepEqual(calls, ["resume", "advance"]);
+});
+test("identity change during resume prevents the subsequent advance", async () => {
+  let owner = "first";
+  let calls = 0;
+  const controller = createFeedFlowController({
+    stateId: "state",
+    context: { surface: "home" },
+    owner: () => owner,
+    client: {
+      request: async () => {
+        calls++;
+        owner = "second";
+        return { status: "ready", stateId: "state", revision: 0, videos: [] };
+      },
+    },
+  });
+  assert.deepEqual(await controller.advance(), { status: "unavailable" });
+  assert.equal(controller.getSnapshot(), null);
+  assert.equal(calls, 1);
+});
+function harness() {
+  let owner = "account:permission:visitor:session";
+  let response = { status: "ready", stateId: "state", revision: 0, videos: [{ exposureId: "a" }] };
+  const calls = [];
+  const controller = createFeedFlowController({
+    stateId: "state",
+    context: { surface: "home" },
+    owner: () => owner,
+    client: {
+      request: async (command) => {
+        calls.push(command);
+        return structuredClone(response);
+      },
+    },
+  });
+  return {
+    controller,
+    calls,
+    setOwner: (value) => {
+      owner = value;
+    },
+    setResponse: (value) => {
+      response = value;
+    },
+  };
+}
+test("resume replaces the current delivery, not the entire visitor funnel", async () => {
+  const h = harness();
+  await h.controller.start();
+  h.setResponse({ status: "ready", stateId: "state", revision: 2, videos: [{ exposureId: "b" }] });
+  await h.controller.resume();
+  assert.deepEqual(h.controller.getSnapshot().videos, [{ exposureId: "b" }]);
+  const snapshot = h.controller.getSnapshot();
+  snapshot.videos.length = 0;
+  assert.equal(h.controller.getSnapshot().videos.length, 1);
+});
+test("advance uses the revision returned by resume after observation closure", async () => {
+  const h = harness();
+  await h.controller.start();
+  h.setResponse({ status: "ready", stateId: "state", revision: 5, videos: [{ exposureId: "b" }] });
+  await h.controller.advance();
+  assert.deepEqual(
+    h.calls.map((c) => c.action),
+    ["start", "resume", "advance"],
+  );
+  assert.equal(h.calls[2].revision, 5);
+});
+for (const status of ["pending", "conflict", "unavailable"]) {
+  test(`resume ${status} does not automatically advance or retry`, async () => {
+    const h = harness();
+    await h.controller.start();
+    h.setResponse(
+      status === "exhausted" ? { status, stateId: "state", revision: 3, videos: [] } : { status },
+    );
+    assert.equal((await h.controller.advance()).status, status);
+    assert.equal(h.calls.length, 2);
+    assert.equal(
+      h.controller.getSnapshot()?.videos.length ?? null,
+      status === "unavailable" ? null : status === "exhausted" ? 0 : 1,
+    );
+  });
+}
+test("an empty current batch can advance to other eligible professionals", async () => {
+  const h = harness();
+  h.setResponse({ status: "exhausted", stateId: "state", revision: 3, videos: [] });
+  await h.controller.advance();
+  assert.deepEqual(
+    h.calls.map((c) => c.action),
+    ["resume", "advance"],
+  );
+  assert.equal(h.calls[1].revision, 3);
+});
+test("ownership changes permanently invalidate the old controller and its snapshot", async () => {
+  const h = harness();
+  await h.controller.start();
+  h.setOwner(null);
+  assert.equal(h.controller.getSnapshot(), null);
+  h.setOwner("account:permission:visitor:session");
+  assert.equal((await h.controller.resume()).status, "unavailable");
+  assert.equal(h.calls.length, 1);
+});
+test("feed and reels cannot dispatch concurrent transitions; disposal drops late responses", async () => {
+  let resolve;
+  let signal;
+  let calls = 0;
+  const controller = createFeedFlowController({
+    stateId: "state",
+    context: { surface: "home" },
+    owner: () => "owner",
+    client: {
+      request: (_command, received) => {
+        calls++;
+        signal = received;
+        return new Promise((done) => {
+          resolve = done;
+        });
+      },
+    },
+  });
+  const pending = controller.start();
+  assert.deepEqual(await controller.advance(), { status: "pending" });
+  controller.dispose();
+  assert.equal(signal.aborted, true);
+  resolve({ status: "ready", stateId: "state", revision: 0, videos: [] });
+  assert.deepEqual(await pending, { status: "unavailable" });
+  assert.equal(controller.getSnapshot(), null);
+  assert.equal(calls, 1);
+});
