@@ -4,6 +4,10 @@ import { MoreHorizontal, TextQuote, X } from "lucide-react";
 import { createContext, type ReactNode, useContext, useEffect, useRef, useState } from "react";
 import { useVideoAssetPlayback } from "@/api/callers/video-assets";
 import { ReplyMenuSurface } from "@/components/community/reply-menu-surface";
+import {
+  type ContentPreferenceContext,
+  ContentPreferenceMenuItems,
+} from "@/components/content-preferences/content-preference-menu-items";
 import { useAppSelector } from "@/hooks/redux";
 import { EditCaptionMenuItem } from "./edit-menu-item";
 
@@ -43,10 +47,12 @@ export function CaptionOverflowMenu({
   reference,
   canEdit = false,
   authorId,
+  preferenceContext,
 }: {
   reference?: string | null;
   canEdit?: boolean;
   authorId?: string;
+  preferenceContext?: ContentPreferenceContext;
 }) {
   const user = useAppSelector((state) => state.user);
   const playback = useVideoAssetPlayback(reference);
@@ -56,13 +62,18 @@ export function CaptionOverflowMenu({
   const editable = Boolean(
     canEdit || (authorId && user?.id === authorId && user.role === "psicologo"),
   );
-  if (!playback.data?.captions?.cues.length || (!scope?.enabled && !editable)) return null;
+  const hasCaptions = Boolean(playback.data?.captions?.cues.length && (scope?.enabled || editable));
+  const hasPreferences = Boolean(
+    preferenceContext?.communityId ||
+      (preferenceContext?.professionalId && preferenceContext.professionalId !== user?.id),
+  );
+  if (!hasCaptions && !hasPreferences) return null;
   return (
     <div className="pointer-events-auto relative z-10 shrink-0">
       <button
         ref={trigger}
         type="button"
-        aria-label="Mais ações do vídeo"
+        aria-label={reference ? "Mais ações do vídeo" : "Mais ações do conteúdo"}
         aria-haspopup="menu"
         aria-expanded={open}
         className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-surface-muted"
@@ -74,9 +85,20 @@ export function CaptionOverflowMenu({
         <MoreHorizontal size={18} />
       </button>
       {open ? (
-        <ReplyMenuSurface triggerRef={trigger} onClose={() => setOpen(false)} width={224}>
-          {editable ? <EditCaptionMenuItem reference={reference} /> : null}
+        <ReplyMenuSurface
+          triggerRef={trigger}
+          onClose={() => setOpen(false)}
+          width={preferenceContext ? 288 : 224}
+        >
+          {editable && hasCaptions ? <EditCaptionMenuItem reference={reference} /> : null}
           <TranscriptMenuItem reference={reference} onSelected={() => setOpen(false)} />
+          {preferenceContext ? (
+            <ContentPreferenceMenuItems
+              {...preferenceContext}
+              separated={hasCaptions}
+              onSelected={() => setOpen(false)}
+            />
+          ) : null}
         </ReplyMenuSurface>
       ) : null}
     </div>

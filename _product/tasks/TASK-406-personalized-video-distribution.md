@@ -225,3 +225,12 @@ Teste PostgreSQL/HTTP cobre conta, visitante, restauracao, busca, troca de
 destaque e contagem. Cliente testa isolamento durante autenticacao e fallback.
 Check raiz completo, build backend e smoke local aprovados. Controles visuais
 e pagina permanecem pendentes. Sem ativacao ou publicacao.
+
+## Progresso local TASK-463
+
+Acoes de ocultar profissional/tema conectadas aos menus de posts e respostas,
+com desfazer e protecao de identidade. Chrome mobile/desktop e tipografia real
+validados em teste de componente, incluindo modo escuro e permissao de legendas.
+Build frontend aprovado; verificacoes e recuperacao da assercao antiga de
+legendas documentadas na TASK-463. Nenhuma publicacao ou ativacao.
+Pagina de preferencias e controle no player reels ainda nao concluidos.

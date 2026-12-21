@@ -10,6 +10,7 @@ import {
   type ReplySecondaryActions,
   ReplySecondaryMenuActions,
 } from "@/components/community/reply-secondary-menu-actions";
+import { ContentPreferenceMenuItems } from "@/components/content-preferences/content-preference-menu-items";
 import { TranscriptMenuItem } from "@/components/video-captions/transcript";
 
 export type ReplyOverflowMenuProps = {
@@ -33,7 +34,7 @@ export const ReplyOverflowMenu = ({
 }: ReplyOverflowMenuProps) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const detail = usePostDetail(postId, isOwnReply);
+  const detail = usePostDetail(postId, isOwnReply || menuOpen);
   if (isOwnReply) {
     if (!detail.data)
       return (
@@ -75,7 +76,7 @@ export const ReplyOverflowMenu = ({
         <MoreHorizontal aria-hidden="true" className="h-[18px] w-[18px]" />
       </button>
       {menuOpen ? (
-        <ReplyMenuSurface triggerRef={trigger} onClose={() => setMenuOpen(false)} width={224}>
+        <ReplyMenuSurface triggerRef={trigger} onClose={() => setMenuOpen(false)} width={288}>
           <TranscriptMenuItem
             reference={reply.media_type === "video" ? reply.media_url : null}
             onSelected={() => setMenuOpen(false)}
@@ -96,6 +97,11 @@ export const ReplyOverflowMenu = ({
             <Flag aria-hidden="true" className="h-4 w-4" />
             Denunciar
           </button>
+          <ContentPreferenceMenuItems
+            professionalId={reply.author.role === "psicologo" ? reply.author.id : undefined}
+            communityId={detail.data?.post.community.id}
+            onSelected={() => setMenuOpen(false)}
+          />
         </ReplyMenuSurface>
       ) : null}
     </div>

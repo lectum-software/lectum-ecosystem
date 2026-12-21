@@ -1475,3 +1475,21 @@ identidade de medicao, observacao ou resultado para consultar preferencias.
 
 Sem migracao, dependencia ou variavel nova. Publicar backend antes do frontend,
 somente apos os gates de release. Nao houve push ou deploy nesta etapa.
+
+## Complemento TASK-463: acoes explicitas nos menus
+
+Os menus de post e resposta recebem as duas acoes aprovadas, independentemente
+da existencia de legendas. A persistencia precede a confirmacao; falhas mantem
+o menu aberto. Um desfazer reverte apenas aquela escolha, com a mesma verificacao
+de identidade da acao original. Nao e possivel ocultar o proprio profissional.
+
+Visitantes usam o armazenamento explicito existente; contas usam mutations
+serializadas por proprietario, incluindo verificacao do token durante o envio.
+Nenhuma acao cria eventos de comportamento ou altera permissao de medicao.
+Tema ocultado afeta recomendacoes da home, nao acesso direto a comunidade.
+
+Layout reutiliza ReplyMenuSurface, tipografia/tokens compilados e icones Lucide.
+Fonte visual: previa aprovada em out/content-preferences-preview/index.html;
+Builder nao esta disponivel nesta sessao. Validacao mobile-first com Chrome.
+A pagina completa de preferencias, sua navegacao e historico nao fazem parte
+desta entrega parcial. Sem migracao, env ou dependencia nova.

@@ -237,7 +237,14 @@ export const ProfessionalReplyPreview = ({
                     author={reply.author}
                     distributionExposureId={reply.distribution_exposure_id}
                   />
-                  <CaptionOverflowMenu reference={reply.media_url} authorId={reply.author.id} />
+                  <CaptionOverflowMenu
+                    reference={reply.media_url}
+                    authorId={reply.author.id}
+                    preferenceContext={{
+                      professionalId: reply.author.id,
+                      communityId: post.community.id,
+                    }}
+                  />
                 </>
               }
               href={profileHref}
@@ -616,6 +623,10 @@ const PostCardContent = ({
               <PostOwnerActionMenu post={post} />
             ) : (
               <CaptionOverflowMenu
+                preferenceContext={{
+                  communityId: post.community.id,
+                  professionalId: post.author.role === "psicologo" ? post.author.id : undefined,
+                }}
                 reference={
                   post.media_items?.find((item) => item.media_type === "video")?.media_url ??
                   (post.media_type === "video" ? post.media_url : null)

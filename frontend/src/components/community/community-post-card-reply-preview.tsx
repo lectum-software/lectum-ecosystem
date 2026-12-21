@@ -38,7 +38,7 @@ export const ProfessionalReplyPreview = ({
   reply,
   showWhatsappCta = true,
 }: {
-  community: { slug: string; name: string; category: string | null };
+  community: { id?: string; slug: string; name: string; category: string | null };
   overlayAction?: CommunityMediaOverlayAction;
   postHref?: string;
   presentation?: "default" | "feed";
@@ -130,6 +130,10 @@ export const ProfessionalReplyPreview = ({
                   <CaptionOverflowMenu
                     reference={reply.media_type === "video" ? reply.media_url : null}
                     authorId={reply.author.id}
+                    preferenceContext={{
+                      professionalId: reply.author.id,
+                      communityId: community.id,
+                    }}
                   />
                 </span>
               </div>
@@ -234,6 +238,7 @@ export const ProfessionalReplyPreview = ({
               <CaptionOverflowMenu
                 reference={reply.media_type === "video" ? reply.media_url : null}
                 authorId={reply.author.id}
+                preferenceContext={{ professionalId: reply.author.id, communityId: community.id }}
               />
             </span>
           </div>
