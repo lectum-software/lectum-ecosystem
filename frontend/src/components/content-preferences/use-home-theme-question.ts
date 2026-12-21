@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { addThemeInterest, readThemePreferences } from "@/api/req/account/content-preferences";
+import { readHiddenThemes } from "@/api/req/account/hidden-themes";
 import type { FeedDeliveryVideo } from "@/api/req/community/feed-delivery-session";
 import { currentFeedOwner } from "@/api/req/community/feed-flow";
 import { hasVisibleModalLayer } from "@/components/onboarding/modal-layer";
@@ -13,6 +14,7 @@ import { useAuthTokenPresence } from "@/hooks/use-auth-token-presence";
 import { store } from "@/store";
 import { planContextualThemeQuestion } from "./contextual-theme-question-policy";
 import { claimThemeQuestion, themeQuestionWasShown } from "./contextual-theme-question-session";
+import { hiddenThemesQuery } from "./hidden-themes-state";
 import { themeInterestMutation, themePreferencesQuery } from "./theme-interest-state";
 import {
   addGuestThemeInterest,
@@ -57,6 +59,13 @@ export function useHomeThemeQuestion({
   );
   const preferences = useQuery({
     ...themePreferencesQuery(userId ?? "", gateway),
+    enabled: Boolean(owner && userId),
+  });
+  const hiddenThemes = useQuery({
+    ...hiddenThemesQuery(userId ?? "", {
+      currentUserId: gateway.currentUserId,
+      read: readHiddenThemes,
+    }),
     enabled: Boolean(owner && userId),
   });
   const mutation = useMutation(themeInterestMutation(userId ?? "", client, gateway));
@@ -140,7 +149,13 @@ export function useHomeThemeQuestion({
   }, [owner, videos, recordPrompt]);
 
   const saved = userId ? preferences.data : guest?.owner === owner ? guest.value : undefined;
-  const ready = Boolean(owner && (userId ? preferences.isSuccess : guest?.owner === owner));
+  const ready = Boolean(
+    owner && (userId ? preferences.isSuccess && hiddenThemes.isSuccess : guest?.owner === owner),
+  );
+  const hiddenIds = useMemo(
+    () => new Set(userId ? (hiddenThemes.data?.communityIds ?? []) : []),
+    [userId, hiddenThemes.data],
+  );
   const otherPositions = useMemo(
     () => [...carouselPositions, ...(prompts?.owner === owner ? prompts.positions : [])],
     [carouselPositions, prompts, owner],
@@ -161,12 +176,14 @@ export function useHomeThemeQuestion({
           contents,
           otherPromptPositions: otherPositions,
           shownThisSession: themeQuestionWasShown(owner) ? 1 : 0,
-          hiddenCommunityIds: new Set(),
+          hiddenCommunityIds: hiddenIds,
           selectedCommunityIds: new Set(saved?.action === "select" ? saved.communityIds : []),
           deferredCommunityIds: new Set(),
         })
       : null;
-  const plan = displayed?.owner === owner ? displayed.plan : planned;
+  const candidatePlan = displayed?.owner === owner ? displayed.plan : planned;
+  const plan =
+    ready && candidatePlan && !hiddenIds.has(candidatePlan.communityId) ? candidatePlan : null;
   const isCurrent = useCallback(
     () =>
       Boolean(

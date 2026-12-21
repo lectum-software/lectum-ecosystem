@@ -15,7 +15,7 @@ test("theme transport checks ownership after asynchronous authentication for rea
   const outfile = path.join(directory, "transport.cjs");
   await build({
     stdin: {
-      contents: `export * from './src/api/req/account/content-preferences';export {explicitThemeFeed} from './src/api/req/community/explicit-theme-feed';export {transport} from '@/api/handle';export {setToken} from '@/hooks/cookies/token';`,
+      contents: `export * from './src/api/req/account/content-preferences';export * from './src/api/req/account/hidden-themes';export {explicitThemeFeed} from './src/api/req/community/explicit-theme-feed';export {transport} from '@/api/handle';export {setToken} from '@/hooks/cookies/token';`,
       loader: "ts",
       resolveDir: root,
     },
@@ -60,6 +60,8 @@ test("theme transport checks ownership after asynchronous authentication for rea
     (guard) => api.readThemePreferences(undefined, guard),
     (guard) => api.saveThemePreferences({ action: "select", communityIds: ["a"] }, guard),
     (guard) => api.addThemeInterest("a", guard),
+    (guard) => api.readHiddenThemes(new AbortController().signal, guard),
+    (guard) => api.saveHiddenTheme({ communityId: "a", hidden: true }, guard),
   ]) {
     let release;
     let intercepted;
@@ -101,6 +103,15 @@ test("theme transport checks ownership after asynchronous authentication for rea
   await assert.rejects(api.explicitThemeFeed({}, ["a"]), /Context changed/);
   api.transport.interceptors.request.eject(interceptor);
   assert.equal(sent.length, 3);
+  const signal = new AbortController().signal;
+  await api.readHiddenThemes(signal, () => {});
+  await api.saveHiddenTheme({ communityId: "private-theme", hidden: true }, () => {});
+  assert.equal(sent[3].method, "get");
+  assert.equal(sent[3].signal, signal);
+  assert.equal(sent[4].method, "put");
+  assert.equal(sent[4].url, "/api/private/account/content-preferences/hidden-themes");
+  assert.deepEqual(JSON.parse(sent[4].data), { communityId: "private-theme", hidden: true });
+  assert.ok(!sent[4].url.includes("private-theme"));
 });
 
 test("onboarding uses account-scoped persistence, waits for identity and never redirects on return", async (t) => {

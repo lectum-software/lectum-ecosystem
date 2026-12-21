@@ -30,6 +30,7 @@ test("Home theme question: real hook, visibility, preferences, arbitration and r
     : "";
   const css = compiler.build(scanner.scan()) + font;
   const boundaries = {
+    "@/api/req/account/hidden-themes": `export const readHiddenThemes=async(_,guard)=>{guard();window.hiddenReads++;await new Promise(r=>setTimeout(r,Number(new URLSearchParams(location.search).get('hiddenDelay'))||0));guard();if(new URLSearchParams(location.search).has('hiddenError'))throw Error('private hidden error');return{communityIds:new URLSearchParams(location.search).has('hidden')?['theme']:[]};};`,
     "@/api/req/community/feed-flow": "export const currentFeedOwner=()=>window.owner;",
     "@/hooks/cookies/token": "export const getToken=()=>window.account;",
     "@/hooks/redux":
@@ -52,7 +53,8 @@ test("Home theme question: real hook, visibility, preferences, arbitration and r
         import{canShowNavigationPrompt}from'./src/components/onboarding/navigation-prompt-timing';
         window.owner='session-'+(new URLSearchParams(location.search).get('session')||'one');
         window.account=new URLSearchParams(location.search).get('account');
-        window.saved={action:'select',communityIds:['earlier']};window.calls=[];window.delay=0;window.fail=false;
+        window.saved={action:'select',communityIds:['earlier']};window.calls=[];window.delay=0;window.fail=false;window.hiddenReads=0;
+        const client=new QueryClient();window.hideTheme=()=>client.setQueryData(['content_hidden_themes',window.account],{communityIds:['theme']});
         window.guard=canShowNavigationPrompt;
         const videos=Array.from({length:24},(_,i)=>({exposureId:'video-'+i,batchNumber:Math.floor(i/5)+1,post:{community:{id:'theme',name:'Relacionamentos e convivência familiar'}}}));
         function App(){const[enabled,setEnabled]=useState(true),[coach,setCoach]=useState(false);window.disable=()=>setEnabled(false);window.setCoach=setCoach;
@@ -67,7 +69,7 @@ test("Home theme question: real hook, visibility, preferences, arbitration and r
             </React.Fragment>)}
           </main>;
         }
-        createRoot(document.getElementById('root')).render(<QueryClientProvider client={new QueryClient()}><App/></QueryClientProvider>);`,
+        createRoot(document.getElementById('root')).render(<QueryClientProvider client={client}><App/></QueryClientProvider>);`,
       loader: "tsx",
       resolveDir: root,
     },
@@ -214,5 +216,24 @@ test("Home theme question: real hook, visibility, preferences, arbitration and r
   await page.waitForFunction(() => !document.querySelector("[data-contextual-theme-question]"));
   await page.waitForTimeout(400);
   assert.deepEqual(await page.evaluate(() => window.saved.communityIds), ["earlier"]);
+  await page.goto(`${url}?session=hidden&account=account-a&hidden=1`);
+  await page.waitForFunction(() => window.hiddenReads === 1);
+  await page.waitForTimeout(100);
+  assert.equal(await card.count(), 0);
+  assert.equal(await page.locator("article").count(), 24);
+  await page.goto(`${url}?session=hidden-error&account=account-a&hiddenError=1`);
+  await page.waitForFunction(() => window.hiddenReads === 1);
+  await page.waitForTimeout(100);
+  assert.equal(await card.count(), 0);
+  assert.equal(await page.getByText("private hidden error", { exact: true }).count(), 0);
+  await page.goto(`${url}?session=hidden-later&account=account-a&hiddenDelay=600`);
+  await page.waitForFunction(() => window.hiddenReads === 1);
+  assert.equal(await card.count(), 0);
+  await card.waitFor({ state: "attached" });
+  await card.scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: "Tenho interesse" }).waitFor();
+  await page.evaluate(() => window.hideTheme());
+  await page.waitForFunction(() => !document.querySelector("[data-contextual-theme-question]"));
+  assert.deepEqual(await page.evaluate(() => window.calls), []);
   assert.deepEqual(errors, []);
 });

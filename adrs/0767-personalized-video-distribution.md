@@ -1396,3 +1396,18 @@ API aditiva autenticada, no-store, sem schema novo. Consumidor anterior nao
 aplica este filtro: montar os controles somente depois do backend e dos
 consumidores correspondentes. Interface, estado de visitantes e pergunta
 contextual ainda precisam consumir esta preferencia. Sem ativacao produtiva.
+
+## Consumo autenticado de temas ocultados no frontend
+
+TASK-458 adiciona cache privado por conta, validacao Zod de leitura/ack e
+serializacao de ocultar/restaurar entre superficies. Nao ha sucesso otimista:
+falha ou resposta divergente nao alteram a escolha. Uma leitura atrasada e
+cancelada antes de aplicar uma escrita confirmada; troca de conta invalida
+operacoes enfileiradas e a guarda roda tambem apos autenticacao assincrona.
+
+A pergunta contextual autenticada aguarda a lista, nao considera temas
+ocultados e deixa de aparecer se a escolha mudar depois de planejada/exibida.
+Falha da API suprime a pergunta, nao o feed. Nao se inventa lista vazia para
+contornar servidor anterior. Visitantes nao consultam preferencias de contas.
+Controles visuais e persistencia de ocultacoes de visitantes seguem pendentes.
+Sem alteracao do layout aprovado, coleta, permissao ou flags de producao.

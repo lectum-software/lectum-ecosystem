@@ -194,3 +194,9 @@ somente nos testes de contrato das etapas anteriores.
   pendentes. Limites da pergunta contextual aprovados em 21/12/2026: uma por
   sessao, desde a terceira dobra e cinco conteudos de distancia do carrossel
   e outras dicas, imediatamente depois de conteudo do mesmo tema.
+- TASK-457 persiste ocultacao de temas por conta e aplica ao seletor adaptativo,
+  retomada e fallback da home, preservando acesso direto a comunidade. Backend
+  validado em PostgreSQL real, sem montagem dos controles ou ativacao.
+- TASK-458 conecta o cliente autenticado de temas ocultados e protege a pergunta
+  contextual contra sugestoes explicitamente rejeitadas. Validada localmente;
+  controles do menu/perfil e persistencia de ocultacoes de visitantes pendentes.
