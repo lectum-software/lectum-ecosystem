@@ -50,3 +50,13 @@ export const saveThemePreferences = (body: ThemePreferenceUpdate, assertOwner?: 
     hideError: true,
     signOutOnUnauthorized: false,
   });
+
+export const replaceThemePreferences = (communityIds: string[], assertOwner: () => void) =>
+  handleReq<SavedThemePreferences>({
+    url: "/api/private/account/content-preferences/theme-selection",
+    method: "PUT",
+    body: { communityIds },
+    config: guardedConfig(assertOwner),
+    hideError: true,
+    signOutOnUnauthorized: false,
+  });

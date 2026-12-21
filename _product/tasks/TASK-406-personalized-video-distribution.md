@@ -234,3 +234,11 @@ validados em teste de componente, incluindo modo escuro e permissao de legendas.
 Build frontend aprovado; verificacoes e recuperacao da assercao antiga de
 legendas documentadas na TASK-463. Nenhuma publicacao ou ativacao.
 Pagina de preferencias e controle no player reels ainda nao concluidos.
+
+## Progresso local TASK-464
+
+Edicao explicita de temas preparada no backend e cliente, separada de Pular.
+Lista vazia conclui onboarding sem apagar exclusoes, seguir comunidades ou
+alterar permissao. Testes reais PostgreSQL/HTTP e estados de conta/visitante
+aprovados; check raiz integral, build backend e smoke local aprovados.
+Pagina ainda pendente. Sem ativacao, push ou deploy.

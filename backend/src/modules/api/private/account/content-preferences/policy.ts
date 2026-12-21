@@ -3,6 +3,16 @@ export type ThemePreferenceInput = {
   communityIds: string[];
 };
 
+export const parseThemeSelectionInput = (value: unknown): ThemePreferenceInput | null => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const input = value as Record<string, unknown>;
+  if (Object.keys(input).length !== 1 || !Array.isArray(input.communityIds)) return null;
+  return parseThemePreferenceInput({
+    action: input.communityIds.length ? "select" : "skip",
+    communityIds: input.communityIds,
+  });
+};
+
 export const parseThemeInterestInput = (value: unknown): { communityId: string } | null => {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const input = value as Record<string, unknown>;

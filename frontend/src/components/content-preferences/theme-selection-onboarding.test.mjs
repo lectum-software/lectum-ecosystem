@@ -60,6 +60,7 @@ test("theme transport checks ownership after asynchronous authentication for rea
     (guard) => api.readThemePreferences(undefined, guard),
     (guard) => api.saveThemePreferences({ action: "select", communityIds: ["a"] }, guard),
     (guard) => api.addThemeInterest("a", guard),
+    (guard) => api.replaceThemePreferences([], guard),
     (guard) => api.readHiddenThemes(new AbortController().signal, guard),
     (guard) => api.saveHiddenTheme({ communityId: "a", hidden: true }, guard),
   ]) {

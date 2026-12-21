@@ -1491,5 +1491,20 @@ Tema ocultado afeta recomendacoes da home, nao acesso direto a comunidade.
 Layout reutiliza ReplyMenuSurface, tipografia/tokens compilados e icones Lucide.
 Fonte visual: previa aprovada em out/content-preferences-preview/index.html;
 Builder nao esta disponivel nesta sessao. Validacao mobile-first com Chrome.
+
+## Complemento TASK-464: substituir temas sem redefinir onboarding
+
+PUT /content-preferences/theme-selection e aditivo e recebe apenas communityIds.
+Lista vazia persiste o formato skip existente, representando escolha concluida,
+sem confundir a operacao de edicao com Pular (que continua nao destrutiva).
+Somente comunidades ativas sao aceitas; a identidade vem da autenticacao.
+Nenhuma edicao segue comunidades, muda exclusoes ou consente medicao.
+
+A substituicao usa transacao serializavel, como o interesse contextual. No
+cliente ambas usam o mesmo scope de mutation por conta, validam a identidade
+antes/depois do transporte e aceitam apenas confirmacao exata do servidor.
+Visitantes usam o mesmo Web Lock das adicoes e armazenamento separado.
+Nao ha fallback de sucesso para endpoint ausente; publicar backend antes do
+futuro consumidor. Sem migration, env nova, ativacao ou publicacao.
 A pagina completa de preferencias, sua navegacao e historico nao fazem parte
 desta entrega parcial. Sem migracao, env ou dependencia nova.

@@ -141,7 +141,7 @@ test("Chrome: actual preference menu saves, undoes, isolates identities and work
       assert.notEqual(await menu.evaluate((node) => getComputedStyle(node).backgroundColor), light);
       await page.waitForFunction(() =>
         [...document.querySelectorAll('[role="menuitem"]')].every(
-          (node) => getComputedStyle(node).color === "rgb(226, 232, 240)",
+          (node) => getComputedStyle(node).color === getComputedStyle(document.body).color,
         ),
       );
       await page.screenshot({ path: path.join(output, "task463-menu-dark.png") });

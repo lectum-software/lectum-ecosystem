@@ -20,7 +20,7 @@ type Gateway = {
 export const themePreferencesKey = (userId: string) =>
   ["content_theme_preferences", userId] as const;
 
-function ownerGuard(userId: string, gateway: Gateway) {
+function ownerGuard(userId: string, gateway: Pick<Gateway, "currentUserId">) {
   return () => {
     if (!userId || gateway.currentUserId() !== userId)
       throw new Error("A conta mudou. Tente novamente.");
@@ -56,6 +56,45 @@ export function themeInterestMutation(userId: string, client: QueryClient, gatew
       const result = themePreferencesSchema.parse(await gateway.add(id, assertOwner));
       assertOwner();
       if (result.action !== "select" || !result.communityIds.includes(id))
+        throw new Error("Nao foi possivel confirmar a preferencia.");
+      await client.cancelQueries({ queryKey, exact: true });
+      assertOwner();
+      client.setQueryData(queryKey, result);
+      return result;
+    },
+    onSettled: async () => {
+      if (gateway.currentUserId() !== userId) {
+        client.removeQueries({ queryKey, exact: true });
+        return;
+      }
+      await client.invalidateQueries({ queryKey, exact: true });
+    },
+  });
+}
+
+export function themeSelectionMutation(
+  userId: string,
+  client: QueryClient,
+  gateway: Pick<Gateway, "currentUserId"> & {
+    replace: (communityIds: string[], assertOwner: () => void) => Promise<unknown>;
+  },
+) {
+  const assertOwner = ownerGuard(userId, gateway);
+  const queryKey = themePreferencesKey(userId);
+  return mutationOptions({
+    mutationKey: [...queryKey, "replace"],
+    scope: { id: JSON.stringify(queryKey) },
+    retry: false,
+    mutationFn: async (communityIds: string[]) => {
+      assertOwner();
+      const ids = [...new Set(z.array(communityIdSchema).max(500).parse(communityIds))];
+      const result = themePreferencesSchema.parse(await gateway.replace(ids, assertOwner));
+      assertOwner();
+      if (
+        result.action !== (ids.length ? "select" : "skip") ||
+        result.communityIds.length !== ids.length ||
+        ids.some((id) => !result.communityIds.includes(id))
+      )
         throw new Error("Nao foi possivel confirmar a preferencia.");
       await client.cancelQueries({ queryKey, exact: true });
       assertOwner();

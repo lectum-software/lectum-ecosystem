@@ -17,6 +17,34 @@ export const readThemePreferences = async (userId: string, db: PrismaClient = pr
   return parsed ?? { action: "unselected" as const, communityIds: [] };
 };
 
+export const replaceThemePreferences = async (userId: string, input: ThemePreferenceInput) =>
+  withSerializableTransaction(async (tx) => {
+    if (!parseThemePreferenceInput(input)) return null;
+    if (
+      !(await tx.user.findFirst({
+        where: { id: userId, active: true, deleted: false },
+        select: { id: true },
+      }))
+    )
+      return null;
+    const count = await tx.community.count({
+      where: { id: { in: input.communityIds }, active: true, deleted: false },
+    });
+    if (count !== input.communityIds.length) return null;
+    const id = recordId(userId);
+    const previous = await tx.user_background.findUnique({ where: { id } });
+    if (previous && (previous.user_id !== userId || previous.type !== CONTENT_PREFERENCE_TYPE))
+      return null;
+    if (previous && !previous.deleted && !parseThemePreferenceInput(previous.data)) return null;
+    // Empty explicit selection is completed onboarding, not a new visitor.
+    await tx.user_background.upsert({
+      where: { id },
+      create: { id, user_id: userId, type: CONTENT_PREFERENCE_TYPE, data: input },
+      update: { data: input, deleted: false, deletedAt: null },
+    });
+    return input;
+  });
+
 export const addThemeInterest = async (userId: string, communityId: string) =>
   withSerializableTransaction(async (tx) => {
     const community = await tx.community.findFirst({

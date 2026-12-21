@@ -5,7 +5,56 @@ import {
   themeInterestMutation,
   themePreferencesKey,
   themePreferencesQuery,
+  themeSelectionMutation,
 } from "./theme-interest-state.ts";
+
+test("explicit editing serializes with interest and clears without resetting onboarding", async (t) => {
+  const { client, key, gateway, mutate } = setup(t);
+  const order = [];
+  gateway.add = async (id) => {
+    order.push("add");
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    order.push("added");
+    return { action: "select", communityIds: [id] };
+  };
+  const editor = {
+    ...gateway,
+    replace: async (ids) => {
+      order.push("replace");
+      return { action: ids.length ? "select" : "skip", communityIds: ids };
+    },
+  };
+  const replace = (ids) =>
+    new MutationObserver(client, themeSelectionMutation("a", client, editor)).mutate(ids);
+  await Promise.all([mutate("new"), replace([])]);
+  assert.deepEqual(order, ["add", "added", "replace"]);
+  assert.deepEqual(client.getQueryData(key), { action: "skip", communityIds: [] });
+  await replace(["x", "x", "y"]);
+  assert.deepEqual(client.getQueryData(key).communityIds, ["x", "y"]);
+});
+
+test("editing rejects failed or mismatched acknowledgments and late identities", async (t) => {
+  const { client, key, gateway, switchAccount } = setup(t);
+  const previous = { action: "select", communityIds: ["old"] };
+  client.setQueryData(key, previous);
+  const editor = { ...gateway, replace: async () => previous };
+  const replace = (ids) =>
+    new MutationObserver(client, themeSelectionMutation("a", client, editor)).mutate(ids);
+  await assert.rejects(replace([]));
+  assert.deepEqual(client.getQueryData(key), previous);
+  editor.replace = async () => {
+    throw Error("offline");
+  };
+  await assert.rejects(replace(["new"]));
+  assert.deepEqual(client.getQueryData(key), previous);
+  editor.replace = async (_, assertOwner) => {
+    switchAccount("b");
+    assertOwner();
+  };
+  await assert.rejects(replace([]));
+  assert.equal(client.getQueryData(key), undefined);
+  assert.equal(client.getQueryData(themePreferencesKey("b")), undefined);
+});
 
 function setup(t) {
   const client = new QueryClient({

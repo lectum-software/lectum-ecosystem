@@ -1,6 +1,29 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseThemePreferenceInput } from "./policy";
+import { parseThemePreferenceInput, parseThemeSelectionInput } from "./policy";
+
+test("settings replace accepts explicit empty choices, not actions or identities", () => {
+  assert.deepEqual(parseThemeSelectionInput({ communityIds: [] }), {
+    action: "skip",
+    communityIds: [],
+  });
+  assert.deepEqual(parseThemeSelectionInput({ communityIds: ["a", "a"] }), {
+    action: "select",
+    communityIds: ["a"],
+  });
+  for (const input of [
+    null,
+    [],
+    {},
+    { communityIds: [1] },
+    { communityIds: [""] },
+    { communityIds: [], userId: "other" },
+    { communityIds: [], action: "skip" },
+    { communityIds: Array(501).fill("a") },
+    { communityIds: ["a".repeat(129)] },
+  ])
+    assert.equal(parseThemeSelectionInput(input), null);
+});
 
 test("selection and dismissal are distinct; selections are deduplicated", () => {
   assert.deepEqual(parseThemePreferenceInput({ action: "select", communityIds: ["a", "a"] }), {

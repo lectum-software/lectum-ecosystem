@@ -5,7 +5,35 @@ import {
   parseStoredThemePreferences,
   readLocalThemePreferences,
   rememberThemePreferences,
+  replaceGuestThemePreferences,
 } from "./theme-preference-storage.ts";
+
+test("explicit guest replacement clears completed choices without touching an account", async () => {
+  const data = new Map();
+  globalThis.window = {
+    localStorage: {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => data.set(key, value),
+    },
+  };
+  try {
+    rememberThemePreferences("edit-account", { action: "select", communityIds: ["private"] });
+    await replaceGuestThemePreferences(["one", "one"], () => {});
+    assert.deepEqual(readLocalThemePreferences(null).communityIds, ["one"]);
+    await replaceGuestThemePreferences([], () => {});
+    assert.deepEqual(readLocalThemePreferences(null), { action: "skip", communityIds: [] });
+    assert.deepEqual(readLocalThemePreferences("edit-account").communityIds, ["private"]);
+    await assert.rejects(
+      replaceGuestThemePreferences(["wrong"], () => {
+        throw Error("changed");
+      }),
+    );
+    assert.equal(readLocalThemePreferences(null).action, "skip");
+    await assert.rejects(replaceGuestThemePreferences([""], () => {}));
+  } finally {
+    delete globalThis.window;
+  }
+});
 
 test("guest additions preserve earlier themes and reject a changed identity", async () => {
   const data = new Map();
@@ -107,6 +135,14 @@ test("guest merge rechecks identity and reads preferences after acquiring the lo
     guest = false;
     release();
     await assert.rejects(changed);
+    assert.deepEqual(readLocalThemePreferences(null).communityIds, ["first", "other-tab", "new"]);
+    guest = true;
+    const editing = replaceGuestThemePreferences([], () => {
+      if (!guest) throw Error("changed");
+    });
+    guest = false;
+    release();
+    await assert.rejects(editing);
     assert.deepEqual(readLocalThemePreferences(null).communityIds, ["first", "other-tab", "new"]);
   } finally {
     delete globalThis.window;

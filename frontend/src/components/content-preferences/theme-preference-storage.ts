@@ -38,6 +38,10 @@ export const rememberThemePreferences = (userId: string | null, value: StoredThe
   const storageKey = key(userId);
   const existing = readLocalThemePreferences(userId);
   if (parsed.action === "skip" && existing?.action === "select") return existing;
+  return persistThemePreferences(storageKey, parsed);
+};
+
+function persistThemePreferences(storageKey: string, parsed: StoredThemePreferences) {
   memory.set(storageKey, parsed);
   try {
     window.localStorage.setItem(storageKey, JSON.stringify(parsed));
@@ -45,10 +49,28 @@ export const rememberThemePreferences = (userId: string | null, value: StoredThe
     /* A denied storage permission must not block browsing. */
   }
   return parsed;
-};
+}
+
+export async function replaceGuestThemePreferences(
+  communityIds: string[],
+  assertGuest: () => void,
+) {
+  const replace = async () => {
+    assertGuest();
+    const parsed = parseStoredThemePreferences({
+      action: communityIds.length ? "select" : "skip",
+      communityIds,
+    });
+    if (!parsed) throw new Error("Invalid theme preference");
+    return persistThemePreferences(key(null), parsed);
+  };
+  if (typeof navigator !== "undefined" && navigator.locks)
+    return navigator.locks.request(`${prefix}guest`, replace);
+  return replace();
+}
 
 export async function addGuestThemeInterest(communityId: string, assertGuest: () => void) {
-  const merge = () => {
+  const merge = async () => {
     assertGuest();
     const existing = readLocalThemePreferences(null);
     const ids = existing?.action === "select" ? existing.communityIds : [];
