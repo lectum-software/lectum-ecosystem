@@ -14,6 +14,7 @@ import optionalAuth from "@/modules/api/middlewares/optional-auth";
 import { distributionFeedFlowRoutes } from "@/modules/api/private/community/feed-flow";
 import { presentFeedFlowResult } from "@/modules/api/private/community/feed-flow-presentation";
 import { MARKETING_CONSENT_POLICY } from "@/modules/marketing/consent-policy";
+import { checkFrontendFeedFlow } from "../../../scripts/feed-flow-client-check.cjs";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import { feedCandidateKey } from "./feed-batch-service";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
@@ -275,6 +276,21 @@ export async function testFeedFlowPresentation(
       assert.equal(response.headers.get("cache-control"), "no-store");
       assert.deepEqual(await response.json(), JSON.parse(JSON.stringify(await presented())));
     });
+    if (process.env.FRONTEND_FEED_FLOW_TEST === "true") {
+      await t.test(
+        "frontend client consumes the real authenticated PostgreSQL/HTTP delivery",
+        async () => {
+          await checkFrontendFeedFlow({
+            origin,
+            token,
+            deviceId,
+            visitorId,
+            sessionId,
+            stateId: state.id,
+          });
+        },
+      );
+    }
     await t.test(
       "removed or processing videos are omitted without issuing replacement exposures",
       async () => {

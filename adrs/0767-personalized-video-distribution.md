@@ -1146,3 +1146,35 @@ Validacao TASK-450 (0.1.991): 61 testes reais PostgreSQL/HTTP sem skips,
 check geral, typecheck e build backend aprovados. Smoke compilado confirmou
 /health, /ready e /ping com 200 e transporte desligado com 204.
 Sem push/deploy/ativacao; frontend e desempenho integrado ainda pendentes.
+
+### TASK-451 - Contrato e cliente frontend do ciclo
+
+O consumidor valida os campos publicos do post e a identidade do video,
+profissional e exposicao, sem aceitar candidatos ou metadados privados.
+Preserva a ordem do servidor e distingue ready/exhausted/pending/conflict/
+unavailable. Validacao invalida descarta o lote inteiro, sem substitutos locais.
+
+Cada cliente pertence a um fluxo. Start/resume/advance sao explicitos, sem
+retry automatico, polling ou novo stateId implicito. Uma transicao em andamento
+impede outro POST nesse cliente; timeout e cancelamento terminam a espera.
+Conflitos exigem retomada pelo futuro controlador, nao reenvio de advance.
+
+Identidade/permissao sao capturadas antes do envio e revalidadas antes/depois;
+o binding real usa fetch no-store, cookie/bearer e device binding autenticados,
+sem cookies para visitante. Guard apos fingerprint evita envio por outra conta.
+Sem permissao, nenhum identificador de analytics e criado pelo binding.
+
+Schema aditivo descarta campos desconhecidos e verifica correspondencia entre
+post, resposta, midia e exposureId, inclusive resposta aninhada. Continua
+compativel com o contrato publico da TASK-450; 204 ou API antiga degradam para
+unavailable. O controlador futuro decide fallback, fechamento e paginacao.
+
+Sem UI montada, dependencia, schema, flag nova ou ativacao. Teste cruzado
+opcional FRONTEND_FEED_FLOW_TEST exercita o cliente real contra PostgreSQL e
+rota autenticada real; backend isolado nao exige dependencias de frontend.
+Rollback remove o consumidor; nenhum snapshot ou contador e alterado.
+
+Validacao TASK-451 (0.1.992): 13 testes frontend e 62 testes reais PostgreSQL/
+HTTP sem skips, com cliente frontend no teste cruzado; typechecks e check geral
+aprovados. FRONTEND_FEED_FLOW_TEST documentada e excluida do template produtivo
+por ser opcao exclusiva de teste. Banco local encerrado; sem push/deploy.

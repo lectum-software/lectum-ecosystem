@@ -1,0 +1,307 @@
+import "../../../../scripts/register-source-modules.mjs";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import test from "node:test";
+
+const { createFeedFlowClient } = await import("./feed-flow-client.ts");
+const { feedFlowResponseSchema } = await import("./feed-flow-contract.ts");
+
+const stateId = randomUUID();
+const identity = {
+  scope: "user:one:allowed",
+  visitor_id: "visitor-111",
+  session_id: "session-111",
+};
+const command = (action = "start") => ({
+  action,
+  stateId,
+  context: { surface: "home" },
+  ...(action === "advance" ? { revision: 0 } : {}),
+});
+const author = {
+  id: "professional-1",
+  name: "Public name",
+  avatar: null,
+  role: "psicologo",
+  type_label: "Psicologo",
+  crp: null,
+  verified: true,
+  featured_badge: null,
+  whatsapp_name: null,
+  whatsapp_url: null,
+};
+function delivery() {
+  const exposureId = randomUUID();
+  return {
+    status: "ready",
+    stateId,
+    revision: 0,
+    videos: [
+      {
+        exposureId,
+        professionalId: author.id,
+        postId: "post-1",
+        replyId: null,
+        mediaId: "media-1",
+        kind: "original",
+        post: {
+          id: "post-1",
+          title: "Title",
+          content: "Text",
+          anonymous: false,
+          status: "publicado",
+          upvotes_count: 0,
+          downvotes_count: 0,
+          replies_count: 0,
+          saves_count: 0,
+          created_at: "2026-12-20T00:00:00Z",
+          edited_at: null,
+          tags: [],
+          featured_badge: null,
+          media_url: "https://example.org/video.mp4",
+          media_type: "video",
+          thumbnail_url: null,
+          media_items: [
+            {
+              id: "media-1",
+              media_url: "https://example.org/video.mp4",
+              media_type: "video",
+              thumbnail_url: null,
+              position: 0,
+            },
+          ],
+          current_user_vote: null,
+          saved: false,
+          muted_by_current_user: false,
+          has_psychologist_reply: false,
+          community: {
+            id: "community-1",
+            name: "Community",
+            slug: "community",
+            description: null,
+            category: null,
+            members_count: 0,
+            avatar_url: null,
+            visual_primary_color: null,
+            visual_primary_dark_color: null,
+            visual_soft_color: null,
+            visual_text_color: null,
+            visual_gradient_color: null,
+            created_at: "2026-12-20T00:00:00Z",
+          },
+          author: { ...author },
+          highlighted_professional_reply: null,
+          distribution_exposure_id: exposureId,
+        },
+      },
+    ],
+  };
+}
+function setup(send, timeoutMs = 1000) {
+  let current = { ...identity };
+  const calls = [];
+  const client = createFeedFlowClient({
+    identity: () => current,
+    timeoutMs,
+    send: async (...args) => {
+      calls.push(args[0]);
+      return send(...args);
+    },
+  });
+  return {
+    client,
+    calls,
+    change: (value) => {
+      current = value;
+    },
+  };
+}
+test("valid public delivery preserves selected video and strips unknown/private fields", () => {
+  const data = delivery();
+  data.candidate = { private: true };
+  data.videos[0].post.author.email = "not-public";
+  const result = feedFlowResponseSchema.parse(data);
+  assert.equal(result.videos[0].exposureId, data.videos[0].exposureId);
+  assert.equal(result.videos[0].post.author.email, undefined);
+  assert.equal(result.candidate, undefined);
+});
+test("valid nested response is kept instead of the original post video", () => {
+  const data = delivery();
+  const item = data.videos[0];
+  item.kind = "response";
+  item.replyId = "nested-reply";
+  item.mediaId = null;
+  item.post.author = { ...author, id: "patient", role: "paciente" };
+  item.post.media_items = [];
+  item.post.media_url = null;
+  item.post.media_type = null;
+  delete item.post.distribution_exposure_id;
+  item.post.highlighted_professional_reply = {
+    id: item.replyId,
+    author: { ...author },
+    distribution_exposure_id: item.exposureId,
+    title: null,
+    content: "Reply",
+    media_url: "https://example.org/reply.mp4",
+    media_type: "video",
+    thumbnail_url: null,
+    upvotes_count: 0,
+    created_at: "2026-12-20",
+    edited_at: null,
+    parent_reply_id: "parent",
+    parent_content: "Parent",
+    saved: false,
+  };
+  assert.deepEqual(feedFlowResponseSchema.parse(data), data);
+  item.post.highlighted_professional_reply.author.id = "other";
+  assert.equal(feedFlowResponseSchema.safeParse(data).success, false);
+});
+test("malformed or contradictory delivery cannot enter client state", () => {
+  const mutations = [
+    (data) => {
+      data.videos[0].postId = "other";
+    },
+    (data) => {
+      data.videos[0].professionalId = "other";
+    },
+    (data) => {
+      data.videos[0].post.distribution_exposure_id = randomUUID();
+    },
+    (data) => {
+      data.videos[0].post.media_items[0].media_url = "different";
+    },
+    (data) => {
+      data.videos.push(structuredClone(data.videos[0]));
+    },
+    (data) => {
+      data.status = "exhausted";
+    },
+    (data) => {
+      data.videos = [];
+    },
+    (data) => {
+      data.revision = -1;
+    },
+    (data) => {
+      data.videos[0].post.media_items = null;
+    },
+  ];
+  for (const mutate of mutations) {
+    const data = delivery();
+    mutate(data);
+    assert.equal(feedFlowResponseSchema.safeParse(data).success, false);
+  }
+});
+test("only approved request fields and captured identity are sent", async () => {
+  const data = delivery();
+  const { client, calls } = setup(async () => ({ status: 200, data }));
+  assert.deepEqual(await client.request(command()), data);
+  assert.deepEqual(calls, [
+    {
+      ...command(),
+      visitor_id: identity.visitor_id,
+      session_id: identity.session_id,
+      measurement_allowed: true,
+    },
+  ]);
+  await client.request({ ...command(), professionalIds: ["injected"] });
+  assert.equal(calls.length, 1);
+});
+test("no permission or canceled request means no network call", async () => {
+  const { client, calls, change } = setup(async () => assert.fail());
+  change(null);
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+  change(identity);
+  assert.deepEqual(await client.request(command(), AbortSignal.abort()), { status: "unavailable" });
+  assert.equal(calls.length, 0);
+});
+test("account, visitor, session or permission change discards a delayed response", async () => {
+  for (const next of [
+    null,
+    { ...identity, scope: "other" },
+    { ...identity, visitor_id: "another" },
+    { ...identity, session_id: "another" },
+  ]) {
+    const pending = Promise.withResolvers();
+    const { client, change } = setup(() => pending.promise);
+    const request = client.request(command());
+    await new Promise(setImmediate);
+    change(next);
+    pending.resolve({ status: 200, data: delivery() });
+    assert.deepEqual(await request, { status: "unavailable" });
+  }
+});
+test("identity is checked again immediately before network dispatch", async () => {
+  const { client, change, calls } = setup(async () => assert.fail());
+  const request = client.request(command());
+  change(null);
+  assert.deepEqual(await request, { status: "unavailable" });
+  assert.equal(calls.length, 0);
+});
+test("concurrent transitions do not issue a second POST", async () => {
+  const pending = Promise.withResolvers();
+  const { client, calls } = setup(() => pending.promise);
+  const first = client.request(command());
+  assert.deepEqual(await client.request(command("advance")), { status: "pending" });
+  pending.resolve({ status: 200, data: delivery() });
+  await first;
+  assert.equal(calls.length, 1);
+});
+test("conflict and pending remain explicit without retry or accidental advance", async () => {
+  for (const response of [
+    { status: 409, data: { status: "conflict" } },
+    { status: 200, data: { status: "pending" } },
+  ]) {
+    const { client, calls } = setup(async () => response);
+    assert.deepEqual(await client.request(command("advance")), response.data);
+    assert.equal(calls.length, 1);
+  }
+});
+test("disabled, old API, invalid response and network failures safely decline", async () => {
+  for (const response of [
+    { status: 204, data: null },
+    { status: 404, data: null },
+    { status: 503, data: null },
+    { status: 409, data: delivery() },
+    { status: 200, data: { success: true } },
+  ]) {
+    const { client, calls } = setup(async () => response);
+    assert.deepEqual(await client.request(command()), { status: "unavailable" });
+    assert.equal(calls.length, 1);
+  }
+  const { client } = setup(async () => {
+    throw new Error("private provider error");
+  });
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+});
+test("wrong state, community or advance revision are rejected", async () => {
+  const data = delivery();
+  const { client } = setup(async () => ({ status: 200, data }));
+  data.stateId = randomUUID();
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+  data.stateId = stateId;
+  assert.deepEqual(
+    await client.request({
+      ...command(),
+      context: { surface: "community", communitySlug: "other" },
+    }),
+    { status: "unavailable" },
+  );
+  assert.deepEqual(await client.request(command("advance")), { status: "unavailable" });
+  data.revision = 1;
+  assert.deepEqual(await client.request(command("advance")), data);
+});
+test("exhausted same-revision result is valid and does not synthesize replacements", async () => {
+  const data = { status: "exhausted", stateId, revision: 0, videos: [] };
+  const { client } = setup(async () => ({ status: 200, data }));
+  assert.deepEqual(await client.request(command("advance")), data);
+});
+test("timeout and abort settle even if transport ignores cancellation", async () => {
+  const { client, calls } = setup(() => new Promise(() => {}), 10);
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+  const controller = new AbortController();
+  const request = client.request(command(), controller.signal);
+  controller.abort();
+  assert.deepEqual(await request, { status: "unavailable" });
+  assert.equal(calls.length, 1);
+});
