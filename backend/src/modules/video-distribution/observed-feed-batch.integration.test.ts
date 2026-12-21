@@ -8,6 +8,7 @@ import {
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import type { FeedBatchSelection } from "./feed-batch-service";
 import { testFeedClosure } from "./feed-close.integration-support";
+import { testFeedProfessionals } from "./feed-professionals.integration-support";
 import { testFeedState } from "./feed-state.integration-support";
 import { DistributionFeedStateRepository } from "./feed-state-repository";
 import {
@@ -144,6 +145,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
         });
       }
     }
+    await testFeedProfessionals(t, db, activationId, professionals, communitySlug);
     const first = await service.next(viewer, input);
     assert.equal(first.status, "ready");
     assert.deepEqual(

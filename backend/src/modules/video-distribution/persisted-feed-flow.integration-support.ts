@@ -16,7 +16,7 @@ export async function testPersistedFeedFlow(
   const viewer = { userId: null, visitorKey: randomUUID(), measurementAllowed: true };
   const context = { surface: "home" as const, communitySlug: null };
   const ranking = { from: new Date(Date.now() - 180_000), until: new Date(Date.now() + 120_000) };
-  const input = { professionalIds, hiddenProfessionalIds: new Set<string>() };
+  const input = { hiddenProfessionalIds: new Set<string>() };
   const flow = () => createPersistedFeedFlow(db, context, ranking, activationId);
   const profiles = new DistributionProfileEntries(db, activationId);
   const first = await flow().start(viewer, input);
@@ -39,6 +39,8 @@ export async function testPersistedFeedFlow(
         where: { activation_id: activationId },
       });
       assert.deepEqual(await flow().current(viewer, state.id, input), first);
+      const untrustedInput = { ...input, professionalIds: [] };
+      assert.deepEqual(await flow().current(viewer, state.id, untrustedInput), first);
       assert.deepEqual(
         state.history.deliveredVideoIds,
         state.members.map((m) => m.videoId),

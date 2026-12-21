@@ -1001,3 +1001,28 @@ ainda pendente, assim como o transporte de inicio/retomada/avanco das dobras.
 Validacao TASK-445 (0.1.986): 33 testes reais PostgreSQL/HTTP aprovados sem skips,
 check geral e build backend aprovados; /health, /ready e /ping 200 no compilado.
 Nenhuma publicacao ou ativacao realizada.
+
+### TASK-446 - Pool do feed resolvido no servidor
+
+O ciclo persistido nao recebe mais professionalIds. A lista nasce das inscricoes
+da ativacao corrente, com conta ativa, selo elegivel e pelo menos um video
+disponivel no contexto. Catalogo existente confere posts originais e respostas,
+titularidade da midia, estado do asset e cadeia de respostas. Video antigo nao
+perde elegibilidade apenas pela data. Apresentacao isolada nao entra no feed de
+comunidades; sua elegibilidade pertence ao catalogo do diretorio.
+
+Paginacao por posicao inicial, com cursor inclusive em paginas sem videos validos,
+impede excluir a cauda por limite global. A posicao serve so como cursor: a ordem
+final continua vindo da fila de resultados. Inicio, retomada e avanco consultam
+novamente o pool; a emissao ainda revalida midia para tratar mudancas concorrentes.
+Nao grava inscricoes, resultados, oportunidades nem altera prioridade.
+
+Sem migration, dependencia, variavel ou ativacao. Rollback apenas de codigo.
+Consultas sao exaustivas e paginadas, mas o custo ainda cresce com profissionais
+e videos; medir antes da ativacao publica e otimizar sem truncar silenciosamente.
+Transporte publico, idempotencia de inicio, preferencias completas e mistura de
+temas continuam pendentes. Esta etapa nao habilita a experiencia adaptativa.
+
+Validacao TASK-446 (0.1.987): 40 testes reais PostgreSQL/HTTP aprovados sem skips;
+check geral, build backend e smoke compilado aprovados (/health, /ready, /ping
+200). Sem push/deploy/ativacao.

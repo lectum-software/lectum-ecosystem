@@ -7,6 +7,7 @@ import {
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import type { FeedBatchSelection } from "./feed-batch-service";
 import type { FeedRankingContext } from "./feed-conversion-ranking";
+import { DistributionFeedProfessionalsRepository } from "./feed-professionals-repository";
 import { DistributionFeedStateRepository, type FeedStateContext } from "./feed-state-repository";
 import {
   createObservedFeedBatch,
@@ -17,7 +18,6 @@ import {
 type State = NonNullable<Awaited<ReturnType<DistributionFeedStateRepository["read"]>>>;
 export type FeedFlowInput = {
   // Resolved by trusted server eligibility/preferences, never a public body.
-  professionalIds: readonly string[];
   hiddenProfessionalIds: ReadonlySet<string>;
 };
 export type FeedFlowResult =
@@ -31,6 +31,7 @@ export class DistributionPersistedFeedFlow {
     private readonly batches: DistributionObservedFeedBatch,
     private readonly tracking: DistributionExposureTracking,
     private readonly contacts: ContactedProfessionalsRepository,
+    private readonly professionals: DistributionFeedProfessionalsRepository,
     private readonly context: FeedStateContext,
   ) {
     this.context = { ...context };
@@ -39,6 +40,7 @@ export class DistributionPersistedFeedFlow {
   private async select(viewer: DistributionViewer, input: FeedFlowInput, state?: State) {
     return this.batches.next(viewer, {
       ...input,
+      professionalIds: await this.professionals.list(this.context.communitySlug ?? undefined),
       communitySlug: this.context.communitySlug ?? undefined,
       previous: state?.members ?? [],
       seenVideoIds: new Set(),
@@ -94,7 +96,9 @@ export class DistributionPersistedFeedFlow {
       state.members.map((member) => member.professionalId),
     );
     if (!contacts.permitted) return { status: "disabled" };
-    const eligible = new Set(input.professionalIds);
+    const eligible = new Set(
+      await this.professionals.list(this.context.communitySlug ?? undefined),
+    );
     const members: ObservedFeedMember[] = [];
     for (const member of state.members) {
       if (
@@ -145,6 +149,7 @@ export function createPersistedFeedFlow(
     createObservedFeedBatch(db, { ...ranking, surface: context.surface }, activationId),
     new DistributionExposureTracking(db, activationId),
     new ContactedProfessionalsRepository(db, activationId),
+    new DistributionFeedProfessionalsRepository(db, activationId),
     context,
   );
 }
