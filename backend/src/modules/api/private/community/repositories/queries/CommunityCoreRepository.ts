@@ -1,5 +1,6 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { HiddenThemesRepository } from "@/modules/api/private/account/content-preferences/hidden-themes";
 import { getPostIdsWithPsychologistReplies } from "@/utils/community-post-replies";
 import { getMutedPostIds } from "@/utils/post-notification-mute";
 import type {
@@ -313,6 +314,10 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
     const communitySlug = data.q.community?.trim() || null;
     const scope = normalizeScope(data.q.scope);
     const followerUserId = scope === "following" ? data.auth?.id : undefined;
+    const hiddenThemeIds =
+      data.auth?.id && sort === "featured" && !communitySlug && !search && scope === "all"
+        ? [...(await new HiddenThemesRepository().list(data.auth.id))]
+        : [];
 
     if (scope === "following" && !followerUserId) {
       return {
@@ -347,6 +352,7 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
       },
       OR: postSearchWhere(search),
       ...communityOpportunityWhere(sort),
+      ...(hiddenThemeIds.length ? { community_id: { notIn: hiddenThemeIds } } : {}),
     };
 
     const followedMembershipWhere: Prisma.community_memberWhereInput = {

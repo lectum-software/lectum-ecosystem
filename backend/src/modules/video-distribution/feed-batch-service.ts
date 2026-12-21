@@ -52,7 +52,9 @@ export class DistributionFeedBatch {
       if (!eligibleIds.has(professionalId) || loaded.has(professionalId)) continue;
       loaded.add(professionalId);
       if (input.hiddenProfessionalIds.has(professionalId)) continue;
-      const candidates = await this.loadProfessional(professionalId, input.communitySlug);
+      const candidates = (await this.loadProfessional(professionalId, input.communitySlug)).filter(
+        (candidate) => !input.hiddenCommunitySlugs?.has(candidate.communitySlug),
+      );
       if (!candidates.length) continue;
       const local = new Map(
         candidates.map((candidate) => [feedCandidateKey(candidate), candidate]),

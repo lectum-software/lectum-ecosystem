@@ -14,6 +14,7 @@ import {
   HIDDEN_PROFESSIONAL_TYPE,
   HiddenProfessionalsRepository,
 } from "@/modules/api/private/account/content-preferences/hidden-professionals";
+import { HIDDEN_THEME_TYPE } from "@/modules/api/private/account/content-preferences/hidden-themes";
 import {
   CONTENT_PREFERENCE_TYPE,
   readThemePreferences,
@@ -227,10 +228,35 @@ export async function testHiddenProfessionals(
             communityIds: [theme.id],
           });
           assert.equal(saved.status, 200);
-          const selected = await flow({ action: "start", stateId: randomUUID() });
+          const selectedStateId = randomUUID();
+          const selected = await flow({ action: "start", stateId: selectedStateId });
           assert.deepEqual(
             selected.videos?.map((video) => video.professionalId),
             [...professionals].reverse(),
+          );
+          assert.equal(
+            (await request("/preferences/hidden-themes", { communityId: theme.id, hidden: true }))
+              .status,
+            200,
+          );
+          const hiddenResume = await flow({ action: "resume", stateId: selectedStateId });
+          assert.deepEqual(
+            hiddenResume.videos?.map((video) => video.professionalId),
+            [professionals[0]],
+          );
+          const hiddenStart = await flow({ action: "start", stateId: randomUUID() });
+          assert.deepEqual(
+            hiddenStart.videos?.map((video) => video.professionalId),
+            [professionals[0]],
+          );
+          const directTheme = await flow({
+            action: "start",
+            stateId: randomUUID(),
+            context: { surface: "community", communitySlug: theme.slug },
+          });
+          assert.deepEqual(
+            directTheme.videos?.map((video) => video.professionalId),
+            [professionals[1]],
           );
           const other = await flow({ action: "start", stateId: randomUUID() }, 1);
           assert.deepEqual(
@@ -270,6 +296,13 @@ export async function testHiddenProfessionals(
             community.videos?.map((video) => video.professionalId),
             [professionals[0]],
           );
+          assert.equal(
+            (await request("/preferences/hidden-themes", { communityId: theme.id, hidden: false }))
+              .status,
+            200,
+          );
+          const restored = await flow({ action: "resume", stateId: selectedStateId });
+          assert.deepEqual(restored.videos, selected.videos);
           await db.community.update({ where: { id: theme.id }, data: { active: false } });
           const stale = await flow({ action: "start", stateId: randomUUID() });
           assert.deepEqual(
@@ -286,7 +319,10 @@ export async function testHiddenProfessionals(
             data: { context_id: communitySlug },
           });
           await db.user_background.deleteMany({
-            where: { user_id: users[0], type: CONTENT_PREFERENCE_TYPE },
+            where: {
+              user_id: users[0],
+              type: { in: [CONTENT_PREFERENCE_TYPE, HIDDEN_THEME_TYPE] },
+            },
           });
           await db.community.delete({ where: { id: theme.id } });
         }

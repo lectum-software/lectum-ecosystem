@@ -174,6 +174,17 @@ export async function testPersistedFeedFlow(
     assert.equal(community.status, "ready");
     if (community.status !== "ready") throw new Error("Expected community feed");
     assert.ok(community.state.members.every((m) => m.candidate.communitySlug === communitySlug));
+    const hiddenThemeInput = { ...input, hiddenCommunitySlugs: new Set([communitySlug]) };
+    const direct = await communityFlow.current(viewer, community.state.id, hiddenThemeInput);
+    assert.equal(direct.status, "ready", "explicit navigation remains accessible");
+    const filteredHome = await flow().current(viewer, state.id, hiddenThemeInput);
+    if (filteredHome.status !== "ready" && filteredHome.status !== "exhausted")
+      throw new Error("Expected filtered home");
+    assert.ok(
+      filteredHome.state.members.every(
+        (member) => member.candidate.communitySlug !== communitySlug,
+      ),
+    );
     assert.deepEqual(await flow().current(viewer, community.state.id, input), {
       status: "disabled",
     });

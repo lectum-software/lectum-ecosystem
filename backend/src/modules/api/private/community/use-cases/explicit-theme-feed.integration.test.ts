@@ -5,6 +5,7 @@ import type { AddressInfo } from "node:net";
 import test from "node:test";
 import express from "express";
 import jwt from "jsonwebtoken";
+import { z } from "zod";
 
 test("explicit theme feed uses real account choices without measurement or following", {
   skip: process.env.THEME_PREFERENCES_DB_TEST !== "true",
@@ -19,6 +20,12 @@ test("explicit theme feed uses real account choices without measurement or follo
     "@/modules/api/middlewares/_auth/utils/jwt-secret"
   );
   const { saveThemePreferences } = await import("../../account/content-preferences/repository");
+  const { default: hiddenThemeRoutes } = await import(
+    "../../account/content-preferences/hidden-themes-routes"
+  );
+  const { HIDDEN_THEME_TYPE, HiddenThemesRepository } = await import(
+    "../../account/content-preferences/hidden-themes"
+  );
   const { createExplicitThemeFeedHandler } = await import("./explicit-theme-feed");
   const { explicitThemeFeedValidator } = await import("../validator/feed-delivery");
   const { videoAssetPlaybackReference } = await import("@/infra/video-stream/reference");
@@ -29,6 +36,7 @@ test("explicit theme feed uses real account choices without measurement or follo
   const postIds: string[] = [];
   const app = express();
   app.use(express.json(), optionalAuth);
+  app.use("/hidden", hiddenThemeRoutes);
   app.post("/feed", explicitThemeFeedValidator, createExplicitThemeFeedHandler());
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -113,6 +121,45 @@ test("explicit theme feed uses real account choices without measurement or follo
     await db.user_token.create({ data: { user_id: patientId, device_id: device, token } });
     const headers = { Authorization: `Bearer ${token}`, "x-device": device };
     assert.equal((await read(await request([communityIds[1]], "", headers)))[0], postIds[0]);
+    const hide = (body: unknown, authenticated = true) =>
+      fetch(`${base}/hidden`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", ...(authenticated ? headers : {}) },
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(15000),
+      });
+    const choice = { communityId: communityIds[0], hidden: true };
+    assert.equal((await hide(choice, false)).status, 401);
+    assert.equal((await hide({ ...choice, userId: professionalId })).status, 400);
+    const simultaneous = await Promise.all([hide(choice), hide(choice), hide(choice)]);
+    assert.deepEqual(
+      simultaneous.map((response) => response.status),
+      [200, 200, 200],
+    );
+    assert.equal(
+      await db.user_background.count({
+        where: { user_id: patientId, type: HIDDEN_THEME_TYPE, deleted: false },
+      }),
+      1,
+    );
+    assert.deepEqual([...(await new HiddenThemesRepository(db).list(professionalId))], []);
+    assert.ok(!(await read(await request([communityIds[0]], "", headers))).includes(postIds[0]));
+    assert.equal((await read(await request([communityIds[0]])))[0], postIds[0]);
+    assert.deepEqual(await read(await request([], `&community=${communityIds[0]}`, headers)), [
+      postIds[0],
+    ]);
+    const hiddenResponse = await fetch(`${base}/hidden`, { headers });
+    assert.equal(hiddenResponse.headers.get("cache-control"), "private, no-store");
+    const hiddenBody = z
+      .object({ data: z.object({ communityIds: z.array(z.string()) }) })
+      .parse(await hiddenResponse.json());
+    assert.deepEqual(hiddenBody.data, { communityIds: [communityIds[0]] });
+    await db.community.update({ where: { id: communityIds[0] }, data: { active: false } });
+    assert.equal((await hide({ ...choice, hidden: false })).status, 200);
+    assert.deepEqual([...(await new HiddenThemesRepository(db).list(patientId))], []);
+    assert.equal((await hide(choice)).status, 409);
+    await db.community.update({ where: { id: communityIds[0] }, data: { active: true } });
+    assert.equal((await read(await request([], "", headers)))[0], postIds[0]);
     assert.deepEqual(
       await read(await request([communityIds[1]], `&community=${communityIds[0]}`)),
       [postIds[0]],

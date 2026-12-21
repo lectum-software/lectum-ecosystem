@@ -74,6 +74,43 @@ const ids = (data: BatchInput) => members(data).map((item) => item.professionalI
 const themed = (id: string, communitySlug: string, initialPriority = false) =>
   professional(id, { initialPriority, videos: [video(id, { communitySlug })] });
 
+test("hidden themes override selection and interest without excluding the professional elsewhere", () => {
+  const data = input({
+    preferredCommunitySlugs: ["hidden"],
+    hiddenCommunitySlugs: new Set(["hidden"]),
+    professionals: [
+      professional("A", {
+        videos: [
+          video("a-hidden", { communitySlug: "hidden" }),
+          video("a-other", { communitySlug: "other" }),
+        ],
+      }),
+      themed("B", "hidden"),
+      themed("C", "other"),
+    ],
+    previous: [previous("A", { signal: "interested", interestedBatches: 1 })],
+  });
+  assert.deepEqual(
+    members(data).map((member) => member.videoId),
+    ["a-other", "C"],
+  );
+  assert.equal(data.professionals[0].videos.length, 2);
+  assert.ok(
+    members({ ...data, hiddenCommunitySlugs: undefined }).some(
+      (member) => member.videoId === "a-hidden",
+    ),
+  );
+});
+
+test("an unobserved member with only hidden themes does not stall the next batch", () => {
+  const data = input({
+    hiddenCommunitySlugs: new Set(["hidden"]),
+    professionals: [themed("A", "hidden"), themed("B", "other")],
+    previous: [previous("A", { signal: "pending" })],
+  });
+  assert.deepEqual(ids(data), ["B"]);
+});
+
 test("chosen themes alternate new slots before unrelated queue members", () => {
   const data = input({
     preferredCommunitySlugs: ["a", "b"],

@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { error500, send } from "@/helpers/return";
 import hiddenProfessionals from "./hidden-professionals-routes";
+import hiddenThemes from "./hidden-themes-routes";
 import { parseThemeInterestInput, parseThemePreferenceInput } from "./policy";
 import { addThemeInterest, readThemePreferences, saveThemePreferences } from "./repository";
 
 const routes = Router();
 routes.use("/hidden-professionals", hiddenProfessionals);
+routes.use("/hidden-themes", hiddenThemes);
 routes.put("/theme-interest", async (req, res) => {
   res.setHeader("Cache-Control", "private, no-store");
   const userId = req.auth?.id;

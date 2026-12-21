@@ -4,6 +4,7 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { getLimiter } from "@/external/limiter";
 import prisma from "@/infra/database/prisma";
 import { HiddenProfessionalsRepository } from "@/modules/api/private/account/content-preferences/hidden-professionals";
+import { HiddenThemesRepository } from "@/modules/api/private/account/content-preferences/hidden-themes";
 import { readThemePreferences } from "@/modules/api/private/account/content-preferences/repository";
 import {
   allowsInternalMeasurement,
@@ -121,6 +122,16 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
         // Resolve explicit account choices on every transition, including resume.
         const choices =
           userId && context.surface === "home" ? await readThemePreferences(userId, db) : null;
+        const hiddenThemeIds =
+          userId && context.surface === "home"
+            ? await new HiddenThemesRepository(db).list(userId)
+            : new Set<string>();
+        const hiddenThemes = hiddenThemeIds.size
+          ? await db.community.findMany({
+              where: { id: { in: [...hiddenThemeIds] } },
+              select: { slug: true },
+            })
+          : [];
         const communityIds =
           context.surface !== "home"
             ? []
@@ -135,7 +146,9 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
           : [];
         const slugs = new Map(chosenCommunities.map((community) => [community.id, community.slug]));
         const input = {
+          hiddenCommunitySlugs: new Set(hiddenThemes.map((theme) => theme.slug)),
           preferredCommunitySlugs: communityIds.flatMap((id) => {
+            if (hiddenThemeIds.has(id)) return [];
             const slug = slugs.get(id);
             return slug ? [slug] : [];
           }),

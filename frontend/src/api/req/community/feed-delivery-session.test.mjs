@@ -70,6 +70,25 @@ test("WhatsApp return removes contacted member without dropping other interested
   assert.deepEqual(h.calls, ["start", "resume"]);
 });
 
+test("an empty filtered resume still permits advancing to other professionals", async () => {
+  const h = harness();
+  await h.session.start();
+  h.result({ status: "exhausted", revision: 0, videos: [] });
+  await h.session.resume();
+  assert.deepEqual(h.session.getSnapshot().videos, []);
+  assert.equal(h.session.getSnapshot().hasNext, true);
+  assert.equal(h.observed.size, 0);
+  assert.deepEqual(h.calls, ["start", "resume"]);
+  h.result({ status: "ready", revision: 1, videos: [video("c")] });
+  await h.session.loadMore();
+  assert.deepEqual(h.calls, ["start", "resume", "advance"]);
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.professionalId),
+    ["c"],
+  );
+  assert.equal(h.session.getSnapshot().hasNext, true);
+});
+
 test("advance removes contacts discovered by its internal resume before appending", async () => {
   const h = harness();
   await h.session.start();

@@ -3037,3 +3037,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 454 | [TASK-454 - Continuacao adaptativa dos reels apos o post](TASK-454-post-reels-adaptive-continuation.md) | Validada localmente; sem ativacao |
 | 455 | [TASK-455 - Pergunta contextual de temas](TASK-455-contextual-theme-question.md) | Card integrado e validado localmente; sem ativacao, dependencias globais preservadas |
 | 456 | [TASK-456 - Temas explicitos da conta na selecao do feed](TASK-456-account-theme-feed-selection.md) | Validada localmente; sem ativacao |
+| 457 | [TASK-457 - Temas ocultados nas recomendacoes](TASK-457-hidden-theme-preferences.md) | Backend validado localmente; controles pendentes, sem ativacao |

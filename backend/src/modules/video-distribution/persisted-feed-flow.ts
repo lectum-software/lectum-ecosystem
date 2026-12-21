@@ -19,6 +19,7 @@ type State = NonNullable<Awaited<ReturnType<DistributionFeedStateRepository["rea
 export type FeedFlowInput = {
   // Resolved by trusted server eligibility/preferences, never a public body.
   hiddenProfessionalIds: ReadonlySet<string>;
+  hiddenCommunitySlugs?: ReadonlySet<string>;
   preferredCommunitySlugs?: readonly string[];
 };
 export type FeedFlowResult =
@@ -41,6 +42,8 @@ export class DistributionPersistedFeedFlow {
   private async select(viewer: DistributionViewer, input: FeedFlowInput, state?: State) {
     return this.batches.next(viewer, {
       ...input,
+      hiddenCommunitySlugs:
+        this.context.surface === "home" ? input.hiddenCommunitySlugs : undefined,
       preferredCommunitySlugs:
         this.context.surface === "home" ? input.preferredCommunitySlugs : undefined,
       afterPreferredCommunitySlug: state?.members.at(-1)?.candidate.communitySlug,
@@ -115,6 +118,8 @@ export class DistributionPersistedFeedFlow {
       if (
         !eligible.has(member.professionalId) ||
         input.hiddenProfessionalIds.has(member.professionalId) ||
+        (this.context.surface === "home" &&
+          input.hiddenCommunitySlugs?.has(member.candidate.communitySlug)) ||
         contacts.professionalIds.has(member.professionalId)
       )
         continue;

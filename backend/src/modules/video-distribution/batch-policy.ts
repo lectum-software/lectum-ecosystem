@@ -44,6 +44,7 @@ export type BatchInput = {
   seenVideoIds: ReadonlySet<string>;
   skippedVideoIds: ReadonlySet<string>;
   hiddenProfessionalIds: ReadonlySet<string>;
+  hiddenCommunitySlugs?: ReadonlySet<string>;
   contactedProfessionalIds: ReadonlySet<string>;
   // Chronological post IDs from the continuous feed, excluding presentation items.
   recentPostIds: readonly string[];
@@ -112,7 +113,12 @@ export function selectNextBatch(input: BatchInput): BatchResult {
       professional.eligible &&
       !excluded(professional.id)
     ) {
-      professionals.set(professional.id, professional);
+      professionals.set(professional.id, {
+        ...professional,
+        videos: professional.videos.filter(
+          (video) => !video.communitySlug || !input.hiddenCommunitySlugs?.has(video.communitySlug),
+        ),
+      });
     }
   }
   const consumedVideos = new Set([...input.seenVideoIds, ...input.skippedVideoIds]);

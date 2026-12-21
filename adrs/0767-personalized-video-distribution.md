@@ -1378,3 +1378,21 @@ de leitura, mantendo escritas e medicao bloqueadas.
 Backend deve preceder frontend. 404/405 permite fallback antigo; outras falhas
 continuam erros. Rollback preserva preferencias. Sem migracao, dependencia,
 env ou ativacao de flags. Validacao integral da release continua separada.
+
+## Temas ocultados da conta
+
+Ocultacao usa registros privados por conta/tema, separados da selecao inicial.
+Ocultar nao apaga interesses declarados; enquanto ativa, a ocultacao prevalece
+na home, inclusive ao retomar uma dobra ja emitida. Restaurar volta a permitir
+o tema e pode ser feito mesmo quando a comunidade nao esta mais disponivel.
+Nao altera contatos, resultados, exposicoes, inscricoes nem a fila comercial.
+
+O filtro vale antes da paginacao do fallback e antes da selecao adaptativa;
+um profissional pode continuar por outros temas. Navegar diretamente a uma
+comunidade continua permitido. Leituras ou registros invalidos nao viram lista
+vazia silenciosamente. IDs/dados das escolhas nao entram em telemetria.
+
+API aditiva autenticada, no-store, sem schema novo. Consumidor anterior nao
+aplica este filtro: montar os controles somente depois do backend e dos
+consumidores correspondentes. Interface, estado de visitantes e pergunta
+contextual ainda precisam consumir esta preferencia. Sem ativacao produtiva.
