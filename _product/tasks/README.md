@@ -3040,3 +3040,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 457 | [TASK-457 - Temas ocultados nas recomendacoes](TASK-457-hidden-theme-preferences.md) | Backend validado localmente; controles pendentes, sem ativacao |
 | 458 | [TASK-458 - Cliente de temas ocultados](TASK-458-hidden-theme-client.md) | Validada localmente; controles pendentes, sem ativacao |
 | 459 | [TASK-459 - Ocultacao de profissionais no fallback](TASK-459-hidden-professional-fallback.md) | Validada localmente; sem ativacao |
+| 460 | [TASK-460 - Preferencias de ocultacao do visitante](TASK-460-guest-content-exclusions.md) | Validada localmente; sem ativacao |

@@ -36,6 +36,8 @@ const identitySchema = z.object({
   session_id: trackingId,
   measurement_allowed: z.boolean(),
   themeCommunityIds: z.array(z.string().min(1).max(128)).max(500).optional(),
+  hiddenCommunityIds: z.array(z.string().min(1).max(128)).max(500).optional(),
+  hiddenProfessionalIds: z.array(z.string().min(1).max(128)).max(500).optional(),
   stateId: z.string().uuid(),
   context: contextSchema,
 });
@@ -123,8 +125,10 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
         const choices =
           userId && context.surface === "home" ? await readThemePreferences(userId, db) : null;
         const hiddenThemeIds =
-          userId && context.surface === "home"
-            ? await new HiddenThemesRepository(db).list(userId)
+          context.surface === "home"
+            ? userId
+              ? await new HiddenThemesRepository(db).list(userId)
+              : new Set(data.hiddenCommunityIds ?? [])
             : new Set<string>();
         const hiddenThemes = hiddenThemeIds.size
           ? await db.community.findMany({
@@ -154,7 +158,7 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
           }),
           hiddenProfessionalIds: userId
             ? await new HiddenProfessionalsRepository(db).list(userId)
-            : new Set<string>(),
+            : new Set(data.hiddenProfessionalIds ?? []),
         };
         const result =
           data.action === "start"

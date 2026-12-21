@@ -317,12 +317,16 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
     const scope = normalizeScope(data.q.scope);
     const followerUserId = scope === "following" ? data.auth?.id : undefined;
     const hiddenProfessionalIds =
-      data.auth?.id && sort === "featured" && !search && scope === "all"
-        ? await new HiddenProfessionalsRepository().list(data.auth.id)
+      sort === "featured" && !search && scope === "all"
+        ? data.auth?.id
+          ? await new HiddenProfessionalsRepository().list(data.auth.id)
+          : new Set(data.guestHiddenProfessionalIds ?? [])
         : new Set<string>();
     const hiddenThemeIds =
-      data.auth?.id && sort === "featured" && !communitySlug && !search && scope === "all"
-        ? [...(await new HiddenThemesRepository().list(data.auth.id))]
+      sort === "featured" && !communitySlug && !search && scope === "all"
+        ? data.auth?.id
+          ? [...(await new HiddenThemesRepository().list(data.auth.id))]
+          : [...new Set(data.guestHiddenCommunityIds ?? [])]
         : [];
 
     if (scope === "following" && !followerUserId) {

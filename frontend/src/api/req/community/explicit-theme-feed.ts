@@ -3,6 +3,7 @@ import { getApiErrorStatus } from "@/api/errors";
 import { callEndpoint } from "@/api/generator";
 import type { CommunityFeedQuery, CommunityFeedResponse } from "@/api/generator/types/community";
 import { handleReq } from "@/api/handle";
+import { readGuestContentExclusions } from "@/components/content-preferences/guest-content-exclusions";
 import { getToken } from "@/hooks/cookies/token";
 
 export async function explicitThemeFeed(
@@ -10,6 +11,7 @@ export async function explicitThemeFeed(
   communityIds: readonly string[],
 ) {
   const token = getToken();
+  const exclusions = token ? null : readGuestContentExclusions();
   const assertOwner = () => {
     if (getToken() !== token) throw new Error("Context changed");
   };
@@ -21,7 +23,15 @@ export async function explicitThemeFeed(
         query,
         method: "POST",
         // Explicit selections stay out of URLs; signed-in choices come from the server.
-        body: { themeCommunityIds: token ? [] : [...communityIds] },
+        body: {
+          themeCommunityIds: token ? [] : [...communityIds],
+          ...(exclusions?.hiddenCommunityIds.length
+            ? { hiddenCommunityIds: exclusions.hiddenCommunityIds }
+            : {}),
+          ...(exclusions?.hiddenProfessionalIds.length
+            ? { hiddenProfessionalIds: exclusions.hiddenProfessionalIds }
+            : {}),
+        },
       }),
       config: {
         transformRequest: [

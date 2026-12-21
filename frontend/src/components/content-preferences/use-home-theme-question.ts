@@ -14,6 +14,7 @@ import { useAuthTokenPresence } from "@/hooks/use-auth-token-presence";
 import { store } from "@/store";
 import { planContextualThemeQuestion } from "./contextual-theme-question-policy";
 import { claimThemeQuestion, themeQuestionWasShown } from "./contextual-theme-question-session";
+import { GUEST_EXCLUSIONS_CHANGED, readGuestContentExclusions } from "./guest-content-exclusions";
 import { hiddenThemesQuery } from "./hidden-themes-state";
 import { themeInterestMutation, themePreferencesQuery } from "./theme-interest-state";
 import {
@@ -72,6 +73,7 @@ export function useHomeThemeQuestion({
   const [guest, setGuest] = useState<{
     owner: string;
     value: StoredThemePreferences | null;
+    hiddenCommunityIds: string[];
   } | null>(null);
   const [displayed, setDisplayed] = useState<{ owner: string; plan: Plan } | null>(null);
   const [prompts, setPrompts] = useState<{ owner: string; positions: number[] } | null>(null);
@@ -79,13 +81,20 @@ export function useHomeThemeQuestion({
 
   useEffect(() => {
     if (!owner || hasToken) return;
-    const read = () => setGuest({ owner, value: readLocalThemePreferences(null) });
+    const read = () =>
+      setGuest({
+        owner,
+        value: readLocalThemePreferences(null),
+        hiddenCommunityIds: readGuestContentExclusions().hiddenCommunityIds,
+      });
     read();
     window.addEventListener("storage", read);
     window.addEventListener("focus", read);
+    window.addEventListener(GUEST_EXCLUSIONS_CHANGED, read);
     return () => {
       window.removeEventListener("storage", read);
       window.removeEventListener("focus", read);
+      window.removeEventListener(GUEST_EXCLUSIONS_CHANGED, read);
     };
   }, [owner, hasToken]);
 
@@ -153,8 +162,15 @@ export function useHomeThemeQuestion({
     owner && (userId ? preferences.isSuccess && hiddenThemes.isSuccess : guest?.owner === owner),
   );
   const hiddenIds = useMemo(
-    () => new Set(userId ? (hiddenThemes.data?.communityIds ?? []) : []),
-    [userId, hiddenThemes.data],
+    () =>
+      new Set(
+        userId
+          ? (hiddenThemes.data?.communityIds ?? [])
+          : guest?.owner === owner
+            ? guest.hiddenCommunityIds
+            : [],
+      ),
+    [userId, hiddenThemes.data, guest, owner],
   );
   const otherPositions = useMemo(
     () => [...carouselPositions, ...(prompts?.owner === owner ? prompts.positions : [])],
@@ -214,7 +230,12 @@ export function useHomeThemeQuestion({
     const value = await addGuestThemeInterest(plan.communityId, () => {
       if (!isCurrent()) throw new Error("Context changed");
     });
-    if (isCurrent()) setGuest({ owner, value });
+    if (isCurrent())
+      setGuest({
+        owner,
+        value,
+        hiddenCommunityIds: readGuestContentExclusions().hiddenCommunityIds,
+      });
     return value;
   }, [plan, owner, isCurrent, userId, mutation]);
   const canShowPublishTip = useCallback(() => {

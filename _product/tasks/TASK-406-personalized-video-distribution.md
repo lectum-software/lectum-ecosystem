@@ -203,3 +203,6 @@ somente nos testes de contrato das etapas anteriores.
 - TASK-459 respeita profissionais ocultados no fallback sem medicao e nos
   avatares auxiliares do feed adaptativo, com restauracao e isolamento validados.
   Nao substitui montagem dos controles nem armazenamento de visitantes.
+- TASK-460 liga ocultacoes explicitas do visitante ao fallback, fluxo adaptativo
+  e pergunta contextual, sem importar preferencias no login. Controles de menu
+  e pagina de preferencias ainda dependem de montagem; nao ha ativacao publica.

@@ -23,6 +23,8 @@ import type {
 } from "@/api/generator/types/community";
 import { handleReq } from "@/api/handle";
 import { googleActionScope, trackGoogleEvent } from "@/components/analytics/google-runtime";
+import { readGuestContentExclusions } from "@/components/content-preferences/guest-content-exclusions";
+import { getToken } from "@/hooks/cookies/token";
 import {
   COMMUNITY_IMAGE_SELECTION_LIMIT_BYTES,
   COMMUNITY_MEDIA_UPLOAD_TIMEOUT_MS,
@@ -95,13 +97,17 @@ export const getCommunityFeedPosts = async (
   measurementScope?: string | null,
   themeCommunityIds?: readonly string[],
 ) => {
+  const guestExclusions = getToken() ? null : readGuestContentExclusions();
+  const hasExclusions = !!(
+    guestExclusions?.hiddenProfessionalIds.length ||
+    (!query.community && guestExclusions?.hiddenCommunityIds.length)
+  );
   if (
-    themeCommunityIds?.length &&
-    !query.community &&
+    ((themeCommunityIds?.length && !query.community) || hasExclusions) &&
     !query.search &&
     query.scope !== "following"
   ) {
-    const explicit = await explicitThemeFeed(query, themeCommunityIds);
+    const explicit = await explicitThemeFeed(query, themeCommunityIds ?? []);
     if (explicit) return explicit;
   }
   const measured = await measuredCommunityDelivery<CommunityFeedResponse>(

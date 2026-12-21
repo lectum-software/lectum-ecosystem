@@ -1424,3 +1424,19 @@ Avatares de outras respostas tambem excluem os profissionais ocultados, tanto
 no fallback quanto na entrega adaptativa. A exclusao acontece antes de limitar
 a tres avatares, para nao desperdiçar vagas de outros profissionais.
 Sem schema novo, medicao, alteracao do ledger ou ativacao produtiva.
+
+## Ocultacoes explicitas do visitante
+
+TASK-460 conserva IDs de temas/profissionais no armazenamento local do visitante,
+com limite de 500 por lista e fallback em memoria quando o navegador impede
+persistencia. Atualizacoes releem a lista sob Web Lock e verificam identidade
+antes da gravacao; login nao importa escolhas para a conta.
+
+As exclusoes seguem no corpo POST opcional, nunca em query string. Autenticado,
+o servidor ignora os campos do visitante e consulta suas preferencias reais.
+Home exclui temas e profissionais; comunidade direta exclui apenas profissionais.
+A pergunta contextual tambem respeita temas recusados pelo visitante.
+
+Esta escolha nao concede permissao de medicao e nao cria evento, exposicao ou
+resultado. Backend precede frontend no rollout; controles permanecem pendentes.
+Sem migracao, dependencia, flag nova, push ou deploy.

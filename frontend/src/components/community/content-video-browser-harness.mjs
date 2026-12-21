@@ -28,6 +28,11 @@ const modules = {
   "./content-video-link": source("./content-video-link.ts"),
   "@/components/analytics/attention":
     "exports.documentHasUserAttention = () => window.attention; exports.subscribeDocumentAttention = () => () => {};",
+  "@/components/analytics/distribution-video-action-transport": source(
+    "../analytics/distribution-video-action-transport.ts",
+  ),
+  "@/components/analytics/distribution-video-action-binding":
+    "exports.prepareDistributionVideoAction = require('@/components/analytics/distribution-video-action-transport').createDistributionVideoActionTransport({context:()=>null,send:async()=>{throw Error('Audio test must not send analytics');}}).prepare;",
   "@/lib/modal-media-scope": "exports.isVideoBlockedByModal = () => window.blocked;",
   "@tanstack/react-query": "exports.useQueryClient = () => ({});",
   "@/api/callers/posts":

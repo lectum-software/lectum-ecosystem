@@ -106,7 +106,8 @@ export async function testFeedFlowHttp(
       const before = await count();
       for (const extra of [
         { professionalIds: [] },
-        { hiddenProfessionalIds: [] },
+        { hiddenProfessionalIds: [12] },
+        { hiddenCommunityIds: Array(501).fill("theme") },
         { preferredCommunitySlugs: ["injected"] },
         { members: [] },
         { batchNumber: 3 },
@@ -133,6 +134,43 @@ export async function testFeedFlowHttp(
       assert.equal((await request(body(), { Authorization: "invalid" })).status, 200);
       assert.equal(await count(), before);
     });
+    await t.test(
+      "guest exclusions filter resume without changing another visitor or the queue",
+      async () => {
+        const data = body();
+        const first = await readyRequest(data);
+        const professionalId = first.body.videos[0].professionalId;
+        const resumed = await readyRequest({
+          ...data,
+          action: "resume",
+          hiddenProfessionalIds: [professionalId],
+        });
+        assert.ok(resumed.body.videos.every((video) => video.professionalId !== professionalId));
+        assert.equal(resumed.body.revision, first.body.revision);
+        assert.equal((await readyRequest({ ...data, action: "resume" })).body.videos.length, 2);
+        const community = await db.community.findUniqueOrThrow({ where: { slug: communitySlug } });
+        const excluded = await request({
+          ...data,
+          action: "resume",
+          hiddenCommunityIds: [community.id],
+        });
+        assert.equal(excluded.status, 200);
+        assert.deepEqual(excluded.body, {
+          status: "exhausted",
+          stateId: data.stateId,
+          revision: first.body.revision,
+          videos: [],
+        });
+        const direct = await readyRequest({
+          ...body(),
+          context: { surface: "community", communitySlug },
+          hiddenCommunityIds: [community.id],
+        });
+        assert.equal(direct.body.videos.length, 2);
+        const other = await readyRequest({ ...body(), visitor_id: otherVisitor });
+        assert.equal(other.body.videos.length, 2);
+      },
+    );
     await t.test(
       "start retries and resume reuse exact deliveries without exposing internal state",
       async () => {

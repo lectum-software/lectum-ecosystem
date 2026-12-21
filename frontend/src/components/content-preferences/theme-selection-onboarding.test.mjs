@@ -112,6 +112,30 @@ test("theme transport checks ownership after asynchronous authentication for rea
   assert.equal(sent[4].url, "/api/private/account/content-preferences/hidden-themes");
   assert.deepEqual(JSON.parse(sent[4].data), { communityId: "private-theme", hidden: true });
   assert.ok(!sent[4].url.includes("private-theme"));
+  globalThis.window = {
+    localStorage: {
+      getItem: () =>
+        JSON.stringify({
+          hiddenCommunityIds: ["hidden-theme"],
+          hiddenProfessionalIds: ["hidden-professional"],
+        }),
+    },
+  };
+  try {
+    api.setToken(null);
+    await api.explicitThemeFeed({}, []);
+    assert.deepEqual(JSON.parse(sent[5].data), {
+      themeCommunityIds: [],
+      hiddenCommunityIds: ["hidden-theme"],
+      hiddenProfessionalIds: ["hidden-professional"],
+    });
+    assert.ok(!sent[5].url.includes("hidden-theme"));
+    api.setToken("account-c");
+    await api.explicitThemeFeed({}, []);
+    assert.deepEqual(JSON.parse(sent[6].data), { themeCommunityIds: [] });
+  } finally {
+    delete globalThis.window;
+  }
 });
 
 test("onboarding uses account-scoped persistence, waits for identity and never redirects on return", async (t) => {

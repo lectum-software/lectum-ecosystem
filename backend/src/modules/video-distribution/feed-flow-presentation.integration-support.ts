@@ -288,6 +288,8 @@ export async function testFeedFlowPresentation(
           visitor_id: visitorId,
           session_id: sessionId,
           measurement_allowed: true,
+          hiddenProfessionalIds: members.map((member) => member.professionalId),
+          hiddenCommunityIds: [community.id],
           context: { surface: "home" },
         }),
         signal: AbortSignal.timeout(15000),

@@ -15,6 +15,8 @@ export type FeedFlowBody = FeedFlowCommand & {
   session_id: string;
   measurement_allowed: true;
   themeCommunityIds?: string[];
+  hiddenCommunityIds?: string[];
+  hiddenProfessionalIds?: string[];
 };
 type Options = {
   identity: () => FeedFlowIdentity | null;
@@ -25,6 +27,10 @@ type Options = {
   ) => Promise<{ status: number; data: unknown }>;
   timeoutMs?: number;
   themeCommunityIds?: () => readonly string[];
+  exclusions?: () => {
+    hiddenCommunityIds: readonly string[];
+    hiddenProfessionalIds: readonly string[];
+  };
 };
 const unavailable = (): FeedFlowResponse => ({ status: "unavailable" });
 const sameIdentity = (a: FeedFlowIdentity, b: FeedFlowIdentity | null) =>
@@ -39,6 +45,7 @@ export function createFeedFlowClient({
   send,
   timeoutMs = 10_000,
   themeCommunityIds,
+  exclusions,
 }: Options) {
   let busy = false;
   return {
@@ -67,10 +74,14 @@ export function createFeedFlowClient({
             assertCurrent();
             const themes =
               parsed.data.context.surface === "home" ? themeCommunityIds?.() : undefined;
+            const hidden = exclusions?.();
             if (
-              themes &&
-              (themes.length > 500 ||
-                themes.some((id) => typeof id !== "string" || !id.length || id.length > 128))
+              [themes, hidden?.hiddenCommunityIds, hidden?.hiddenProfessionalIds].some(
+                (ids) =>
+                  ids &&
+                  (ids.length > 500 ||
+                    ids.some((id) => typeof id !== "string" || !id.length || id.length > 128)),
+              )
             )
               return unavailable();
             const body: FeedFlowBody = {
@@ -79,6 +90,12 @@ export function createFeedFlowClient({
               session_id: owner.session_id,
               measurement_allowed: true,
               ...(themes?.length ? { themeCommunityIds: [...new Set(themes)] } : {}),
+              ...(hidden?.hiddenCommunityIds.length && parsed.data.context.surface === "home"
+                ? { hiddenCommunityIds: [...new Set(hidden.hiddenCommunityIds)] }
+                : {}),
+              ...(hidden?.hiddenProfessionalIds.length
+                ? { hiddenProfessionalIds: [...new Set(hidden.hiddenProfessionalIds)] }
+                : {}),
             };
             const result = await send(body, controller.signal, assertCurrent);
             assertCurrent();

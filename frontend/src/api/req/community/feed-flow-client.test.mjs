@@ -57,6 +57,31 @@ test("theme choices never grant measurement permission", async () => {
   assert.deepEqual(await client.request(command()), { status: "unavailable" });
   assert.equal(reads, 0);
 });
+
+test("guest exclusions are bounded, refreshed and scoped to the surface", async () => {
+  const sent = [];
+  let hidden = { hiddenCommunityIds: ["one", "one"], hiddenProfessionalIds: ["pro"] };
+  const client = createFeedFlowClient({
+    identity: () => identity,
+    exclusions: () => hidden,
+    send: async (body) => {
+      sent.push(body);
+      return { status: 200, data: { status: "pending" } };
+    },
+  });
+  await client.request(command());
+  assert.deepEqual(sent[0].hiddenCommunityIds, ["one"]);
+  assert.deepEqual(sent[0].hiddenProfessionalIds, ["pro"]);
+  await client.request({ ...command(), context: { surface: "community", communitySlug: "one" } });
+  assert.equal("hiddenCommunityIds" in sent[1], false);
+  assert.deepEqual(sent[1].hiddenProfessionalIds, ["pro"]);
+  hidden = { hiddenCommunityIds: [], hiddenProfessionalIds: [] };
+  await client.request(command("resume"));
+  assert.equal("hiddenProfessionalIds" in sent[2], false);
+  hidden.hiddenProfessionalIds = Array(501).fill("pro");
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+  assert.equal(sent.length, 3);
+});
 const author = {
   id: "professional-1",
   name: "Public name",

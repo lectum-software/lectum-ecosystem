@@ -49,6 +49,8 @@ test("Home theme question: real hook, visibility, preferences, arbitration and r
         import{QueryClient,QueryClientProvider}from'@tanstack/react-query';
         import{useHomeThemeQuestion}from'./src/components/content-preferences/use-home-theme-question';
         import{ContextualThemeQuestion}from'./src/components/content-preferences/contextual-theme-question';
+        import{updateGuestContentExclusion}from'./src/components/content-preferences/guest-content-exclusions';
+        window.hideGuestTheme=()=>updateGuestContentExclusion('theme','theme',true,()=>{if(window.account)throw Error('changed');});
         import{ActionableCoachMark}from'./src/components/onboarding/actionable-coach-mark';
         import{canShowNavigationPrompt}from'./src/components/onboarding/navigation-prompt-timing';
         window.owner='session-'+(new URLSearchParams(location.search).get('session')||'one');
@@ -235,5 +237,14 @@ test("Home theme question: real hook, visibility, preferences, arbitration and r
   await page.evaluate(() => window.hideTheme());
   await page.waitForFunction(() => !document.querySelector("[data-contextual-theme-question]"));
   assert.deepEqual(await page.evaluate(() => window.calls), []);
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(`${url}?session=guest-hidden`);
+  await card.waitFor({ state: "attached" });
+  await page.evaluate(() => window.hideGuestTheme());
+  await page.waitForFunction(() => !document.querySelector("[data-contextual-theme-question]"));
+  assert.equal(await page.evaluate(() => window.hiddenReads), 0);
+  await page.reload();
+  await page.waitForTimeout(150);
+  assert.equal(await card.count(), 0);
   assert.deepEqual(errors, []);
 });

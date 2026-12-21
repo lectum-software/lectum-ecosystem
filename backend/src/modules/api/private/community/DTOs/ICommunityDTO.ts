@@ -421,6 +421,8 @@ export type ICommunityFeedDTO = {
   q: CommunityFeedQuery;
   auth?: user;
   explicitThemeCommunityIds?: readonly string[];
+  guestHiddenCommunityIds?: readonly string[];
+  guestHiddenProfessionalIds?: readonly string[];
 };
 
 export type ICommunityTopMentorsDTO = {

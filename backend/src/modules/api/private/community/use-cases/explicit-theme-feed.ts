@@ -15,6 +15,8 @@ export function createExplicitThemeFeedHandler(dependencies = { readThemePrefere
         q: req.q as ICommunityFeedDTO["q"],
         auth: req.auth,
         explicitThemeCommunityIds: preferences.action === "select" ? preferences.communityIds : [],
+        guestHiddenCommunityIds: req.auth?.id ? [] : (req.b.hiddenCommunityIds ?? []),
+        guestHiddenProfessionalIds: req.auth?.id ? [] : (req.b.hiddenProfessionalIds ?? []),
       });
       return send(res, result);
     } catch (error) {

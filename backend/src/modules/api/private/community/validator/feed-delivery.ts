@@ -21,5 +21,10 @@ export const explicitThemeFeedValidator = validator({
   ...feedSchema,
   body: [
     { key: "themeCommunityIds", custom: z.array(z.string().min(1).max(128)).max(500).optional() },
+    { key: "hiddenCommunityIds", custom: z.array(z.string().min(1).max(128)).max(500).optional() },
+    {
+      key: "hiddenProfessionalIds",
+      custom: z.array(z.string().min(1).max(128)).max(500).optional(),
+    },
   ],
 });

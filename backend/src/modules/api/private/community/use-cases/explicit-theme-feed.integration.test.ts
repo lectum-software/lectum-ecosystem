@@ -44,11 +44,11 @@ test("explicit theme feed uses real account choices without measurement or follo
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const request = (ids: string[], query = "", headers = {}) =>
+  const request = (ids: string[], query = "", headers = {}, exclusions = {}) =>
     fetch(`${base}/feed?limit=50&period=all&sort=featured${query}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
-      body: JSON.stringify({ themeCommunityIds: ids }),
+      body: JSON.stringify({ themeCommunityIds: ids, ...exclusions }),
       signal: AbortSignal.timeout(15000),
     });
   const read = async (response: Response) => {
@@ -178,6 +178,32 @@ test("explicit theme feed uses real account choices without measurement or follo
     assert.equal(await hiddenProfessionals.set(patientId, { professionalId, hidden: false }), true);
     assert.equal((await read(await request([], "", headers)))[0], postIds[0]);
     assert.equal(await db.community_member.count({ where: { user_id: patientId } }), 0);
+    const hiddenTheme = { hiddenCommunityIds: [communityIds[0]] };
+    assert.ok(!(await read(await request([], "", {}, hiddenTheme))).includes(postIds[0]));
+    assert.deepEqual(
+      await read(await request([], `&community=${communityIds[0]}`, {}, hiddenTheme)),
+      [postIds[0]],
+    );
+    const hiddenProfessional = { hiddenProfessionalIds: [professionalId] };
+    assert.ok(
+      (await read(await request([], "", {}, hiddenProfessional))).every(
+        (id) => !postIds.includes(id),
+      ),
+    );
+    assert.deepEqual(
+      await read(await request([], `&community=${communityIds[0]}`, {}, hiddenProfessional)),
+      [],
+    );
+    assert.equal(
+      (await read(await request([], "", headers, { ...hiddenTheme, ...hiddenProfessional })))[0],
+      postIds[0],
+    );
+    assert.equal((await read(await request([communityIds[0]])))[0], postIds[0]);
+    assert.equal((await request([], "", {}, { hiddenProfessionalIds: [5] })).status, 400);
+    assert.equal(
+      (await request([], "", {}, { hiddenCommunityIds: Array(501).fill("theme") })).status,
+      400,
+    );
     assert.equal(
       await db.distribution_video_exposure.count({ where: { professional_id: professionalId } }),
       0,

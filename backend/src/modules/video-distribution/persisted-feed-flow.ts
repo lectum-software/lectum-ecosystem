@@ -17,7 +17,7 @@ import {
 
 type State = NonNullable<Awaited<ReturnType<DistributionFeedStateRepository["read"]>>>;
 export type FeedFlowInput = {
-  // Resolved by trusted server eligibility/preferences, never a public body.
+  // Validated exclusions may narrow eligibility, never grant it.
   hiddenProfessionalIds: ReadonlySet<string>;
   hiddenCommunitySlugs?: ReadonlySet<string>;
   preferredCommunitySlugs?: readonly string[];
