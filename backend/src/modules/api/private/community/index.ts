@@ -6,6 +6,7 @@ import { PUBLIC_MULTIPART_CHUNK_BYTES } from "@/config/multer/public-multipart";
 import { uploadConcurrencyMiddleware } from "@/config/multer/upload-concurrency";
 import privateAuth from "@/modules/api/middlewares/_auth";
 import { guardMeasurementIdentity } from "@/modules/marketing/internal-measurement";
+import { distributionFeedFlowRoutes } from "./feed-flow";
 import {
   abortPostMediaMultipartUpload,
   authorizePostMediaUpload,
@@ -41,6 +42,7 @@ import {
 import { communityDeliveryValidator, feedDeliveryValidator } from "./validator/feed-delivery";
 
 const routes = Router();
+routes.use("/feed/distribution", distributionFeedFlowRoutes());
 const postMediaMultipartChunkMiddleware = createMultipartChunkMiddleware({
   maxFileSizeMb: PUBLIC_MULTIPART_CHUNK_BYTES / (1024 * 1024),
   scope: "community_post_media",

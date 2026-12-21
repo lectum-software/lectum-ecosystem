@@ -1026,3 +1026,39 @@ temas continuam pendentes. Esta etapa nao habilita a experiencia adaptativa.
 Validacao TASK-446 (0.1.987): 40 testes reais PostgreSQL/HTTP aprovados sem skips;
 check geral, build backend e smoke compilado aprovados (/health, /ready, /ping
 200). Sem push/deploy/ativacao.
+
+### TASK-447 - Transporte do ciclo persistido
+
+POST /api/private/community/feed/distribution admite start/resume/advance,
+identidade de medicao, contexto home/comunidade, stateId UUID e revisao somente
+no avanco. Schema estrito rejeita membros, pontuacoes, filtros de profissionais
+e contadores externos. Comunidade precisa estar ativa; sessao preexistente,
+permissao e propriedade atual continuam obrigatorias. Respostas no-store,
+limite de 60 requisicoes/minuto por IP e erros sanitizados.
+
+Inicio aceita UUID opaco como chave idempotente, nunca como autorizacao. Retry
+retoma o estado corrente, inclusive apos avanco. Insercao atomica com conflito
+ignorado garante um snapshot e um historico; o perdedor relê apenas estado de
+seu dono/contexto/ativacao. Nao sobrescreve identificador expirado ou alheio.
+Como no avanco, corrida pode emitir exposicoes sem medicao que nao sao retornadas
+e nao contam oportunidade nem clique. Nenhuma migration necessaria.
+
+DTO retorna somente status, stateId, revisao e IDs do video/profissional/post/
+resposta/midia/exposicao. Nao retorna URL de midia, dono do snapshot, historico,
+interesses, pontuacao ou contadores. Conflito usa 409 e pede retomada; falta de
+observacao permanece pending, sem inferir rejeicao. Ranking usa apenas a janela
+de eventos disponiveis dos ultimos 90 dias, calculada no servidor.
+
+VIDEO_DISTRIBUTION_FEED_ENABLED e nova flag opcional false nos dois templates.
+Exige tambem flags de resultados e exposicoes. Sem ela a rota retorna 204 sem
+consultar catalogo ou gravar estado; autenticacao opcional continua no router
+pai da comunidade, sem consulta duplicada. Feed legado nao muda.
+NAO ativar agora: hidratacao dos posts,
+frontend, preferencias completas/mistura de temas, exploracao e medicao de custo
+ainda pendentes. Nenhuma preferencia e aceita do cliente; esta fase usa pool do
+contexto e nao substitui a integracao futura de preferencias persistidas.
+Rollback desliga a flag/remove codigo, conservando snapshots compativeis.
+
+Validacao TASK-447 (0.1.988): 49 testes reais PostgreSQL/HTTP aprovados sem skips;
+check geral e build backend aprovados. Smoke compilado: /health, /ready e /ping
+200, transporte desligado 204/no-store. Sem push/deploy/ativacao.

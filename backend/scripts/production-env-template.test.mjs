@@ -16,6 +16,8 @@ test("directory distribution stays opt-in in both environment templates", () => 
   assert.equal(canonical.VIDEO_DISTRIBUTION_POST_ENABLED, "false");
   assert.equal(env.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED, "false");
   assert.equal(canonical.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED, "false");
+  assert.equal(env.VIDEO_DISTRIBUTION_FEED_ENABLED, "false");
+  assert.equal(canonical.VIDEO_DISTRIBUTION_FEED_ENABLED, "false");
 });
 
 // Somente o modelo versionado e lido. Nunca carregar .env ou .env.production reais.

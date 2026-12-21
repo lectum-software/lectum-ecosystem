@@ -3027,3 +3027,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 444 | [TASK-444 - Avanco interno da dobra persistida](TASK-444-persisted-feed-advance.md) | Validada localmente; sem ativacao |
 | 445 | [TASK-445 - Encerramento validado da observacao](TASK-445-feed-observation-close.md) | Validada localmente; sem ativacao |
 | 446 | [TASK-446 - Profissionais do feed resolvidos no servidor](TASK-446-server-feed-professionals.md) | Validada localmente; sem ativacao |
+| 447 | [TASK-447 - Transporte das dobras persistidas](TASK-447-feed-flow-transport.md) | Validada localmente; sem ativacao |

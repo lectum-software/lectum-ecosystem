@@ -1,0 +1,153 @@
+import { Router } from "express";
+import { z } from "zod";
+import type { PrismaClient } from "@/external/generated/prisma/client";
+import { getLimiter } from "@/external/limiter";
+import prisma from "@/infra/database/prisma";
+import {
+  allowsInternalMeasurement,
+  guardMeasurementIdentity,
+} from "@/modules/marketing/internal-measurement";
+import {
+  FEED_STATE_RETENTION_MS,
+  type FeedStateContext,
+} from "@/modules/video-distribution/feed-state-repository";
+import {
+  createPersistedFeedFlow,
+  type FeedFlowResult,
+} from "@/modules/video-distribution/persisted-feed-flow";
+
+const trackingId = z
+  .string()
+  .min(8)
+  .max(128)
+  .regex(/^[a-zA-Z0-9._:-]+$/);
+const contextSchema = z.discriminatedUnion("surface", [
+  z.object({ surface: z.literal("home") }).strict(),
+  z
+    .object({
+      surface: z.literal("community"),
+      communitySlug: z.string().trim().min(1).max(128),
+    })
+    .strict(),
+]);
+const identitySchema = z.object({
+  visitor_id: trackingId,
+  session_id: trackingId,
+  measurement_allowed: z.boolean(),
+  stateId: z.string().uuid(),
+  context: contextSchema,
+});
+export const feedFlowRequestSchema = z.discriminatedUnion("action", [
+  identitySchema.extend({ action: z.literal("start") }).strict(),
+  identitySchema.extend({ action: z.literal("resume") }).strict(),
+  identitySchema
+    .extend({
+      action: z.literal("advance"),
+      revision: z.number().int().min(0).max(2_147_483_646),
+    })
+    .strict(),
+]);
+
+function publicResult(result: FeedFlowResult) {
+  if (result.status !== "ready" && result.status !== "exhausted")
+    return { status: result.status === "disabled" ? "unavailable" : result.status };
+  return {
+    status: result.status,
+    stateId: result.state.id,
+    revision: result.state.revision,
+    videos: result.state.members.map((member) => ({
+      exposureId: member.exposureId,
+      professionalId: member.professionalId,
+      postId: member.candidate.postId,
+      replyId: member.candidate.replyId,
+      mediaId: member.candidate.mediaId,
+      kind: member.candidate.kind,
+    })),
+  };
+}
+
+export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activationId = "global-v1") {
+  const routes = Router();
+  routes.post(
+    "",
+    (_req, res, next) => {
+      res.setHeader("Cache-Control", "no-store");
+      if (
+        process.env.VIDEO_DISTRIBUTION_FEED_ENABLED !== "true" ||
+        process.env.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED !== "true" ||
+        process.env.VIDEO_DISTRIBUTION_RESULTS_ENABLED !== "true"
+      ) {
+        res.sendStatus(204);
+        return;
+      }
+      next();
+    },
+    getLimiter({ window: 1, max: 60 }),
+    guardMeasurementIdentity,
+    async (req, res) => {
+      const parsed = feedFlowRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({ status: "unavailable" });
+        return;
+      }
+      try {
+        const data = parsed.data;
+        const userId = req.auth?.id ?? null;
+        if (!(await allowsInternalMeasurement(data.measurement_allowed, userId))) {
+          res.json({ status: "unavailable" });
+          return;
+        }
+        const session = await db.visitor_session.findFirst({
+          where: {
+            visitor_id: data.visitor_id,
+            session_id: data.session_id,
+            deleted: false,
+            ...(userId ? { OR: [{ user_id: null }, { user_id: userId }] } : { user_id: null }),
+          },
+          select: { id: true },
+        });
+        if (!session) {
+          res.json({ status: "unavailable" });
+          return;
+        }
+        const context: FeedStateContext =
+          data.context.surface === "home"
+            ? { surface: "home", communitySlug: null }
+            : { surface: "community", communitySlug: data.context.communitySlug };
+        if (
+          context.surface === "community" &&
+          !(await db.community.findFirst({
+            where: { slug: context.communitySlug, active: true, deleted: false },
+            select: { id: true },
+          }))
+        ) {
+          res.json({ status: "unavailable" });
+          return;
+        }
+        const until = new Date();
+        const flow = createPersistedFeedFlow(
+          db,
+          context,
+          {
+            from: new Date(until.getTime() - FEED_STATE_RETENTION_MS),
+            until,
+          },
+          activationId,
+        );
+        const viewer = { userId, visitorKey: data.visitor_id, measurementAllowed: true };
+        // Preparatory transport only: do not activate before persistent preferences are connected.
+        const input = { hiddenProfessionalIds: new Set<string>() };
+        const result =
+          data.action === "start"
+            ? await flow.start(viewer, input, data.stateId)
+            : data.action === "resume"
+              ? await flow.current(viewer, data.stateId, input)
+              : await flow.advance(viewer, data.stateId, data.revision, input);
+        res.status(result.status === "conflict" ? 409 : 200).json(publicResult(result));
+      } catch {
+        res.status(503).json({ status: "unavailable" });
+      }
+    },
+  );
+  return routes;
+}

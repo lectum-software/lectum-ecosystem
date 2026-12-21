@@ -164,17 +164,21 @@ export class DistributionFeedStateRepository {
     viewer: DistributionViewer,
     context: FeedStateContext,
     trustedMembers: readonly ObservedFeedMember[],
+    requestedId?: string,
   ) {
     const parsed = membersSchema.safeParse(trustedMembers);
     if (!parsed.success) throw new Error("Invalid feed state");
+    if (requestedId !== undefined && !z.string().uuid().safeParse(requestedId).success)
+      throw new Error("Invalid feed state id");
+    const id = requestedId ?? randomUUID();
     const contextKey = this.contextKey(context);
     return this.db.$transaction(async (tx) => {
       const owner = await this.owner(tx, viewer);
       if (!owner || !(await this.bind(tx, owner, context, parsed.data))) return null;
       const now = this.now();
-      const row = await tx.distribution_feed_state.create({
+      const inserted = await tx.distribution_feed_state.createMany({
         data: {
-          id: randomUUID(),
+          id,
           activation_id: this.activationId,
           actor_user_id: viewer.userId,
           visitor_key: owner,
@@ -183,13 +187,15 @@ export class DistributionFeedStateRepository {
           created_at: now,
           expires_at: new Date(now.getTime() + FEED_STATE_RETENTION_MS),
         },
+        skipDuplicates: true,
       });
-      await this.appendHistory(tx, row.id, parsed.data);
+      if (!inserted.count) return null;
+      await this.appendHistory(tx, id, parsed.data);
       return {
-        id: row.id,
-        revision: row.revision,
+        id,
+        revision: 0,
         members: parsed.data,
-        history: await this.history(tx, row.id, parsed.data),
+        history: await this.history(tx, id, parsed.data),
       };
     });
   }

@@ -72,13 +72,20 @@ export class DistributionPersistedFeedFlow {
     return members;
   }
 
-  async start(viewer: DistributionViewer, input: FeedFlowInput): Promise<FeedFlowResult> {
+  async start(
+    viewer: DistributionViewer,
+    input: FeedFlowInput,
+    requestedId?: string,
+  ): Promise<FeedFlowResult> {
     if (!(await this.contacts.list(viewer, [])).permitted) return { status: "disabled" };
+    if (requestedId && (await this.states.read(viewer, this.context, requestedId)))
+      return this.current(viewer, requestedId, input);
     const selection = await this.select(viewer, input);
     if (selection.status !== "ready") return { status: selection.status };
     const members = await this.issue(viewer, selection);
     if (!members) return { status: "unavailable" };
-    const state = await this.states.create(viewer, this.context, members);
+    const state = await this.states.create(viewer, this.context, members, requestedId);
+    if (!state && requestedId) return this.current(viewer, requestedId, input);
     return state
       ? { status: members.length ? "ready" : "exhausted", state }
       : { status: "disabled" };
