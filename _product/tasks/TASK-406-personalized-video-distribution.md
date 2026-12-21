@@ -151,6 +151,8 @@ Layouts HTML locais sao referencia visual, nao implementacao do produto.
   resolve o pool pelo banco/catalogo, sem alterar fila nem ativar feed publico.
 - TASK-447 prepara transporte HTTP do ciclo persistido, inicio idempotente e
   DTO minimo, com nova flag desativada. Hidratacao/frontend continuam pendentes.
+- TASK-448 conecta preferencias explicitas de profissionais ocultos da conta
+  ao transporte; visitantes, temas e interfaces ainda pendentes.
 - Continuam pendentes integracao adaptativa home/comunidade/
   reels, telemetria qualificada e consolidacao/retencao, controles visuais restantes
   e validacao integrada. Os criterios globais acima nao estao concluidos.

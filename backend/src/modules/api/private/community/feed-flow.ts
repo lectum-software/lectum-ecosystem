@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { getLimiter } from "@/external/limiter";
 import prisma from "@/infra/database/prisma";
+import { HiddenProfessionalsRepository } from "@/modules/api/private/account/content-preferences/hidden-professionals";
 import {
   allowsInternalMeasurement,
   guardMeasurementIdentity,
@@ -135,8 +136,12 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
           activationId,
         );
         const viewer = { userId, visitorKey: data.visitor_id, measurementAllowed: true };
-        // Preparatory transport only: do not activate before persistent preferences are connected.
-        const input = { hiddenProfessionalIds: new Set<string>() };
+        // Resolve explicit account choices on every transition, including resume.
+        const input = {
+          hiddenProfessionalIds: userId
+            ? await new HiddenProfessionalsRepository(db).list(userId)
+            : new Set<string>(),
+        };
         const result =
           data.action === "start"
             ? await flow.start(viewer, input, data.stateId)

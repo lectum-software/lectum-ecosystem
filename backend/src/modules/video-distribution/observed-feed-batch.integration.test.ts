@@ -12,6 +12,7 @@ import { testFeedFlowHttp } from "./feed-flow-http.integration-support";
 import { testFeedProfessionals } from "./feed-professionals.integration-support";
 import { testFeedState } from "./feed-state.integration-support";
 import { DistributionFeedStateRepository } from "./feed-state-repository";
+import { testHiddenProfessionals } from "./hidden-professionals.integration-support";
 import {
   createObservedFeedBatch,
   type ObservedFeedBatchInput,
@@ -147,6 +148,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
       }
     }
     await testFeedProfessionals(t, db, activationId, professionals, communitySlug);
+    await testHiddenProfessionals(t, db, activationId, professionals, communitySlug);
     const first = await service.next(viewer, input);
     assert.equal(first.status, "ready");
     assert.deepEqual(

@@ -1062,3 +1062,32 @@ Rollback desliga a flag/remove codigo, conservando snapshots compativeis.
 Validacao TASK-447 (0.1.988): 49 testes reais PostgreSQL/HTTP aprovados sem skips;
 check geral e build backend aprovados. Smoke compilado: /health, /ready e /ping
 200, transporte desligado 204/no-store. Sem push/deploy/ativacao.
+
+### TASK-448 - Profissionais ocultos por escolha explicita
+
+A conta usa GET/PUT /api/private/account/content-preferences/hidden-professionals,
+sob autenticacao e requireReadyAccount existentes. PUT estrito recebe somente
+professionalId e hidden; o dono vem da sessao. GET retorna IDs da propria conta
+com private/no-store. Sem coleta comportamental nem alteracao do consentimento.
+
+Uma linha user_background por par conta/profissional, com tipo versionado e ID
+deterministico, evita substituir a lista inteira e perder escolhas concorrentes.
+Upsert oculta; restauracao marca a linha como removida e permite reaparecimento.
+Restaurar funciona mesmo se o profissional ficou indisponivel. Nova ocultacao
+exige profissional existente/ativo e com perfil; repetir a mesma escolha e seguro.
+Sem schema/migration/dependencia nova. Registros explicitos nao tem TTL de 90 dias.
+
+O transporte de dobras consulta a lista do servidor em start, resume e advance.
+Ocultacao retira somente aquele profissional para aquela conta, nao consome clique,
+nao altera fila global nem descarta o interesse em outros. Registro invalido falha
+sem ignorar silenciosamente a preferencia. Campos extras no request continuam
+rejeitados; navegador nao fornece a lista para ordenar a dobra.
+
+Limites: tela aprovada ainda nao conectada, visitante deslogado permanece pendente,
+assim como mistura de temas e hidratacao/frontend adaptativos. Manter transporte
+desligado; nenhuma ativacao ou publicacao nesta etapa. Rollback preserva as linhas
+e desliga/reverte o consumidor sem necessidade de limpeza.
+
+Validacao TASK-448 (0.1.989): 55 testes reais PostgreSQL/HTTP sem skips, check
+geral e build backend aprovados. Smoke compilado /health, /ready e /ping 200;
+transporte desligado 204/no-store. Sem push/deploy/ativacao.

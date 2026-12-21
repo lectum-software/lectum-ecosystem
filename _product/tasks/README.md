@@ -3028,3 +3028,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 445 | [TASK-445 - Encerramento validado da observacao](TASK-445-feed-observation-close.md) | Validada localmente; sem ativacao |
 | 446 | [TASK-446 - Profissionais do feed resolvidos no servidor](TASK-446-server-feed-professionals.md) | Validada localmente; sem ativacao |
 | 447 | [TASK-447 - Transporte das dobras persistidas](TASK-447-feed-flow-transport.md) | Validada localmente; sem ativacao |
+| 448 | [TASK-448 - Preferencia persistida de profissional oculto](TASK-448-hidden-professional-preferences.md) | Validada localmente; sem ativacao |
