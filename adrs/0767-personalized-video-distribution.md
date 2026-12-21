@@ -1508,3 +1508,31 @@ Nao ha fallback de sucesso para endpoint ausente; publicar backend antes do
 futuro consumidor. Sem migration, env nova, ativacao ou publicacao.
 A pagina completa de preferencias, sua navegacao e historico nao fazem parte
 desta entrega parcial. Sem migracao, env ou dependencia nova.
+
+## Complemento TASK-465: pagina de preferencias explicitas
+
+A rota /app/perfil/preferencias-de-conteudo reusa PrivateTemplate (visitante
+permitido), AppPageHeader, tokens Manrope e blocos brancos aprovados. A edicao
+reusa CommunityThemesController/RHF/Zod com lista rolavel e admite lista vazia,
+sem seguir comunidade ou redirecionar para ela durante manutencao de escolhas.
+Menus e perfil apontam para a rota real, sem links de previa em produto.
+
+Contas usam caches por proprietario e mutations existentes. Visitantes usam
+armazenamento separado, evento local e notificacao de outras abas. Trocar
+identidade desmonta o editor; confirmacoes atrasadas nao salvam na nova conta.
+O dialogo permanece montado ao fechar para devolver foco pela fundacao Modal;
+reabrir cria um formulario novo com a selecao atual.
+
+Nomes de profissionais usam a consulta publica ja existente, em grupos de dez,
+sem inventar nomes ou disparar centenas de consultas ao abrir a pagina.
+Perfil/comunidade indisponivel recebe rotulo generico e continua restauravel.
+Erro de leitura de preferencias nao e apresentado como lista vazia.
+
+Historico aprendido e sua limpeza continuam fora desta etapa: nenhum botao
+sem efeito ou sucesso simulado foi adicionado. Essa parte depende de reset
+real e preservacao das estatisticas, antes da conclusao do conjunto aprovado.
+Builder indisponivel; referencia local aprovada e browser mobile-first usados.
+
+Acesso anonimo liberado somente para a rota exata de preferencias no proxy;
+editar perfil e descendentes arbitrarios continuam privados. Smoke HTTP real
+local confirmou 200 para preferencias e 307 para essas rotas protegidas.

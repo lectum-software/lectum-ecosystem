@@ -1,6 +1,7 @@
 "use client";
 
-import { CircleMinus, EyeOff, Loader2 } from "lucide-react";
+import { CircleMinus, EyeOff, Loader2, SlidersHorizontal } from "lucide-react";
+import Link from "next/link";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { useContentPreferenceActions } from "./use-content-preference-actions";
@@ -96,6 +97,16 @@ export function ContentPreferenceMenuItems({
           Não foi possível salvar. Tente novamente.
         </p>
       ) : null}
+      <hr className="my-1 border-t border-border" />
+      <Link
+        role="menuitem"
+        href="/app/perfil/preferencias-de-conteudo"
+        onClick={onSelected}
+        className={classes}
+      >
+        <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+        <span>Preferências de conteúdo</span>
+      </Link>
     </>
   );
 }

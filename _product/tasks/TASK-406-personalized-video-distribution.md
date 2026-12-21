@@ -242,3 +242,11 @@ Lista vazia conclui onboarding sem apagar exclusoes, seguir comunidades ou
 alterar permissao. Testes reais PostgreSQL/HTTP e estados de conta/visitante
 aprovados; check raiz integral, build backend e smoke local aprovados.
 Pagina ainda pendente. Sem ativacao, push ou deploy.
+
+## Progresso local TASK-465
+
+Pagina com temas escolhidos, temas ocultados e profissionais ocultados,
+edicao/restauracao reais e acessos por perfil/menu. Testes Chrome 320/390/1280
+aprovados, incluindo falha de salvamento, retorno de foco e troca de conta.
+Build e check raiz integral aprovados. Historico aprendido e limpeza ainda pendentes;
+nao se declara concluida a pagina completa nem toda a distribuicao.

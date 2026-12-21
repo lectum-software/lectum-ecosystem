@@ -3045,3 +3045,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 462 | [TASK-462 - Preferencias na consulta tradicional da comunidade](TASK-462-community-post-exclusions.md) | Validada localmente; sem ativacao |
 | 463 | [TASK-463 - Acoes de preferencia nos menus de conteudo](TASK-463-content-preference-menu-actions.md) | Validada localmente; sem ativacao |
 | 464 | [TASK-464 - Edicao explicita dos temas preferidos](TASK-464-edit-content-theme-preferences.md) | Validada localmente; sem ativacao |
+| 465 | [TASK-465 - Pagina de escolhas explicitas de conteudo](TASK-465-content-preferences-page.md) | Validada localmente; historico aprendido separado, sem ativacao |

@@ -28,6 +28,7 @@ const INLINE_AUTH_PROMPT_ROUTES = [
   "/app/avaliacoes/nova",
 ];
 const PUBLIC_APP_EXACT_ROUTES = [
+  "/app/perfil/preferencias-de-conteudo",
   "/app/psicologos",
   "/app/psychologists",
   "/app/community",

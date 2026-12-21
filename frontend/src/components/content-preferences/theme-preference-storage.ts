@@ -3,6 +3,7 @@ export type StoredThemePreferences = {
   communityIds: string[];
 };
 const prefix = "lectum:content-themes:v1:";
+export const THEME_PREFERENCES_CHANGED = "lectum:content-themes-changed";
 const memory = new Map<string, StoredThemePreferences>();
 const key = (userId: string | null) => `${prefix}${userId ? `user:${userId}` : "guest"}`;
 
@@ -48,6 +49,8 @@ function persistThemePreferences(storageKey: string, parsed: StoredThemePreferen
   } catch {
     /* A denied storage permission must not block browsing. */
   }
+  if (typeof window !== "undefined" && typeof window.dispatchEvent === "function")
+    window.dispatchEvent(new Event(THEME_PREFERENCES_CHANGED));
   return parsed;
 }
 
