@@ -33,6 +33,12 @@ export function createFeedDeliverySession(
     error: false,
   };
   let current: FeedDeliveryVideo[] = [];
+  const retired = new Set<string>();
+  const protectedVideo = (id: string) => controller.isProtected?.(id) ?? false;
+  const pendingVideo = (video: FeedDeliveryVideo) =>
+    allowed(video) &&
+    (protectedVideo(video.exposureId) ||
+      (!retired.has(video.exposureId) && !observed(video.exposureId)));
   let exclusionsKey = contentExclusionsKey(EMPTY_CONTENT_EXCLUSIONS);
   let filter = contentExclusionFilter(EMPTY_CONTENT_EXCLUSIONS, true);
   const allowed = (video: FeedDeliveryVideo) =>
@@ -59,22 +65,53 @@ export function createFeedDeliverySession(
   }
   function reconcile(delivery: Delivery, append: boolean) {
     const remaining = new Set(delivery.videos.map((video) => video.exposureId));
-    const removed = new Set(
+    for (const change of delivery.changes ?? [])
+      if (change.type === "retireVideo") retired.add(change.exposureId);
+    for (const id of remaining) retired.delete(id);
+    const removed = delivery.changes
+      ? new Set(
+          delivery.changes.flatMap((change) =>
+            change.type === "contactedPro" ? [change.professionalId] : [],
+          ),
+        )
+      : new Set(
+          current
+            .filter((video) => allowed(video) && !remaining.has(video.exposureId))
+            .map((video) => video.professionalId),
+        );
+    const retained = current.filter(
+      (video) => retired.has(video.exposureId) && protectedVideo(video.exposureId),
+    );
+    const missing = new Set(
       current
-        .filter((video) => allowed(video) && !remaining.has(video.exposureId))
-        .map((video) => video.professionalId),
+        .filter((video) => !remaining.has(video.exposureId) && !retained.includes(video))
+        .map((video) => video.exposureId),
     );
     const history = append
       ? state.videos
-      : state.videos.filter((video) => !removed.has(video.professionalId));
+      : state.videos.filter(
+          (video) =>
+            !removed.has(video.professionalId) &&
+            (!delivery.changes || !missing.has(video.exposureId)),
+        );
     const replaced = new Set(delivery.videos.map((video) => video.exposureId));
-    current = delivery.videos;
+    const incoming = new Map(delivery.videos.map((video) => [video.exposureId, video]));
+    const historyIds = new Set(history.map((video) => video.exposureId));
+    // Updating a loaded delivery must not move a protected player to another slot.
+    const reconciled = delivery.changes
+      ? [
+          ...history.map((video) => incoming.get(video.exposureId) ?? video),
+          ...delivery.videos.filter((video) => !historyIds.has(video.exposureId)),
+        ]
+      : [...history.filter((video) => !replaced.has(video.exposureId)), ...delivery.videos];
+    current = [...delivery.videos, ...retained];
     update({
       status: "active",
-      videos: visible([
-        ...history.filter((video) => !replaced.has(video.exposureId)),
-        ...delivery.videos,
-      ]),
+      videos: visible(
+        reconciled.filter(
+          (video) => !retired.has(video.exposureId) || protectedVideo(video.exposureId),
+        ),
+      ),
       revision: state.revision + 1,
       error: false,
     });
@@ -88,8 +125,7 @@ export function createFeedDeliverySession(
       return { pending: true };
     }
     if (action === "advance") {
-      if (current.some((video) => allowed(video) && !observed(video.exposureId)))
-        return { pending: true };
+      if (current.some(pendingVideo)) return { pending: true };
     }
     busy = true;
     if (action === "advance") update({ loadingMore: true });
@@ -145,12 +181,15 @@ export function createFeedDeliverySession(
         void run("resume");
       } else if (observationPending && !disposed) {
         observationPending = false;
-        if (
-          requested &&
-          !state.error &&
-          current.every((video) => !allowed(video) || observed(video.exposureId))
-        )
-          void run("advance");
+        if (requested && !state.error && !current.some(pendingVideo)) void run("advance");
+      } else if (
+        action === "resume" &&
+        requested &&
+        !disposed &&
+        !state.error &&
+        !current.some(pendingVideo)
+      ) {
+        void run("advance");
       }
     }
   }
@@ -186,13 +225,13 @@ export function createFeedDeliverySession(
       else void run("start");
     },
     observationChanged() {
+      const released = state.videos.filter(
+        (video) => !retired.has(video.exposureId) || protectedVideo(video.exposureId),
+      );
+      if (released.length !== state.videos.length)
+        update({ videos: released, revision: state.revision + 1 });
       if (busy) observationPending = true;
-      if (
-        requested &&
-        !busy &&
-        !current.some((video) => allowed(video) && !observed(video.exposureId))
-      )
-        void run("advance");
+      if (requested && !busy && !current.some(pendingVideo)) void run("advance");
     },
     dispose() {
       disposed = true;

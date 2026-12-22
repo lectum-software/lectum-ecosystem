@@ -14,6 +14,7 @@ export type FeedFlowBody = FeedFlowCommand & {
   visitor_id: string;
   session_id: string;
   measurement_allowed: true;
+  loadedVideoMemory?: "v1";
   themeCommunityIds?: string[];
   hiddenCommunityIds?: string[];
   hiddenProfessionalIds?: string[];
@@ -39,6 +40,24 @@ const sameIdentity = (a: FeedFlowIdentity, b: FeedFlowIdentity | null) =>
   a.scope === b.scope &&
   a.visitor_id === b.visitor_id &&
   a.session_id === b.session_id;
+
+export function withLoadedVideoMemory(send: Options["send"]): Options["send"] {
+  let capability = true;
+  return async (body, signal, assertCurrent) => {
+    const result = await send(
+      capability ? { ...body, loadedVideoMemory: "v1" } : body,
+      signal,
+      assertCurrent,
+    );
+    // Strict older servers reject the capability before running any transition.
+    if (capability && result.status === 400) {
+      capability = false;
+      assertCurrent();
+      return send(body, signal, assertCurrent);
+    }
+    return result;
+  };
+}
 
 // One client belongs to one feed flow. The caller explicitly decides when to resume/advance.
 export function createFeedFlowClient({

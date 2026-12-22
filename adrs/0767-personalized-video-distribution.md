@@ -12,6 +12,8 @@ O cliente preserva o player atual, inclusive pausa, buffer e passagem entre
 inline e reels. Passagem real ou termino libera a protecao antes da deduplicacao
 da observacao; replay pode readquiri-la. O historico de renderizacao nao decide
 ranking nem autoriza contato. Retirar video nao equivale a excluir profissional.
+Regressao especifica reproduziu bloqueio no retorno reels/inline antes da correcao;
+os testes cobrem passagem, replay, menu e avanco sem fabricar evidencia.
 
 Interesse positivo de outra exposicao ainda nao e transferido para a original;
 memoria de visto nao substitui essa evidencia. Sem schema, novo layout ou flag.

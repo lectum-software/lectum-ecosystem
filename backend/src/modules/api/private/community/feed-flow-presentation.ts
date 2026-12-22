@@ -1,7 +1,10 @@
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { PROFESSIONALS_PER_BATCH } from "@/modules/video-distribution/batch-policy";
 import { DistributionFeedCandidatesRepository } from "@/modules/video-distribution/feed-candidates-repository";
-import type { FeedFlowResult } from "@/modules/video-distribution/persisted-feed-flow";
+import type {
+  FeedDeliveryChange,
+  FeedFlowResult,
+} from "@/modules/video-distribution/persisted-feed-flow";
 import { getPostIdsWithPsychologistReplies } from "@/utils/community-post-replies";
 import { getMutedPostIds } from "@/utils/post-notification-mute";
 import type { CommunityPostDTO } from "./DTOs/ICommunityDTO";
@@ -29,7 +32,13 @@ export type FeedFlowVideo = {
 
 export type FeedFlowPresentation<T = FeedFlowVideo> =
   | { status: "pending" | "conflict" | "unavailable" | "disabled" }
-  | { status: "ready" | "exhausted"; stateId: string; revision: number; videos: T[] };
+  | {
+      status: "ready" | "exhausted";
+      stateId: string;
+      revision: number;
+      videos: T[];
+      changes?: FeedDeliveryChange[];
+    };
 
 export function presentFeedFlowResult(
   db: PrismaClient,
@@ -205,6 +214,7 @@ export async function presentFeedFlowResult(
     status: videos.length ? "ready" : "exhausted",
     stateId: result.state.id,
     revision: result.state.revision,
+    ...(result.changes ? { changes: result.changes } : {}),
     videos,
   };
 }

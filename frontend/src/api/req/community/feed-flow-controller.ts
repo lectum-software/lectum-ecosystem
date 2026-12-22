@@ -8,6 +8,7 @@ type Options = {
   context: FeedFlowContext;
   owner: () => string | null;
   observed?: (exposureId: string) => boolean;
+  protected?: (exposureId: string) => boolean;
   client: {
     request: (command: FeedFlowCommand, signal?: AbortSignal) => Promise<FeedFlowResponse>;
     close?: (
@@ -81,11 +82,21 @@ export function createFeedFlowController(options: Options) {
       )
         return result;
       let revision = result.revision;
+      const protectedRetirement = () =>
+        result.changes?.some(
+          (change) => change.type === "retireVideo" && options.protected?.(change.exposureId),
+        );
+      if (
+        protectedRetirement() ||
+        result.videos.some((video) => options.protected?.(video.exposureId))
+      )
+        return { status: "pending" };
       const observed = options.observed;
       if (observed && result.videos.some((video) => !observed(video.exposureId)))
         return { status: "pending" };
       if (options.client.close) {
         for (const video of result.videos) {
+          if (options.protected?.(video.exposureId)) return { status: "pending" };
           if (!current()) return unavailable();
           const closed = await options.client.close(
             { stateId, exposureId: video.exposureId, revision },
@@ -97,6 +108,11 @@ export function createFeedFlowController(options: Options) {
           if (batch) batch.revision = revision;
         }
       }
+      if (
+        protectedRetirement() ||
+        result.videos.some((video) => options.protected?.(video.exposureId))
+      )
+        return { status: "pending" };
       return accept(
         await options.client.request(
           { action: "advance", stateId, context, revision },
@@ -111,6 +127,7 @@ export function createFeedFlowController(options: Options) {
     }
   }
   return {
+    isProtected: (exposureId: string) => Boolean(options.protected?.(exposureId)),
     isDisabled: () => disabled,
     getSnapshot: () => (current() && batch ? structuredClone(batch) : null),
     getResumedSnapshot: () => (current() && resumedBatch ? structuredClone(resumedBatch) : null),

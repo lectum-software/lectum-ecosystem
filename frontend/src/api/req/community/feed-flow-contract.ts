@@ -167,11 +167,34 @@ const batch = z
     stateId: z.string().uuid(),
     revision: count.max(2_147_483_647),
     videos: z.array(video).max(5),
+    changes: z
+      .array(
+        z.discriminatedUnion("type", [
+          z.object({
+            type: z.literal("retireVideo"),
+            exposureId: z.string().uuid(),
+            reason: z.literal("recent_memory"),
+          }),
+          z.object({ type: z.literal("contactedPro"), professionalId: id }),
+        ]),
+      )
+      .max(5)
+      .optional(),
   })
   .refine((item) => {
     const videos = item.videos;
     return (
       (item.status === "ready" ? videos.length > 0 : videos.length === 0) &&
+      (item.changes ?? []).every(
+        (change) =>
+          change.type !== "retireVideo" ||
+          !videos.some((entry) => entry.exposureId === change.exposureId),
+      ) &&
+      new Set(
+        (item.changes ?? []).map((change) =>
+          change.type === "retireVideo" ? `v:${change.exposureId}` : `p:${change.professionalId}`,
+        ),
+      ).size === (item.changes?.length ?? 0) &&
       new Set(videos.map((entry) => entry.exposureId)).size === videos.length &&
       new Set(videos.map((entry) => entry.professionalId)).size === videos.length
     );

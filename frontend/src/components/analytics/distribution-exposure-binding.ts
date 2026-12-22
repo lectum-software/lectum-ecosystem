@@ -14,6 +14,7 @@ import {
   observeDistributionPlayback,
 } from "./distribution-playback";
 import { createPlaybackOwnership } from "./distribution-playback-ownership";
+import { protectDistributionPlayback } from "./distribution-playback-protection";
 import { getOrCreateAnalyticsIdentity } from "./storage";
 
 type Binding = {
@@ -123,12 +124,16 @@ export function bindDistributionExposure(
       }),
       accumulator: new DistributionPlaybackAccumulator(),
       startedAt: win.performance.now(),
-      ownership: createPlaybackOwnership<HTMLVideoElement>((target) =>
-        observeDistributionPlayback({
+      ownership: createPlaybackOwnership<HTMLVideoElement>((target) => {
+        const protection = protectDistributionPlayback(exposureId, target);
+        const stop = observeDistributionPlayback({
           video: target,
           accumulator: currentBinding.accumulator,
           startedAt: currentBinding.startedAt,
-          onPassed: () => markDistributionObservationFinished(exposureId),
+          onPassed: () => {
+            protection.finish();
+            markDistributionObservationFinished(exposureId);
+          },
           permitted: () => {
             if (permitted()) return true;
             currentBinding.transport.stop();
@@ -142,8 +147,12 @@ export function bindDistributionExposure(
               measurement_allowed: true,
               intervals,
             }),
-        }),
-      ),
+        });
+        return () => {
+          stop();
+          protection.detach();
+        };
+      }),
       transport: createExposureTransport({
         permitted,
         send: (snapshot, signal) => {

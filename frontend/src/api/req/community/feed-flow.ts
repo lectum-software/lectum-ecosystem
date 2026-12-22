@@ -3,13 +3,14 @@ import {
   settleDistributionObservations,
 } from "@/components/analytics/distribution-exposure-binding";
 import { distributionObservationFinished } from "@/components/analytics/distribution-observation-events";
+import { distributionPlaybackProtected } from "@/components/analytics/distribution-playback-protection";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { readGuestContentExclusions } from "@/components/content-preferences/guest-content-exclusions";
 import { readLocalThemePreferences } from "@/components/content-preferences/theme-preference-storage";
 import { currentLearningScope } from "@/components/content-preferences/use-learning-generation";
 import { internalMeasurementConsentScope } from "@/components/privacy/internal-measurement";
 import { getToken } from "@/hooks/cookies/token";
-import { createFeedFlowClient } from "./feed-flow-client";
+import { createFeedFlowClient, withLoadedVideoMemory } from "./feed-flow-client";
 import type { FeedFlowContext } from "./feed-flow-contract";
 import { createFeedFlowController } from "./feed-flow-controller";
 import { sendFeedFlowRequest } from "./feed-flow-transport";
@@ -41,6 +42,7 @@ export function createCommunityFeedFlowController(
     context,
     owner: currentFeedOwner,
     observed: distributionObservationFinished,
+    protected: distributionPlaybackProtected,
     client: {
       ...createCommunityFeedFlowClient(),
       close: async (command, signal) => {
@@ -85,12 +87,13 @@ export function createCommunityFeedFlowClient() {
       const preferences = readLocalThemePreferences(null);
       return preferences?.action === "select" ? preferences.communityIds : [];
     },
-    send: (body, signal, assertCurrent) =>
+    send: withLoadedVideoMemory((body, signal, assertCurrent) =>
       sendFeedFlowRequest(
         "/api/private/community/feed/distribution?presentation=v1",
         body,
         signal,
         assertCurrent,
       ),
+    ),
   });
 }

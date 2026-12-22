@@ -437,3 +437,26 @@ leitura. Historico congelado e separado do saldo vitalicio vivo da fila.
 aprovados em 0.1.1031. Sem limpeza produtiva, push ou deploy.
 Auditoria final identificou lacunas ainda abertas: consentimento de navegacao,
 medicao dentro do post, preferencias no reels, aprendizado tematico e segmentos.
+
+## Fechamento local TASK-486 a TASK-489
+
+Preferencias no reels, gate de navegacao, emissao de exposicoes dentro do post
+e memoria da dobra carregada foram implementados e passaram nos testes focados.
+Check raiz completo e builds backend/frontend passaram; health/ready/ping locais
+retornaram 200 em 0.1.1031. Regressao completa PostgreSQL: 367 testes sem skips.
+Bumps posteriores identificam commits locais, nao artefatos publicados.
+Revisao encontrou e corrigiu protecao de player que permanecia ativa apos passagem
+no reels, bloqueando a proxima dobra. Nao houve ativacao ou contato produtivo.
+
+Pendencias da auditoria global, sem declarar o conjunto concluido:
+
+- Aprendizado tematico comportamental: aguarda decisao sobre ampliar a home
+  alem dos temas escolhidos, no maximo uma vaga nova sem deslocar interesse.
+- Segmentos internos de baixa conversao e rejeicao recorrente: nao equivalem
+  ao relatorio legado; precisam de comparacao por oportunidades/contexto.
+- Limpeza programada dos snapshots expirados de navegacao, preservando tombstones
+  e contratos de reset, ainda precisa ser conectada e validada.
+- Evidencia positiva de outra exposicao ainda nao migra automaticamente para a
+  dobra carregada. Retirada por memoria preserva interesse anterior, sem criar novo.
+- Validacao integrada final, revisao de migracoes e plano de ativacao continuam
+  obrigatorios. Todos os flags produtivos permanecem desligados.

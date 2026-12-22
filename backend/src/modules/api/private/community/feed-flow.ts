@@ -35,6 +35,7 @@ const identitySchema = z.object({
   visitor_id: trackingId,
   session_id: trackingId,
   measurement_allowed: z.boolean(),
+  loadedVideoMemory: z.literal("v1").optional(),
   themeCommunityIds: z.array(z.string().min(1).max(128)).max(500).optional(),
   hiddenCommunityIds: z.array(z.string().min(1).max(128)).max(500).optional(),
   hiddenProfessionalIds: z.array(z.string().min(1).max(128)).max(500).optional(),
@@ -155,6 +156,7 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
         const input = {
           // An additive query capability keeps the strict legacy body compatible.
           allowPresentations: req.query.presentation === "v1",
+          retireLoadedVideos: data.loadedVideoMemory === "v1",
           hiddenCommunitySlugs: new Set(hiddenThemes.map((theme) => theme.slug)),
           preferredCommunitySlugs: communityIds.flatMap((id) => {
             if (hiddenThemeIds.has(id)) return [];

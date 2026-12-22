@@ -23,9 +23,13 @@ export type FeedFlowInput = {
   hiddenCommunitySlugs?: ReadonlySet<string>;
   preferredCommunitySlugs?: readonly string[];
   allowPresentations?: boolean;
+  retireLoadedVideos?: boolean;
 };
+export type FeedDeliveryChange =
+  | { type: "retireVideo"; exposureId: string; reason: "recent_memory" }
+  | { type: "contactedPro"; professionalId: string };
 export type FeedFlowResult =
-  | { status: "ready" | "exhausted"; state: State }
+  | { status: "ready" | "exhausted"; state: State; changes?: FeedDeliveryChange[] }
   | { status: "pending" | "disabled" | "conflict" | "unavailable" };
 
 // Internal lifecycle only. HTTP delivery, navigation closure and paging remain separate.
@@ -132,7 +136,11 @@ export class DistributionPersistedFeedFlow {
       if (previous) return { status: "conflict" };
     }
     return state
-      ? { status: members.length ? "ready" : "exhausted", state }
+      ? {
+          status: members.length ? "ready" : "exhausted",
+          state,
+          ...(input.retireLoadedVideos ? { changes: [] } : {}),
+        }
       : { status: "disabled" };
   }
 
@@ -152,7 +160,13 @@ export class DistributionPersistedFeedFlow {
       await this.professionals.list(this.context.communitySlug ?? undefined),
     );
     const members: ObservedFeedMember[] = [];
+    const retired = input.retireLoadedVideos
+      ? await this.batches.retired(viewer, state.members, state.startedAt)
+      : new Set<string>();
+    const changes: FeedDeliveryChange[] = [];
     for (const member of state.members) {
+      if (contacts.professionalIds.has(member.professionalId))
+        changes.push({ type: "contactedPro", professionalId: member.professionalId });
       if (
         (member.candidate.kind === "presentation" && !input.allowPresentations) ||
         !eligible.has(member.professionalId) ||
@@ -162,10 +176,22 @@ export class DistributionPersistedFeedFlow {
         contacts.professionalIds.has(member.professionalId)
       )
         continue;
-      if (await this.tracking.currentExposure(viewer, member.exposureId)) members.push(member);
+      if (await this.tracking.currentExposure(viewer, member.exposureId)) {
+        if (retired.has(member.exposureId))
+          changes.push({
+            type: "retireVideo",
+            exposureId: member.exposureId,
+            reason: "recent_memory",
+          });
+        else members.push(member);
+      }
     }
     // Filtering does not spend a second chance or commit another batch.
-    return { status: members.length ? "ready" : "exhausted", state: { ...state, members } };
+    return {
+      status: members.length ? "ready" : "exhausted",
+      state: { ...state, members },
+      ...(input.retireLoadedVideos ? { changes } : {}),
+    };
   }
 
   async advance(
@@ -183,7 +209,11 @@ export class DistributionPersistedFeedFlow {
     const selection = await this.select(viewer, input, before);
     if (selection.status !== "ready") return { status: selection.status };
     if (!selection.members.length && !before.members.length)
-      return { status: "exhausted", state: before };
+      return {
+        status: "exhausted",
+        state: before,
+        ...(input.retireLoadedVideos ? { changes: [] } : {}),
+      };
     const members = await this.issue(viewer, selection);
     if (!members) return { status: "unavailable" };
     let state: State | null;
@@ -204,7 +234,11 @@ export class DistributionPersistedFeedFlow {
     }
     // A losing request never returns its unused exposure IDs to the browser.
     return state
-      ? { status: members.length ? "ready" : "exhausted", state }
+      ? {
+          status: members.length ? "ready" : "exhausted",
+          state,
+          ...(input.retireLoadedVideos ? { changes: [] } : {}),
+        }
       : { status: "conflict" };
   }
 }

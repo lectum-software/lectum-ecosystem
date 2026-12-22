@@ -3069,4 +3069,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 486 | [TASK-486 - Preferencias de conteudo no modo reels](TASK-486-reels-content-preferences.md) | Validada localmente; sem ativacao |
 | 487 | [TASK-487 - Consentimento nas acoes de navegacao](TASK-487-navigation-measurement-consent.md) | Validada localmente; sem ativacao |
 | 488 | [TASK-488 - Medicao de videos dentro do post](TASK-488-post-video-measurement.md) | Validada localmente; sem ativacao |
-| 489 | [TASK-489 - Memoria na retomada da dobra carregada](TASK-489-loaded-feed-video-memory.md) | Em validacao local; sem ativacao |
+| 489 | [TASK-489 - Memoria na retomada da dobra carregada](TASK-489-loaded-feed-video-memory.md) | Validada localmente; sem ativacao |

@@ -1,6 +1,6 @@
 # TASK-489 - Memoria na retomada da dobra carregada
 
-Status: em validacao local; sem ativacao.
+Status: validada localmente; sem ativacao.
 
 ## Escopo
 
@@ -17,7 +17,7 @@ Historico anterior a visita continua reordenando, nao excluindo o catalogo.
 - [x] Entrega retirada nao trava a dobra nem inventa medicao ou rejeicao.
 - [x] Video atual e handoff inline/reels preservam reproducao.
 - [x] Interesse anterior, identidade, reset e permissao permanecem respeitados.
-- [ ] Testes locais de banco, cliente, concorrencia e compatibilidade registrados.
+- [x] Testes locais de banco, cliente, concorrencia e compatibilidade registrados.
 
 ## Operacao
 
@@ -33,7 +33,10 @@ Regressao de passagem reels para inline falhou antes da correcao e passou depois
 Passagem libera protecao mesmo com observacao ja finalizada; replay a readquire.
 Pausa, menu e handoff sem passagem preservam protecao e posicao.
 Testes de browser usam modulos reais com transporte isolado, nao E2E integral Next.
-Checks/builds finais ainda em execucao.
+Check raiz completo, builds backend/frontend e smoke local passaram.
+Regressao completa da distribuicao: 367 testes com PostgreSQL, zero skips.
+Artefatos compilados e smoke health/ready/ping 200 em 0.1.1031; bumps seguintes
+identificam commits locais, sem ativacao ou publicacao de novos artefatos.
 
 Interesse positivo de outra exposicao nao e copiado automaticamente para a dobra
 original. Retirada por memoria e neutra e preserva interesse anterior; visto nao

@@ -16,6 +16,7 @@ import {
   createConversionRankedFeedBatch,
   type FeedRankingContext,
 } from "./feed-conversion-ranking";
+import { DistributionVideoMemory } from "./video-memory-repository";
 
 export type ObservedFeedMember = Pick<
   BatchMember,
@@ -30,6 +31,7 @@ export type ObservedFeedMember = Pick<
 export type ObservedFeedBatchInput = Omit<FeedBatchInput, "previous"> & {
   previous: readonly ObservedFeedMember[];
   restart?: boolean;
+  retireLoadedVideos?: boolean;
 };
 
 export class DistributionObservedFeedBatch {
@@ -37,7 +39,38 @@ export class DistributionObservedFeedBatch {
     private readonly batch: DistributionFeedBatch,
     private readonly interest: DistributionBatchInterest,
     private readonly catalog: DistributionFeedCandidatesRepository,
+    private readonly memory?: DistributionVideoMemory,
   ) {}
+
+  async retired(viewer: DistributionViewer, members: readonly ObservedFeedMember[], since?: Date) {
+    const retired = new Set<string>();
+    if (!since || !this.memory || !members.length) return retired;
+    const memory = await this.memory.read(
+      viewer,
+      members.map((m) => exposureVideoKey(m.candidate)),
+      since,
+    );
+    if (!memory.permitted) return retired;
+    const evidence = await this.interest.read(
+      viewer,
+      members.map((m) => m.exposureId),
+    );
+    for (const member of members) {
+      const key = exposureVideoKey(member.candidate);
+      const row = evidence.get(member.exposureId);
+      // Original positive evidence wins; aggregate memory never invents interest.
+      if (
+        row &&
+        row.professionalId === member.professionalId &&
+        row.videoKey === key &&
+        !row.interested &&
+        !member.closed &&
+        memory.recentVideoKeys.has(key)
+      )
+        retired.add(member.exposureId);
+    }
+    return retired;
+  }
 
   async next(viewer: DistributionViewer, input: ObservedFeedBatchInput) {
     if (
@@ -57,6 +90,10 @@ export class DistributionObservedFeedBatch {
       input.previous.map((member) => member.exposureId),
     );
     const previous: PreviousMember[] = [];
+    const retired =
+      input.retireLoadedVideos && !input.restart
+        ? await this.retired(viewer, input.previous, input.flowStartedAt)
+        : new Set<string>();
     const seenVideoIds = new Set(input.seenVideoIds);
     const skippedVideoIds = new Set(input.skippedVideoIds);
     for (const member of input.previous) {
@@ -73,6 +110,12 @@ export class DistributionObservedFeedBatch {
         if (!current || exposureVideoKey(current) !== expectedKey) signal = "unavailable";
       }
       if (input.restart && signal === "pending") signal = "unavailable";
+      const neutralRetirement = signal === "pending" && retired.has(member.exposureId);
+      if (neutralRetirement) {
+        signal = "unavailable";
+        skippedVideoIds.add(member.videoId);
+        if (member.interestedBatches === 0) continue;
+      }
       // Unobserved newcomers return to the queue, rather than being excluded as
       // previous members who failed to generate interest.
       if (
@@ -107,5 +150,6 @@ export function createObservedFeedBatch(
     createConversionRankedFeedBatch(db, context, activationId),
     new DistributionBatchInterest(db, activationId),
     new DistributionFeedCandidatesRepository(db),
+    new DistributionVideoMemory(db, activationId),
   );
 }

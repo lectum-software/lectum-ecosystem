@@ -12,6 +12,7 @@ import {
   distributionObservationFinished,
   subscribeDistributionObservations,
 } from "@/components/analytics/distribution-observation-events";
+import { subscribeDistributionPlaybackProtection } from "@/components/analytics/distribution-playback-protection";
 import {
   type ContentExclusions,
   EMPTY_CONTENT_EXCLUSIONS,
@@ -70,6 +71,11 @@ export function useAdaptiveCommunityFeed(
       setValue({ key, snapshot: flow.getSnapshot() });
     });
     const unobserve = subscribeDistributionObservations(() => flow.observationChanged());
+    const unprotect = subscribeDistributionPlaybackProtection(() => {
+      flow.observationChanged();
+      if (currentFeedOwner() === owner && document.visibilityState === "visible")
+        void flow.resume();
+    });
     const sessionReady = () => {
       if (currentFeedOwner() === owner) flow.sessionReady();
     };
@@ -91,6 +97,7 @@ export function useAdaptiveCommunityFeed(
     return () => {
       unsubscribe();
       unobserve();
+      unprotect();
       flow.dispose();
       session.current = null;
       window.removeEventListener("pageshow", resume);

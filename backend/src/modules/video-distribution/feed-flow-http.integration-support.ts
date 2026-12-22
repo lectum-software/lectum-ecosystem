@@ -8,6 +8,9 @@ import { z } from "zod";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import optionalAuth from "@/modules/api/middlewares/optional-auth";
 import { distributionFeedFlowRoutes } from "@/modules/api/private/community/feed-flow";
+import { DistributionExposureRepository } from "./exposure-repository";
+import { exposureVideoKey } from "./exposure-video-identity";
+import { DistributionFeedStateRepository } from "./feed-state-repository";
 import { DistributionProfileEntries } from "./profile-entry-service";
 
 const deliverySchema = z
@@ -33,6 +36,25 @@ const deliverySchema = z
     ),
   })
   .strict();
+
+const memoryDeliverySchema = deliverySchema.extend({
+  status: z.enum(["ready", "exhausted"]),
+  changes: z
+    .array(
+      z.discriminatedUnion("type", [
+        z
+          .object({
+            type: z.literal("retireVideo"),
+            exposureId: z.string().uuid(),
+            reason: z.literal("recent_memory"),
+          })
+          .strict(),
+        z.object({ type: z.literal("contactedPro"), professionalId: z.string().min(1) }).strict(),
+      ]),
+    )
+    .max(5)
+    .optional(),
+});
 
 export async function testFeedFlowHttp(
   t: TestContext,
@@ -353,6 +375,81 @@ export async function testFeedFlowHttp(
         assert.equal(next.body.videos.length, 1);
         assert.equal(next.body.videos[0].professionalId, retained.professionalId);
         assert.notEqual(next.body.videos[0].exposureId, retained.exposureId);
+      },
+    );
+    await t.test(
+      "TASK489 HTTP negotiates retirement while legacy resume retains the delivery",
+      async () => {
+        const validatedRequest = async (data: unknown) => {
+          const response = await request(data);
+          assert.equal(response.status, 200);
+          return { ...response, body: memoryDeliverySchema.parse(response.body) };
+        };
+        const data = { ...body(), visitor_id: otherVisitor, loadedVideoMemory: "v1" };
+        const otherViewer = { ...viewer, visitorKey: otherVisitor };
+        const first = await validatedRequest(data);
+        assert.equal(first.status, 200);
+        assert.equal(first.body.status, "ready");
+        assert.deepEqual(first.body.changes, []);
+        const state = await new DistributionFeedStateRepository(db, activationId).read(
+          otherViewer,
+          { surface: "home", communitySlug: null },
+          data.stateId,
+        );
+        assert.ok(state);
+        const issuedAt = new Date();
+        const measurements = new DistributionExposureRepository(
+          db,
+          activationId,
+          async () => true,
+          () => new Date(issuedAt.getTime() + 6000),
+        );
+        for (const member of state.members) {
+          await measurements.record(
+            otherViewer,
+            {
+              id: randomUUID(),
+              professionalId: member.professionalId,
+              videoKey: exposureVideoKey(member.candidate),
+              contextKey: "community:reels:http-loaded",
+              issuedAt,
+              durationMs: 30000,
+            },
+            [
+              {
+                startMs: 0,
+                endMs: 5000,
+                mediaStartMs: 0,
+                mediaEndMs: 5000,
+                playbackRate: 1,
+                visibleFraction: 0.8,
+                playing: true,
+                buffering: false,
+                documentVisible: true,
+              },
+            ],
+          );
+        }
+        const resumed = await validatedRequest({ ...data, action: "resume" });
+        assert.equal(resumed.status, 200);
+        assert.equal(resumed.body.status, "exhausted");
+        assert.deepEqual(resumed.body.videos, []);
+        assert.deepEqual(
+          resumed.body.changes,
+          state.members.map((member) => ({
+            type: "retireVideo",
+            exposureId: member.exposureId,
+            reason: "recent_memory",
+          })),
+        );
+        const { loadedVideoMemory: _capability, ...old } = data;
+        const legacyResume = await validatedRequest({ ...old, action: "resume" });
+        assert.equal(legacyResume.body.changes, undefined);
+        assert.deepEqual(legacyResume.body.videos, first.body.videos);
+        assert.equal(
+          (await validatedRequest({ ...data, action: "advance", revision: 0 })).body.status,
+          "ready",
+        );
       },
     );
     await t.test("an expired identifier cannot be revived by another start", async () => {
