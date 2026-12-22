@@ -405,3 +405,13 @@ validou terceira dobra, reproducao e fechamento. Check raiz integral e build
 frontend 0.1.1028 aprovados; build local precisou de heap de 4096 MB.
 Sem push/deploy ou ativacao. Medicao das superficies de diretorio/perfil segue
 na TASK-483; fechamento da consolidacao de 90 dias continua pendente.
+
+## Progresso local TASK-483
+
+Diretorio (players individual/compartilhado) e perfil usam entrega emitida e
+revalidada pelo servidor. Medicao chega sem reiniciar o player; atribuicao
+indireta anterior e preservada. Sete testes HTTP/PG, cinco contratos cliente,
+cinco testes React/Chrome e seis cenarios reais 390/1440px passaram. Check raiz,
+builds backend/frontend e smoke 0.1.1029 aprovados. Sem push/deploy ou ativacao.
+Fechamento de escrita antiga e consolidacao continuam pendentes; TASK-484
+delimita a janela de escrita antes de qualquer descarte.

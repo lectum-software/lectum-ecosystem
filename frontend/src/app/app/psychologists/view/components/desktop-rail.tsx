@@ -327,6 +327,10 @@ export const PsychologistsDesktopRail = ({ model }: { model: PsychologistsViewMo
                 stopPropagation
                 tabIndex={isDesktopActionRailHidden ? -1 : undefined}
                 trackingContext={{
+                  distributionExposureId:
+                    desktopActionPsychologist.id === model.directory.featuredPsychologistId
+                      ? model.directory.presentationDelivery.exposureId
+                      : undefined,
                   pageKind: "psychologists",
                   targetId: desktopActionPsychologist.id,
                   targetType: "psychologist",

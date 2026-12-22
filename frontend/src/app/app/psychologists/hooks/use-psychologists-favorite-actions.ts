@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect } from "react";
 import type { DirectoryPsychologist } from "@/api/generator/types/directory";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import { usePsychologistsSetupContext } from "./setup-context";
 import type { PsychologistsDirectory } from "./use-psychologists-directory";
 
@@ -61,10 +62,17 @@ export const usePsychologistsFavoriteActions = ({
       }));
 
       if (nextFavorited) {
+        const confirmDistributionAction = prepareDistributionVideoAction(
+          psychologistId === directory.featuredPsychologistId
+            ? directory.presentationDelivery.exposureId
+            : undefined,
+          "favoriteProfessional",
+        );
         const action = captureFavoriteAction(psychologistId);
         favoritePsychologist.mutate(action, {
           onError: clearFavoriteOverride,
-          onSuccess: () => {
+          onSuccess: (data) => {
+            void confirmDistributionAction(data.favorited === true);
             clearFavoriteOverride();
             trackPresentationVideoAction(
               "psychologist_video_favorite",
@@ -90,6 +98,8 @@ export const usePsychologistsFavoriteActions = ({
       unfavoritePsychologist,
       favoritePsychologist,
       trackPresentationVideoAction,
+      directory.featuredPsychologistId,
+      directory.presentationDelivery.exposureId,
     ],
   );
 

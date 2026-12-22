@@ -1,5 +1,33 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-483: medicao da apresentacao no diretorio e perfil
+
+Endpoint aditivo presentation-delivery recebe somente profissional, superficie
+directory/profile e identidade/permissao. O servidor revalida catalogo, sessao,
+midia, entitlement e ativacao e emite a exposicao; abrir uma pagina nao concede
+oportunidade ou contato. Tres flags existentes continuam sendo exigidas.
+
+Cliente compara a midia retornada com a exibida, limita o tempo de requisicao,
+descarta resultados obsoletos e associa o observador ao elemento real. Retorno
+do foco reutiliza entrega valida; sessao registrada pode tentar novamente uma
+entrega indisponivel. Sem polling, storage novo ou bloqueio do player.
+
+Callback de elemento permanece estavel entre respostas/consentimentos. O efeito
+religando a medicao nao sinaliza outro video ao player nem reinicia autoplay.
+Cinco testes React/Chrome cobrem identidade tardia, inatividade, revogacao,
+nova sessao e estabilidade; seis cenarios de API/PG/browser reais passaram.
+
+Diretorio individual e compartilhado usam a mesma entrega do profissional ativo.
+Visita ao perfil, favorito confirmado e CTA WhatsApp recebem essa identidade.
+O perfil mede sua apresentacao separadamente, sem fabricar uma visita ao perfil
+nem sobrescrever a origem existente da comunidade/diretorio. CTAs do perfil
+preservam a atribuicao indireta de 24 horas ja aprovada.
+
+Sem schema/env/dependencia nova ou layout novo. Backend anterior retorna falha
+degradavel e o video continua funcionando. Rollback desliga as flags existentes
+ou remove o consumidor, sem excluir dados. Somente banco e processos isolados
+foram usados para validar; nenhuma ativacao de producao.
+
 ## Complemento TASK-482: apresentacao nos consumidores reais
 
 O frontend solicita presentation=v1 e conserva a ordem da entrega em uma lista

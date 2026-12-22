@@ -126,6 +126,14 @@ function SharedDirectoryVideo({
     setDuration: syncProgress,
     setTime: syncProgress,
   });
+  const onVideoElementReady = props.onVideoElementReady;
+  const combinedReady = useCallback(
+    (video: HTMLVideoElement | null) => {
+      ready(video);
+      onVideoElementReady?.(video);
+    },
+    [ready, onVideoElementReady],
+  );
   const { videoVolume, videoPlaybackRate } = model.setup;
   useEffect(() => {
     const video = owned.current;
@@ -165,7 +173,7 @@ function SharedDirectoryVideo({
             if (owned.current?.paused) void play();
           },
         }}
-        onVideoElementReady={ready}
+        onVideoElementReady={combinedReady}
         onContentClick={props.onContentClick}
         overlay={<DirectoryPlayerOverlay model={model} title={props.title} source={props.src} />}
       />

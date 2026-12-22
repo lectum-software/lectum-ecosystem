@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { guardMeasurementIdentity } from "@/modules/marketing/internal-measurement";
 import optionalAuth from "../../../middlewares/optional-auth";
+import { presentationDeliveryRoutes } from "./presentation-delivery";
 import {
   contact,
   contactClick,
@@ -22,6 +23,8 @@ import validator, {
 } from "./validator";
 
 const routes = Router();
+
+routes.use("/presentation-delivery", presentationDeliveryRoutes());
 
 routes.get(
   "",

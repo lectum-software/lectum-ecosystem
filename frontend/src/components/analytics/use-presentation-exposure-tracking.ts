@@ -9,6 +9,7 @@ export function usePresentationExposureTracking(exposureId?: string | null) {
   const consentScope = useMeasurementScope();
   const element = useRef<HTMLVideoElement | null>(null);
   const cleanup = useRef<(() => void) | null>(null);
+  const currentBinding = useRef<() => void>(() => {});
   const bind = useCallback(() => {
     cleanup.current?.();
     cleanup.current = element.current
@@ -17,6 +18,7 @@ export function usePresentationExposureTracking(exposureId?: string | null) {
   }, [exposureId, consentScope]);
 
   useEffect(() => {
+    currentBinding.current = bind;
     bind();
     return () => {
       cleanup.current?.();
@@ -24,12 +26,9 @@ export function usePresentationExposureTracking(exposureId?: string | null) {
     };
   }, [bind]);
 
-  return useCallback(
-    (video: HTMLVideoElement | null) => {
-      if (element.current === video) return;
-      element.current = video;
-      bind();
-    },
-    [bind],
-  );
+  return useCallback((video: HTMLVideoElement | null) => {
+    if (element.current === video) return;
+    element.current = video;
+    currentBinding.current();
+  }, []);
 }

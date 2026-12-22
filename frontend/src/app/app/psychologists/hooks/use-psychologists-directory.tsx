@@ -14,6 +14,7 @@ import type {
 } from "@/api/generator/types/directory";
 import type { ImportantActionTrackingRequest } from "@/api/req/analytics";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
+import { usePresentationDelivery } from "@/components/analytics/use-presentation-delivery";
 import { resolvePublicMediaUrl } from "@/utils/media";
 import { rememberPsychologistsFeedReturnPosition } from "@/utils/psychologists-feed-return-memory";
 import { currentAnalyticsPath, getDisplayMode } from "../modules/directory-url";
@@ -471,7 +472,15 @@ export const usePsychologistsDirectory = () => {
     searchDraft.trim().length >= 2 &&
     (searchSuggestionsDirectory.isFetching || searchSuggestionItems.length > 0);
 
+  const presentationDelivery = usePresentationDelivery({
+    professionalId: featuredPsychologistId ?? "",
+    mediaUrl: activeVideoSource,
+    surface: "directory",
+    active: Boolean(featuredPsychologistId && shouldShowVideo),
+  });
+
   return {
+    presentationDelivery,
     activeFilterChips,
     activeVideoResetKey,
     activeVideoSource,

@@ -7,6 +7,7 @@ export async function sendFeedFlowRequest(
   path:
     | "/api/private/community/feed/distribution"
     | "/api/private/community/feed/distribution?presentation=v1"
+    | "/api/private/directory/psychologists/presentation-delivery"
     | "/api/public/analytics/distribution-exposure/reset-learning"
     | "/api/public/analytics/distribution-exposure/close",
   body: unknown,
