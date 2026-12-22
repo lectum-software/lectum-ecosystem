@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -329,6 +330,17 @@ export const CommunityMediaBlock = ({
   const handlePresentationVideoReady = usePresentationExposureTracking(
     presentationEntry?.distributionExposureId,
   );
+  const measurement = useRef([handleVideoElementReady, handlePresentationVideoReady]);
+  useLayoutEffect(() => {
+    const next = [handleVideoElementReady, handlePresentationVideoReady];
+    next.forEach((observe, index) => {
+      if (measurement.current[index] === observe) return;
+      measurement.current[index](null);
+      if (inlineVideoRef.current) observe(inlineVideoRef.current);
+    });
+    // Measurement changes must not re-register autoplay or clear a manual pause.
+    measurement.current = next;
+  }, [handleVideoElementReady, handlePresentationVideoReady]);
   const {
     handleVideoElementReady: handleCommunityVideoElementReady,
     onSoundEnabledChange: handleCommunitySoundEnabledChange,
@@ -338,16 +350,12 @@ export const CommunityMediaBlock = ({
     (video: HTMLVideoElement | null) => {
       inlineVideoRef.current = video;
       handleContactVideoReady(video);
-      handleVideoElementReady(video);
-      handlePresentationVideoReady(video);
+      measurement.current.forEach((observe) => {
+        observe(video);
+      });
       handleCommunityVideoElementReady(video);
     },
-    [
-      handleCommunityVideoElementReady,
-      handleVideoElementReady,
-      handleContactVideoReady,
-      handlePresentationVideoReady,
-    ],
+    [handleCommunityVideoElementReady, handleContactVideoReady],
   );
   const [detectedMedia, setDetectedMedia] = useState<{
     height?: number | null;

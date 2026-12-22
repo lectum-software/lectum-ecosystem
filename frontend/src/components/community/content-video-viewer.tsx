@@ -15,8 +15,8 @@ import controls from "./content-video-controls.module.css";
 import { ContentVideoCreatePost } from "./content-video-create-post";
 import { useContentVideoDiscussionChanges } from "./content-video-interaction-refresh";
 import { ContentVideoPlayerProvider } from "./content-video-player";
-import { ContentVideoSlide } from "./content-video-slide";
 import styles from "./content-video-viewer.module.css";
+import { MeasuredContentVideoSlide } from "./measured-content-video-slide";
 import { contentVideoItemEntry } from "./presentation-content-video";
 import { PresentationVideoSlide } from "./presentation-video-slide";
 import { contentVideoKey, useContentVideoQueue } from "./use-content-video-queue";
@@ -233,7 +233,7 @@ export const ContentVideoViewer = ({
                     onSeekingChange={setSeeking}
                   />
                 ) : (
-                  <ContentVideoSlide
+                  <MeasuredContentVideoSlide
                     item={video}
                     active={index === queue.index}
                     interactionRevision={queue.staleInteractions[contentVideoKey(video)] ?? 0}

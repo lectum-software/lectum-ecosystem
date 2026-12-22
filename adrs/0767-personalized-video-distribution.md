@@ -41,6 +41,8 @@ identidade e inferida por fingerprint. O servidor permanece autoridade final.
 
 Recibo tardio troca apenas o observador de medicao, nao o ownership do player,
 posicao ou estado de pausa. As acoes confirmadas propagam a mesma atribuicao.
+Testes AST dos controles conferem props e atribuicao sem depender da ordem ou
+formatacao do JSX; a regressao de player verifica o comportamento real no Chrome.
 Sem schema, pacote, novo layout ou ativacao produtiva.
 
 ## Complemento TASK-486: preferencias no player de reels

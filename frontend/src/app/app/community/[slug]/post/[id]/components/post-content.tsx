@@ -248,7 +248,10 @@ export const PostHeader = ({
               ) : null}
               {isPsychologistPost ? (
                 <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                  <FeedFavoriteButton author={post.author} />
+                  <FeedFavoriteButton
+                    author={post.author}
+                    distributionExposureId={post.distribution_exposure_id}
+                  />
                 </span>
               ) : null}
               <OriginalPostCommunityLink
@@ -358,7 +361,13 @@ export const PostBody = ({
         <CommunityMediaBlock
           alt={post.title}
           analyticsTarget={
-            displayMediaType === "video" ? { targetId: post.id, targetType: "post" } : undefined
+            displayMediaType === "video"
+              ? {
+                  targetId: post.id,
+                  targetType: "post",
+                  distributionExposureId: post.distribution_exposure_id,
+                }
+              : undefined
           }
           className="mt-3"
           enableCommunityAutoplay
@@ -484,7 +493,10 @@ export const ThreadOriginalPostCard = ({ post }: { post: PostDetail }) => {
                 ) : null}
                 {isPsychologistPost ? (
                   <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                    <FeedFavoriteButton author={post.author} />
+                    <FeedFavoriteButton
+                      author={post.author}
+                      distributionExposureId={post.distribution_exposure_id}
+                    />
                   </span>
                 ) : null}
                 <OriginalPostCommunityLink
@@ -529,7 +541,13 @@ export const ThreadOriginalPostCard = ({ post }: { post: PostDetail }) => {
           <CommunityMediaBlock
             alt={post.title}
             analyticsTarget={
-              displayMediaType === "video" ? { targetId: post.id, targetType: "post" } : undefined
+              displayMediaType === "video"
+                ? {
+                    targetId: post.id,
+                    targetType: "post",
+                    distributionExposureId: post.distribution_exposure_id,
+                  }
+                : undefined
             }
             className="mt-3"
             enableCommunityAutoplay

@@ -1,6 +1,6 @@
 # TASK-488 - Medicao de videos dentro do post
 
-Status: em implementacao local; sem ativacao.
+Status: validada localmente; sem ativacao.
 
 ## Escopo
 
@@ -16,7 +16,7 @@ pelo cliente. Falha da medicao nao pode impedir reproducao.
 - [x] Posts originais e respostas inline registram exposicao e memoria reais.
 - [x] Entrega atrasada ou troca de identidade nao atribui video errado.
 - [x] Reels de discussao sem entrega anterior recebem medicao equivalente.
-- [ ] Testes HTTP/PG e browser, checks/builds e smoke locais registrados.
+- [x] Testes HTTP/PG e browser, checks/builds e smoke locais registrados.
 
 ## Operacao
 
@@ -34,4 +34,7 @@ pausa manual, troca de conta, revogacao, remount e limpeza de aprendizado.
 Receber medicao nao reinicia player nem registra novamente autoplay.
 Novos testes de browser usam componentes reais e transporte controlado;
 os testes HTTP/banco sao separados. Nenhum contato real foi disparado.
-Builds passaram antes do ultimo ajuste de ownership; repetir validacao final.
+Builds backend/frontend, check raiz completo e smoke local passaram apos os
+ajustes finais. Regressao completa da distribuicao: 367 testes, zero skips.
+Smoke compilado health/ready/ping 200 em 0.1.1031; bumps posteriores versionam
+os commits locais, sem nova ativacao ou artefato publicado.

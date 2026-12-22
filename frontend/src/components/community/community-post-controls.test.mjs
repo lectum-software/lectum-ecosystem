@@ -10,6 +10,7 @@ import test from "node:test";
 import { QueryClient } from "@tanstack/react-query";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { assertFavoriteBindings } from "./__tests__/favorite-button-ast.mjs";
 
 const nextImageUrl = import.meta.resolve("next/image.js");
 const nextImageBridge = `data:text/javascript,${encodeURIComponent(
@@ -146,15 +147,13 @@ test("all post headers and comments share the persistent favorite toggle", () =>
   assert.doesNotMatch(header, /<FileText/);
   assert.doesNotMatch(header, /CommunityFollowToggle|CommunityFollowButton/);
   assert.doesNotMatch(detail, /hideFavorited=\{false\}/);
-  assert.equal((detail.match(/<FeedFavoriteButton author=\{post.author\} \/>/g) ?? []).length, 2);
+  assertFavoriteBindings(detail, "post.author", "post.distribution_exposure_id", 2);
   const replies = readFileSync(
     new URL("../../app/app/community/[slug]/post/[id]/components/reply-card.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(
-    replies,
-    /<FeedFavoriteButton\s+author=\{reply\.author\}\s+heartClassName=\{isNestedReply/,
-  );
+  const replyFavorites = assertFavoriteBindings(replies, "reply.author", "exposureId", 1);
+  assert.equal(replyFavorites[0].heartClassName, 'isNestedReply ? "h-2.5 w-2.5" : "h-3 w-3"');
   assert.doesNotMatch(replies, /hideFavorited=\{false\}/);
   for (const file of ["./community-post-card.tsx", "./community-post-card-reply-preview.tsx"]) {
     const source = readFileSync(new URL(file, import.meta.url), "utf8");

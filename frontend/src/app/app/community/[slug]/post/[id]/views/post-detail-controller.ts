@@ -16,6 +16,8 @@ import {
 } from "@/api/callers/posts";
 import { useDiscussionOrder } from "@/api/callers/posts/use-discussion-order";
 import type { PostReply } from "@/api/generator/types/posts";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
+import { useMeasuredPostVideo } from "@/components/analytics/use-measured-post-video";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { useAppSelector } from "@/hooks/redux";
 import type { CommunityVideoUploadOperation } from "@/hooks/use-community-video-upload";
@@ -159,7 +161,7 @@ export const usePostDetailController = ({
     onSuccess: () => setDeleteReplyError(null),
     onError: (error) => setDeleteReplyError(resolveReplyError(error)),
   });
-  const post = postQuery.data?.post;
+  const post = useMeasuredPostVideo(postQuery.data?.post);
   const replies = useMemo(
     () => mergeUniqueReplies(replyPageQueries.map((query) => query.data?.data)),
     [replyPageQueries],
@@ -535,7 +537,12 @@ export const usePostDetailController = ({
       return;
     }
 
-    saveMutation.mutate(post.saved);
+    const confirm = prepareDistributionVideoAction(post.distribution_exposure_id, "save");
+    saveMutation.mutate(post.saved, {
+      onSuccess: (data) => {
+        void confirm(data.saved === true);
+      },
+    });
   };
 
   const handleVotePost = (value: 1 | -1) => {
@@ -554,10 +561,18 @@ export const usePostDetailController = ({
       return;
     }
 
-    voteMutation.mutate({ value });
+    const confirm = prepareDistributionVideoAction(post.distribution_exposure_id, "useful");
+    voteMutation.mutate(
+      { value },
+      {
+        onSuccess: (data) => {
+          void confirm(data.value === 1);
+        },
+      },
+    );
   };
 
-  const handleVoteReply = (replyId: string, value: 1 | -1) => {
+  const handleVoteReply = (replyId: string, value: 1 | -1, exposureId?: string) => {
     if (!post) return;
 
     if (!conversion.isAuthenticated) {
@@ -574,7 +589,15 @@ export const usePostDetailController = ({
       return;
     }
 
-    voteMutation.mutate({ replyId, value });
+    const confirm = prepareDistributionVideoAction(exposureId, "useful");
+    voteMutation.mutate(
+      { replyId, value },
+      {
+        onSuccess: (data) => {
+          void confirm(data.value === 1);
+        },
+      },
+    );
   };
 
   useEffect(() => {

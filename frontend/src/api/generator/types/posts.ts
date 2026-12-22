@@ -69,6 +69,7 @@ export type PostDetail = {
 };
 
 export type PostReply = {
+  distribution_exposure_id?: string;
   id: string;
   title: string | null;
   content: string;

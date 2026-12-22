@@ -1,6 +1,6 @@
 "use client";
 
-import { type RefObject, useCallback } from "react";
+import { type RefObject, useCallback, useLayoutEffect, useRef } from "react";
 
 export function useFeedVideoReady({
   videoRef,
@@ -17,10 +17,19 @@ export function useFeedVideoReady({
   setDuration: (duration: number) => void;
   setTime: (time: number) => void;
 }) {
+  const tracking = useRef(trackVideo);
+  useLayoutEffect(() => {
+    if (tracking.current === trackVideo) return;
+    const video = videoRef.current;
+    tracking.current(null);
+    tracking.current = trackVideo;
+    // A late receipt or consent change updates measurement, not player ownership.
+    if (video) trackVideo(video);
+  }, [trackVideo, videoRef]);
   return useCallback(
     (video: HTMLVideoElement | null) => {
       videoRef.current = video;
-      trackVideo(video);
+      tracking.current(video);
       if (!video) return;
       // Standby metadata may have arrived before this slide owned the element.
       if (video.readyState >= 1) {
@@ -32,6 +41,6 @@ export function useFeedVideoReady({
         if (videoRef.current === video) void play();
       });
     },
-    [initialTime, play, setDuration, setTime, trackVideo, videoRef],
+    [initialTime, play, setDuration, setTime, videoRef],
   );
 }
