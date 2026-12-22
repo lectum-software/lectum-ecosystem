@@ -153,6 +153,8 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
           : [];
         const slugs = new Map(chosenCommunities.map((community) => [community.id, community.slug]));
         const input = {
+          // An additive query capability keeps the strict legacy body compatible.
+          allowPresentations: req.query.presentation === "v1",
           hiddenCommunitySlugs: new Set(hiddenThemes.map((theme) => theme.slug)),
           preferredCommunitySlugs: communityIds.flatMap((id) => {
             if (hiddenThemeIds.has(id)) return [];
@@ -171,7 +173,15 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
               : await flow.advance(viewer, data.stateId, data.revision, input);
         res
           .status(result.status === "conflict" ? 409 : 200)
-          .json(await presentFeedFlowResult(db, result, userId, input.hiddenProfessionalIds));
+          .json(
+            await presentFeedFlowResult(
+              db,
+              result,
+              userId,
+              input.hiddenProfessionalIds,
+              input.allowPresentations,
+            ),
+          );
       } catch {
         res.status(503).json({ status: "unavailable" });
       }

@@ -5,6 +5,7 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
 import { presentFeedFlowResult } from "@/modules/api/private/community/feed-flow-presentation";
 import { createPersistedFeedFlow } from "./persisted-feed-flow";
+import { assertPresentationFeedHttp } from "./presentation-feed-http.integration-support";
 import { DistributionProfileEntries } from "./profile-entry-service";
 
 export async function testPresentationFeed(
@@ -115,8 +116,31 @@ export async function testPresentationFeed(
           if (publicResult.status === "ready" || publicResult.status === "exhausted")
             assert.ok(publicResult.videos.every((v) => v.professionalId !== professionalId));
 
+          const capable = await presentFeedFlowResult(db, third, null, new Set(), true);
+          assert.equal(capable.status, "ready");
+          if (capable.status !== "ready") throw new Error("Expected capable presentation");
+          assert.equal(
+            capable.videos.find((v) => v.professionalId === professionalId)?.kind,
+            "presentation",
+          );
+          assert.deepEqual(
+            capable.videos.map((v) => v.professionalId),
+            state.members.map((m) => m.professionalId),
+          );
+          await assertPresentationFeedHttp(
+            db,
+            activationId,
+            viewer.visitorKey,
+            state.id,
+            context,
+            professionalId,
+          );
+
           await db.video_asset.update({ where: { id: asset.id }, data: { status: "processing" } });
           try {
+            const stale = await presentFeedFlowResult(db, third, null, new Set(), true);
+            if (stale.status === "ready" || stale.status === "exhausted")
+              assert.ok(stale.videos.every((v) => v.kind !== "presentation"));
             const current = await flow.current(viewer, state.id, input);
             if (current.status === "ready" || current.status === "exhausted")
               assert.ok(current.state.members.every((m) => m.professionalId !== professionalId));

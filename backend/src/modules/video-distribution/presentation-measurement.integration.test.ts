@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
+import { presentPresentationVideo } from "@/modules/api/private/community/feed-presentation-video";
 import { MARKETING_CONSENT_POLICY } from "@/modules/marketing/consent-policy";
 import { exposureContextKey } from "./exposure-context";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
@@ -85,6 +86,65 @@ test("presentation uses real catalog, measurement and attribution without synthe
     const delivery = { ...candidate, id: randomUUID(), issuedAt, surface: "directory" as const };
 
     await t.test(
+      "presentation DTO exposes only public profile data and never fabricates a post",
+      async () => {
+        await db.psychologist_profile.update({
+          where: { id: profileId },
+          data: { bio: "Public profile biography" },
+        });
+        const selected = {
+          ...candidate,
+          postId: null,
+          replyId: null,
+          mediaId: null,
+          communitySlug: "" as const,
+        };
+        const dto = await presentPresentationVideo(db, selected, delivery.id, new Set(), 3);
+        assert.ok(dto);
+        assert.equal(dto.batchNumber, 3);
+        assert.equal(dto.kind, "presentation");
+        assert.equal(dto.postId, null);
+        assert.equal(dto.presentation.profileId, profileId);
+        assert.equal(dto.presentation.mediaUrl, candidate.mediaUrl);
+        assert.equal(dto.presentation.bio, "Public profile biography");
+        assert.equal(dto.presentation.author.id, professionalId);
+        assert.equal(dto.presentation.author.verified, true);
+        assert.deepEqual(Object.keys(dto.presentation).sort(), [
+          "author",
+          "bio",
+          "mediaUrl",
+          "profileId",
+        ]);
+        assert.equal("post" in dto, false);
+        assert.equal("community" in dto.presentation, false);
+        assert.equal("email" in dto.presentation.author, false);
+        assert.equal("subscriptions" in dto.presentation.author, false);
+        assert.equal(
+          await presentPresentationVideo(db, selected, delivery.id, new Set([professionalId])),
+          null,
+        );
+        assert.equal(
+          await presentPresentationVideo(
+            db,
+            { ...selected, profileId: randomUUID() },
+            delivery.id,
+            new Set(),
+          ),
+          null,
+        );
+        assert.equal(
+          await presentPresentationVideo(
+            db,
+            { ...selected, mediaUrl: "stale-media" },
+            delivery.id,
+            new Set(),
+          ),
+          null,
+        );
+      },
+    );
+
+    await t.test(
       "catalog has no post dependency and enforces profile, ownership and ready asset",
       async () => {
         assert.equal(await db.community_post.count({ where: { author_id: professionalId } }), 0);
@@ -100,6 +160,21 @@ test("presentation uses real catalog, measurement and attribution without synthe
         ]) {
           await db.video_asset.update({ where: { id: asset.id }, data: change });
           assert.equal(await catalog.lookup(professionalId), null);
+          assert.equal(
+            await presentPresentationVideo(
+              db,
+              {
+                ...candidate,
+                postId: null,
+                replyId: null,
+                mediaId: null,
+                communitySlug: "",
+              },
+              delivery.id,
+              new Set(),
+            ),
+            null,
+          );
           await db.video_asset.update({
             where: { id: asset.id },
             data: {

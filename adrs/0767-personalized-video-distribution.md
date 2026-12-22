@@ -1,5 +1,19 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-481: capacidade de apresentacao negociada
+
+A query presentation=v1 habilita o tipo presentation tanto na selecao quanto
+na resposta. Ausencia, versao desconhecida ou valores repetidos preservam o
+contrato anterior. O corpo estrito e as tres flags de ativacao nao mudam;
+capacidade nao substitui consentimento, identidade ou elegibilidade.
+
+DTO separado usa somente bio, identificador de perfil, midia atual e autor
+publico existente. Catalogo, publicacao, titularidade, selo e ocultacao sao
+revalidados antes da entrega. Nao existem post/comunidade artificiais nem
+campos de acoes inexistentes. O frontend atual nao solicita esta capacidade
+ate renderizar todos os consumidores, incluindo reels. Backend anterior
+ignora a query; rollback do cliente remove a capacidade. Sem schema/env novos.
+
 ## Complemento TASK-480: apresentacao na vaga do profissional
 
 O catalogo contextual de respostas continua determinando os profissionais

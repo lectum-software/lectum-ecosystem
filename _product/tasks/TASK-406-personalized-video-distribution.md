@@ -387,3 +387,11 @@ check teve timeout isolado em autenticacao opcional; rerun isolado e integral
 passaram sem mudar o teste. Migration aplicada apenas no banco isolado.
 Sem push/deploy ou ativacao. DTO publico, player e fechamento da consolidacao
 continuam pendentes.
+
+## Progresso local TASK-481
+
+DTO publico da apresentacao com capacidade explicita presentation=v1; clientes
+anteriores preservam o contrato de posts. Midia e perfil revalidados antes da
+entrega. 87 testes focados e 336 testes do modulo PostgreSQL passaram; check
+raiz, build e smoke compilado 0.1.1027 aprovados. Sem push/deploy ou ativacao.
+Player e entrega visual em andamento na TASK-482; consolidacao ainda pendente.

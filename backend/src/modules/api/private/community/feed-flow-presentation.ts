@@ -5,6 +5,7 @@ import type { FeedFlowResult } from "@/modules/video-distribution/persisted-feed
 import { getPostIdsWithPsychologistReplies } from "@/utils/community-post-replies";
 import { getMutedPostIds } from "@/utils/post-notification-mute";
 import type { CommunityPostDTO } from "./DTOs/ICommunityDTO";
+import { type FeedPresentationVideo, presentPresentationVideo } from "./feed-presentation-video";
 import { postSelect } from "./repositories/support/community-feed";
 import {
   getFollowedCommunityIds,
@@ -26,22 +27,37 @@ export type FeedFlowVideo = {
   post: CommunityPostDTO;
 };
 
-export type FeedFlowPresentation =
+export type FeedFlowPresentation<T = FeedFlowVideo> =
   | { status: "pending" | "conflict" | "unavailable" | "disabled" }
-  | { status: "ready" | "exhausted"; stateId: string; revision: number; videos: FeedFlowVideo[] };
+  | { status: "ready" | "exhausted"; stateId: string; revision: number; videos: T[] };
 
+export function presentFeedFlowResult(
+  db: PrismaClient,
+  result: FeedFlowResult,
+  userId: string | null,
+  hiddenProfessionalIds?: ReadonlySet<string>,
+  allowPresentations?: false,
+): Promise<FeedFlowPresentation>;
+export function presentFeedFlowResult(
+  db: PrismaClient,
+  result: FeedFlowResult,
+  userId: string | null,
+  hiddenProfessionalIds: ReadonlySet<string>,
+  allowPresentations: boolean,
+): Promise<FeedFlowPresentation<FeedFlowVideo | FeedPresentationVideo>>;
 export async function presentFeedFlowResult(
   db: PrismaClient,
   result: FeedFlowResult,
   userId: string | null,
   hiddenProfessionalIds: ReadonlySet<string> = new Set(),
-): Promise<FeedFlowPresentation> {
+  allowPresentations = false,
+): Promise<FeedFlowPresentation<FeedFlowVideo | FeedPresentationVideo>> {
   if (result.status !== "ready" && result.status !== "exhausted") {
     return { status: result.status };
   }
   const { members } = result.state;
   if (members.length > PROFESSIONALS_PER_BATCH) throw new Error("invalid_feed_delivery_size");
-  const videos: FeedFlowVideo[] = [];
+  const videos: (FeedFlowVideo | FeedPresentationVideo)[] = [];
   if (members.length) {
     const postIds = [
       ...new Set(
@@ -83,8 +99,19 @@ export async function presentFeedFlowResult(
     const catalog = new DistributionFeedCandidatesRepository(db);
     for (const member of members) {
       const candidate = member.candidate;
-      // Keep the public v1 contract until presentation rendering is negotiated.
-      if (candidate.kind === "presentation") continue;
+      if (candidate.kind === "presentation") {
+        if (allowPresentations && candidate.professionalId === member.professionalId) {
+          const presentation = await presentPresentationVideo(
+            db,
+            candidate,
+            member.exposureId,
+            hiddenProfessionalIds,
+            result.state.batchNumber ?? undefined,
+          );
+          if (presentation) videos.push(presentation);
+        }
+        continue;
+      }
       const source = byId.get(candidate.postId);
       if (!source || source.community.slug !== candidate.communitySlug) continue;
       const current = await catalog.lookup(candidate);
