@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import { createHarness } from "./content-video-browser-harness.mjs";
 import { registerStartupCoverTests } from "./content-video-cover.test.mjs";
+import "./content-video-preferences.test.mjs";
 
 const require = createRequire(import.meta.url);
 const harness = createHarness();

@@ -47,7 +47,8 @@ export function PresentationVideoSlide({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const pauseOwnedVideo = useCallback(() => videoRef.current?.pause(), []);
   const commandsRef = useRef<FeedVideoCommands | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  const [panel, setPanel] = useState<"caption" | "preferences" | null>(null);
+  const expanded = panel === "caption";
   const [seeking, setSeeking] = useState(false);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(() => !getVideoSoundEnabled());
@@ -60,22 +61,22 @@ export function PresentationVideoSlide({
   const suppressClick = useRef(false);
   useLayoutEffect(() => {
     activeRef.current = active;
-    blocked.current = expanded || seeking;
+    blocked.current = Boolean(panel) || seeking;
     if (!active || blocked.current) videoRef.current?.pause();
     return () => {
       activeRef.current = false;
       pauseOwnedVideo();
     };
-  }, [active, expanded, seeking, pauseOwnedVideo]);
+  }, [active, panel, seeking, pauseOwnedVideo]);
   useEffect(() => {
     if (!active) return;
-    onPanelChange(expanded);
+    onPanelChange(Boolean(panel));
     onSeekingChange(seeking);
     return () => {
       onPanelChange(false);
       onSeekingChange(false);
     };
-  }, [active, expanded, seeking, onPanelChange, onSeekingChange]);
+  }, [active, panel, seeking, onPanelChange, onSeekingChange]);
   const play = useFeedVideoPlayback({
     videoRef,
     active,
@@ -98,22 +99,25 @@ export function PresentationVideoSlide({
     time,
     duration,
   );
-  const changeExpanded = (value: boolean) => {
-    blocked.current = value;
-    if (value) {
+  const changePanel = (value: typeof panel) => {
+    blocked.current = Boolean(value) || seeking;
+    if (value && !panel) {
       resume.current = Boolean(videoRef.current && !videoRef.current.paused);
       videoRef.current?.pause();
     }
-    setExpanded(value);
-    if (!value && resume.current) requestAnimationFrame(() => void play());
+    setPanel(value);
+    if (!value && resume.current) {
+      resume.current = false;
+      requestAnimationFrame(() => void play());
+    }
   };
   const toggle = () => {
     if (suppressClick.current) {
       suppressClick.current = false;
       return;
     }
-    if (expanded) {
-      changeExpanded(false);
+    if (panel) {
+      changePanel(null);
       return;
     }
     if (videoRef.current?.paused) void commandsRef.current?.play();
@@ -131,7 +135,7 @@ export function PresentationVideoSlide({
     />
   );
   const finishSeek = () => {
-    blocked.current = expanded;
+    blocked.current = Boolean(panel);
     setSeeking(false);
     if (resume.current) void play();
     resume.current = false;
@@ -140,18 +144,19 @@ export function PresentationVideoSlide({
     <fieldset
       className={styles.stage}
       data-reels-active={active ? "true" : undefined}
-      data-reels-reading-open={expanded ? "true" : undefined}
+      data-reels-reading-open={panel ? "true" : undefined}
       aria-label="Vídeo atual"
       onKeyDown={(event) => {
-        if (event.key === "Escape" && expanded) {
+        if (event.key === "Escape" && panel) {
           event.preventDefault();
           event.stopPropagation();
-          changeExpanded(false);
+          changePanel(null);
         }
       }}
       onTouchStart={(event) => {
         suppressClick.current = false;
         if (
+          panel ||
           (event.target as HTMLElement).closest(
             "a,button:not([data-lectum-video-surface]),input,[data-reels-reading]",
           )
@@ -209,6 +214,9 @@ export function PresentationVideoSlide({
           <div className={styles.readingShade} data-panel="caption" aria-hidden="true" />
         ) : null}
         <ContentVideoHeader
+          preferenceContext={{ professionalId: item.author.id }}
+          preferencesOpen={active && panel === "preferences"}
+          onPreferencesChange={(open) => changePanel(open ? "preferences" : null)}
           backRef={active ? closeRef : undefined}
           disabled={false}
           contextAvailable={false}
@@ -217,7 +225,7 @@ export function PresentationVideoSlide({
           onBack={onClose}
           onToggleContext={() => {}}
         />
-        {!expanded && (paused || muted) ? (
+        {!panel && (paused || muted) ? (
           <button
             className={styles.center}
             type="button"
@@ -227,7 +235,7 @@ export function PresentationVideoSlide({
             {paused ? <Play aria-hidden /> : <VolumeX aria-hidden />}
           </button>
         ) : null}
-        {!expanded ? (
+        {!panel ? (
           <>
             <div className={styles.rail} data-reels-overlay>
               <PsychologistWhatsAppRedirectButton
@@ -257,7 +265,7 @@ export function PresentationVideoSlide({
                 <button
                   className={styles.caption}
                   type="button"
-                  onClick={() => changeExpanded(true)}
+                  onClick={() => changePanel("caption")}
                 >
                   <span>{item.content}</span>
                   <b>mais</b>
@@ -265,7 +273,7 @@ export function PresentationVideoSlide({
               ) : null}
             </div>
           </>
-        ) : (
+        ) : expanded ? (
           <div
             className={`${styles.reading} ${styles.expandedCaption}`}
             data-reels-reading
@@ -273,17 +281,13 @@ export function PresentationVideoSlide({
           >
             <div className={styles.readingHeading}>
               <div>{author}</div>
-              <button
-                className={styles.collapse}
-                type="button"
-                onClick={() => changeExpanded(false)}
-              >
+              <button className={styles.collapse} type="button" onClick={() => changePanel(null)}>
                 menos
               </button>
             </div>
             <ReadingText>{item.content}</ReadingText>
           </div>
-        )}
+        ) : null}
         <div className={styles.progress} data-seeking={seeking || undefined}>
           <div className={styles.progressTrack} aria-hidden="true">
             <span ref={progressFill} className={styles.progressFill} />
@@ -296,7 +300,7 @@ export function PresentationVideoSlide({
             max={duration || 1}
             step={0.1}
             value={Math.min(time, duration || 1)}
-            disabled={!duration || expanded}
+            disabled={!duration || Boolean(panel)}
             onPointerDown={(event) => {
               event.stopPropagation();
               event.currentTarget.setPointerCapture(event.pointerId);

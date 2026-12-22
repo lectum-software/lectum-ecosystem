@@ -1,5 +1,61 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-489: memoria da dobra carregada
+
+Capacidade negociada distingue retirada de uma exposicao de contato confirmado
+ao profissional. Clientes sem a capacidade preservam o contrato anterior.
+Retomada e avanco usam a mesma evidencia validada; uma entrega consumida em outra
+superficie pode ser retirada sem inventar rejeicao, interesse ou segunda chance.
+Interesse ja comprovado da dobra original permanece preservado.
+
+O cliente preserva o player atual, inclusive pausa, buffer e passagem entre
+inline e reels. Passagem real ou termino libera a protecao antes da deduplicacao
+da observacao; replay pode readquiri-la. O historico de renderizacao nao decide
+ranking nem autoriza contato. Retirar video nao equivale a excluir profissional.
+
+Interesse positivo de outra exposicao ainda nao e transferido para a original;
+memoria de visto nao substitui essa evidencia. Sem schema, novo layout ou flag.
+
+## Complemento TASK-487: consentimento na navegacao
+
+Todas as acoes internas de analytics verificam a permissao existente no servidor.
+O cliente confere a permissao antes de obter identidade e novamente ao enviar.
+Diretorio, perfil e instalacao PWA seguem o mesmo gate; cadastro ou escolha de
+temas nao autorizam medicao. Clientes antigos sem declaracao valida continuam
+navegando, mas nao geram esses eventos. Publicar backend antes do frontend.
+NAVIGATION_CONSENT_DB_TEST e opt-in de teste local, default false.
+
+## Complemento TASK-488: entrega de video dentro do post
+
+Endpoint privado aditivo emite recibo de exposicao somente depois de validar
+sessao, permissao, recurso publicado, midia disponivel e autor elegivel. Abrir
+um post nao conta como oportunidade. O endpoint depende das flags existentes
+de exposicoes e resultados; indisponibilidade da medicao nao impede assistir.
+
+Players inline e de discussao reutilizam o recibo valido do feed ou solicitam
+um recibo do post. Recibo fica vinculado ao recurso, titular, sessao e geracao
+do aprendizado; troca, revogacao e reset invalidam vinculos anteriores. Nenhuma
+identidade e inferida por fingerprint. O servidor permanece autoridade final.
+
+Recibo tardio troca apenas o observador de medicao, nao o ownership do player,
+posicao ou estado de pausa. As acoes confirmadas propagam a mesma atribuicao.
+Sem schema, pacote, novo layout ou ativacao produtiva.
+
+## Complemento TASK-486: preferencias no player de reels
+
+Reutilizar ContentPreferenceMenuItems e ReplyMenuSurface, inclusive portal no
+dialog nativo, sem nova persistencia. Menu entra no mesmo estado de painel que
+suspende reproducao e bloqueia navegacao por setas. Fechamento restaura foco e
+preserva pausa anterior. Apresentacao tem somente contexto de profissional.
+
+Ocultacao atua nas recomendacoes, nao apaga o catalogo explicitamente aberto
+dentro de um post nem altera a fila global. A fonte adaptativa e a fila existentes
+reavaliam as exclusoes, preservando IDs de exposicao dos itens restantes.
+Falha HTTP mantem menu e estado; sucesso usa a persistencia existente.
+
+REELS_PREFERENCES_DB_TEST e somente opt-in de teste local, default false. Sem
+flag funcional, schema, pacote, pixel ou nova categoria de permissao.
+
 ## Complemento TASK-485: fechamento atomico e retencao opt-in
 
 Snapshot v1 continua revisavel; v2 fecha um dia UTC com os resultados confirmados

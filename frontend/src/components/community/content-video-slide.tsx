@@ -43,7 +43,7 @@ import styles from "./content-video-viewer.module.css";
 import { useContentVideoProgress } from "./use-content-video-progress";
 import { useContentVideoReady } from "./use-content-video-ready";
 
-type Panel = "caption" | "parent" | "comments" | null;
+type Panel = "caption" | "parent" | "comments" | "preferences" | null;
 export const ContentVideoSlide = ({
   item,
   active,
@@ -366,6 +366,12 @@ export const ContentVideoSlide = ({
           <div className={styles.readingShade} data-panel={panel} aria-hidden="true" />
         ) : null}
         <ContentVideoHeader
+          preferenceContext={{
+            professionalId: item.author.role === "psicologo" ? item.author.id : undefined,
+            communityId: item.community.id,
+          }}
+          preferencesOpen={active && panel === "preferences"}
+          onPreferencesChange={(open) => changePanel(open ? "preferences" : null)}
           backRef={active ? closeRef : undefined}
           disabled={composerState.submitting}
           contextAvailable={Boolean(item.responding_to)}
