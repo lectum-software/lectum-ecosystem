@@ -19,6 +19,72 @@ const command = (action = "start") => ({
   ...(action === "advance" ? { revision: 0 } : {}),
 });
 
+test("all flow actions synchronize observations before selecting and re-read preferences", async () => {
+  for (const action of ["start", "resume", "advance"]) {
+    const order = [];
+    let themes = ["before"];
+    const client = createFeedFlowClient({
+      identity: () => identity,
+      themeCommunityIds: () => themes,
+      beforeRequest: async () => {
+        order.push("measurements");
+        themes = ["after"];
+      },
+      send: async (body) => {
+        order.push("selection");
+        assert.deepEqual(body.themeCommunityIds, ["after"]);
+        return { status: 200, data: { status: "pending" } };
+      },
+    });
+    await client.request(command(action));
+    assert.deepEqual(order, ["measurements", "selection"]);
+  }
+});
+
+test("changed ownership, revoked consent and abort during synchronization never send", async () => {
+  for (const mode of ["owner", "consent", "abort"]) {
+    let current = identity;
+    let calls = 0;
+    const controller = new AbortController();
+    const client = createFeedFlowClient({
+      identity: () => current,
+      beforeRequest: async () => {
+        if (mode === "owner") current = { ...identity, visitor_id: "other-visitor" };
+        if (mode === "consent") current = null;
+        if (mode === "abort") controller.abort();
+      },
+      send: async () => {
+        calls++;
+        return { status: 204, data: null };
+      },
+    });
+    assert.deepEqual(await client.request(command(), controller.signal), { status: "unavailable" });
+    assert.equal(calls, 0);
+  }
+});
+
+test("measurement failure preserves selection and lack of consent never synchronizes", async () => {
+  let current = identity;
+  let waits = 0;
+  let calls = 0;
+  const client = createFeedFlowClient({
+    identity: () => current,
+    beforeRequest: async () => {
+      waits++;
+      throw new Error("measurement unavailable");
+    },
+    send: async () => {
+      calls++;
+      return { status: 200, data: { status: "pending" } };
+    },
+  });
+  assert.deepEqual(await client.request(command()), { status: "pending" });
+  assert.equal(calls, 1);
+  current = null;
+  assert.deepEqual(await client.request(command()), { status: "unavailable" });
+  assert.equal(waits, 1);
+});
+
 test("explicit themes are sent only to home and re-read without persisting them in feed state", async () => {
   const sent = [];
   let themes = ["one", "one", "two"];

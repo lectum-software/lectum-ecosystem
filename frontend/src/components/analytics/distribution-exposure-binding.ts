@@ -3,6 +3,7 @@ import { hasInternalMeasurementConsent } from "@/components/privacy/internal-mea
 import { getBearerToken, getToken } from "@/hooks/cookies/token";
 import { getPublicApiSource } from "@/utils/public-asset-sources";
 import { createExposureTransport } from "./distribution-exposure-transport";
+import { waitForObservationDelivery } from "./distribution-observation-barrier";
 import {
   markDistributionObservationFinished,
   subscribeDistributionObservations,
@@ -55,6 +56,17 @@ const clearBindings = () => {
   }
   bindings.clear();
 };
+
+export async function settleDistributionObservations(signal: AbortSignal) {
+  if (signal.aborted) return;
+  const deliveries: Promise<unknown>[] = [];
+  for (const [exposureId, binding] of bindings) {
+    deliveries.push(settleDistributionExposure(exposureId));
+    const closing = binding.finalizer.pendingCompletion();
+    if (closing) deliveries.push(closing);
+  }
+  await waitForObservationDelivery(deliveries, signal);
+}
 
 // IDs come from the server delivery, never from a video URL or a browser-generated ID.
 export function bindDistributionExposure(

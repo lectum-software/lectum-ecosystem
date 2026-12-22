@@ -1,5 +1,13 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-475: sincronizacao limitada antes da selecao
+
+O cliente aguarda snapshots acumulados e fechamentos ja iniciados antes de
+consultar o fluxo. Nao fecha videos apenas por navegar. A espera tem teto
+tecnico de 1500ms e respeita abort/identidade; transporte continua independente
+apos timeout. Falha de telemetria nao bloqueia feed nem fabrica evidencia.
+Nao constitui garantia de entrega offline e nao altera a fila no cliente.
+
 ## Complemento TASK-474: fechamento fora da dobra
 
 Passagem/fim de video pode notificar /distribution-exposure/finish sem vinculo

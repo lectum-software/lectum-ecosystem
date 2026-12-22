@@ -1,4 +1,7 @@
-import { settleDistributionExposure } from "@/components/analytics/distribution-exposure-binding";
+import {
+  settleDistributionExposure,
+  settleDistributionObservations,
+} from "@/components/analytics/distribution-exposure-binding";
 import { distributionObservationFinished } from "@/components/analytics/distribution-observation-events";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { readGuestContentExclusions } from "@/components/content-preferences/guest-content-exclusions";
@@ -67,6 +70,7 @@ export function createCommunityFeedFlowController(stateId: string, context: Feed
 export function createCommunityFeedFlowClient() {
   return createFeedFlowClient({
     identity: currentFeedIdentity,
+    beforeRequest: settleDistributionObservations,
     exclusions: () =>
       getToken()
         ? { hiddenCommunityIds: [], hiddenProfessionalIds: [] }

@@ -3055,3 +3055,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 472 | [TASK-472 - Ordem pessoal sem excluir videos do catalogo](TASK-472-video-memory-ordering.md) | Validada localmente; sem ativacao |
 | 473 | [TASK-473 - Memoria entre superficies durante a rolagem](TASK-473-current-flow-video-memory.md) | Validada localmente; sem ativacao |
 | 474 | [TASK-474 - Fechamento de observacoes entre superficies](TASK-474-cross-surface-observation-close.md) | Validada localmente; sem ativacao |
+| 475 | [TASK-475 - Medicoes pendentes antes da selecao](TASK-475-feed-observation-barrier.md) | Validada localmente; sem ativacao |

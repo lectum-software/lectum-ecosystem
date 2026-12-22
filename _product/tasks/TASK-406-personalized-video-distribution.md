@@ -328,3 +328,11 @@ neutro; modal, pausa e troca de player nao fabricam pulo. 306 testes do modulo
 com PostgreSQL, 38 testes do cliente, Chrome real, check integral, builds dos
 dois apps e smoke backend aprovados. Sem ativacao ou publicacao. Sincronizacao
 na retomada, ciclo de reload e demais integracoes permanecem em andamento.
+
+## Progresso local TASK-475
+
+Consultas de inicio, retomada e avanco aguardam medicoes e fechamentos ja
+iniciados, com limite de 1500ms e nova validacao de identidade. Falha libera
+navegacao e nao cancela transporte nem cria penalidade. 43 testes de transporte,
+56 de fluxo, check integral e build frontend aprovados. Rede indisponivel ainda
+pode atrasar evidencia; nao ha garantia offline. Reload segue pendente.

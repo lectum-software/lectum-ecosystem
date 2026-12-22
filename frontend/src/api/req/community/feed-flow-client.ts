@@ -26,6 +26,7 @@ type Options = {
     assertCurrent: () => void,
   ) => Promise<{ status: number; data: unknown }>;
   timeoutMs?: number;
+  beforeRequest?: (signal: AbortSignal) => Promise<void>;
   themeCommunityIds?: () => readonly string[];
   exclusions?: () => {
     hiddenCommunityIds: readonly string[];
@@ -44,6 +45,7 @@ export function createFeedFlowClient({
   identity,
   send,
   timeoutMs = 10_000,
+  beforeRequest,
   themeCommunityIds,
   exclusions,
 }: Options) {
@@ -71,6 +73,12 @@ export function createFeedFlowClient({
       try {
         const request = Promise.resolve()
           .then(async (): Promise<FeedFlowResponse> => {
+            assertCurrent();
+            try {
+              await beforeRequest?.(controller.signal);
+            } catch {
+              // Measurement is optional; identity and cancellation remain mandatory.
+            }
             assertCurrent();
             const themes =
               parsed.data.context.surface === "home" ? themeCommunityIds?.() : undefined;

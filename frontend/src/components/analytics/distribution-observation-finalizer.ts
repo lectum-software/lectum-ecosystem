@@ -12,6 +12,9 @@ export function createObservationFinalizer(options: Options) {
   const controller = new AbortController();
   const permitted = () => !disposed && options.permitted();
   return {
+    pendingCompletion(): Promise<boolean> | null {
+      return pending;
+    },
     finish(): Promise<boolean> {
       if (!permitted()) return Promise.resolve(false);
       if (completed) return Promise.resolve(true);
