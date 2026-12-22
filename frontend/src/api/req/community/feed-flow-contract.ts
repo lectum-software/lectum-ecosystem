@@ -94,7 +94,7 @@ const post: z.ZodType<CommunityPost> = z.object({
     .array(author.pick({ id: true, name: true, avatar: true }))
     .optional(),
 });
-const video = z
+const postVideo = z
   .object({
     // Older backends omit this; never infer the batch from a revision or item count.
     batchNumber: z.number().int().min(1).max(2_147_483_647).optional(),
@@ -137,6 +137,30 @@ const video = z
       selected.media_url === item.post.media_url
     );
   });
+export const presentationVideo = z
+  .object({
+    batchNumber: z.number().int().min(1).max(2_147_483_647).optional(),
+    exposureId: z.string().uuid(),
+    professionalId: id,
+    postId: z.null(),
+    replyId: z.null(),
+    mediaId: z.null(),
+    kind: z.literal("presentation"),
+    presentation: z.object({
+      profileId: id,
+      mediaUrl: z.string().min(1),
+      bio: z.string(),
+      author,
+    }),
+  })
+  .refine(
+    (item) =>
+      item.presentation.author.id === item.professionalId &&
+      item.presentation.author.verified &&
+      item.presentation.author.role === "psicologo",
+  );
+export type FeedPresentationDelivery = z.infer<typeof presentationVideo>;
+const video = z.union([postVideo, presentationVideo]);
 const batch = z
   .object({
     status: z.enum(["ready", "exhausted"]),

@@ -39,6 +39,10 @@ const modules = {
     readFileSync(new URL("./content-video-feed-selection.ts", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
   ).outputText,
+  "./presentation-content-video": ts.transpileModule(
+    readFileSync(new URL("./presentation-content-video.ts", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText,
   "@/api/errors": ts.transpileModule(
     readFileSync(new URL("../../api/errors.ts", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },

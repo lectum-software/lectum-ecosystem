@@ -42,9 +42,7 @@ export const readContentVideoHistory = (
     return null;
   const request = saved.request;
   if (
-    !request ||
-    typeof request.initial?.postId !== "string" ||
-    !request.initial.postId ||
+    !request?.initial ||
     !Number.isFinite(request.initialTime) ||
     request.initialTime < 0 ||
     (request.watchedVideoKeys !== undefined &&
@@ -52,7 +50,24 @@ export const readContentVideoHistory = (
         !request.watchedVideoKeys.every((value: unknown) => typeof value === "string")))
   )
     return null;
-  return request;
+  if (request.initial.postId === null) {
+    const { presentation, mediaUrl, distributionExposureId } = request.initial;
+    if (
+      !presentation ||
+      typeof presentation.profileId !== "string" ||
+      !presentation.profileId ||
+      typeof mediaUrl !== "string" ||
+      !mediaUrl ||
+      presentation.mediaUrl !== mediaUrl ||
+      typeof distributionExposureId !== "string" ||
+      !distributionExposureId
+    )
+      return null;
+    // The queue resolves this identity against the current authoritative feed,
+    // never playing the payload from history without revalidation.
+    return request;
+  }
+  return typeof request.initial.postId === "string" && request.initial.postId ? request : null;
 };
 
 export const clearContentVideoHistory = () => {

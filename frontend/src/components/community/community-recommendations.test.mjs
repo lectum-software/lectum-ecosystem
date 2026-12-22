@@ -286,10 +286,9 @@ test("integration keeps home shelves outside posts and community shelf after the
     new URL("../../app/app/community/[slug]/views/community-detail.tsx", import.meta.url),
     "utf8",
   );
-  assert.match(
-    home,
-    /<Fragment key=\{adaptive.active \? adaptive.videos\[index\].exposureId : post.id\}>/,
-  );
+  assert.match(home, /<Fragment key=\{key\}>/);
+  assert.match(home, /rows.map\(\(\{ post, presentation, key, exposureId \}, index\)/);
+  assert.match(home, /feedContentRows\(posts, adaptive.active \? adaptive.videos : undefined\)/);
   assert.match(home, /!search.trim\(\)/);
   assert.match(home, /!selectedCommunitySlug/);
   assert.ok(

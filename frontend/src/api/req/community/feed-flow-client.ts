@@ -118,7 +118,11 @@ export function createFeedFlowClient({
               const context = body.context;
               if (
                 context.surface === "community" &&
-                data.videos.some((video) => video.post.community.slug !== context.communitySlug)
+                data.videos.some(
+                  (video) =>
+                    video.kind !== "presentation" &&
+                    video.post.community.slug !== context.communitySlug,
+                )
               )
                 return unavailable();
               if (

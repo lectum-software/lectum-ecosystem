@@ -180,7 +180,7 @@ export function useHomeThemeQuestion({
     () =>
       videos.map((video) => ({
         id: video.exposureId,
-        communityId: video.post.community.id,
+        communityId: video.kind === "presentation" ? null : video.post.community.id,
         batchNumber: video.batchNumber ?? 0,
       })),
     [videos],
@@ -253,7 +253,7 @@ export function useHomeThemeQuestion({
   return {
     containerRef,
     question:
-      owner && plan && video
+      owner && plan && video && video.kind !== "presentation"
         ? {
             key: `${owner}:${plan.afterContentId}`,
             afterContentId: plan.afterContentId,

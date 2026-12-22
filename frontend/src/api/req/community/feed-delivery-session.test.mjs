@@ -9,6 +9,33 @@ const video = (id, professionalId = id) => ({
   professionalId,
   post: { id: "same-post", community: { id: "theme" }, author: { id: professionalId } },
 });
+
+test("presentation stays in its own slot and obeys professional exclusions without a fake theme", async () => {
+  const h = harness();
+  const intro = {
+    exposureId: "intro",
+    professionalId: "a",
+    kind: "presentation",
+    postId: null,
+    replyId: null,
+    mediaId: null,
+    presentation: { profileId: "profile-a", mediaUrl: "/intro", bio: "", author: { id: "a" } },
+  };
+  h.result({ status: "ready", revision: 0, videos: [intro, video("b")] });
+  await h.session.start();
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.exposureId),
+    ["intro", "b"],
+  );
+  h.session.setExclusions({ professionalIds: [], communityIds: ["theme"] }, true);
+  assert.deepEqual(
+    h.session.getSnapshot().videos.map((v) => v.exposureId),
+    ["intro"],
+  );
+  h.session.setExclusions({ professionalIds: ["a"], communityIds: ["theme"] }, true);
+  assert.deepEqual(h.session.getSnapshot().videos, []);
+  assert.equal(h.observed.size, 0);
+});
 test("confirmed exclusions prune older batches and avatars without inventing observations", async () => {
   const h = harness();
   await h.session.start();

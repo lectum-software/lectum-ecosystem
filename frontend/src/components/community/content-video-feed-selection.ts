@@ -1,10 +1,12 @@
 import type { CommunityPost } from "@/api/generator/types/community";
 import type { PostContentVideo } from "@/api/generator/types/posts";
-import type { ContentVideoSourceEntry } from "./content-video-context";
+import type { FeedDeliveryVideo } from "@/api/req/community/feed-delivery-session";
+import type { ContentVideoSourceEntry, PostContentVideoSourceEntry } from "./content-video-context";
+import { presentationSourceEntry } from "./presentation-content-video";
 
 // Match the media actually rendered by the feed card, not every reply in its post.
-export function feedVideoEntries(posts: readonly CommunityPost[]): ContentVideoSourceEntry[] {
-  return posts.flatMap<ContentVideoSourceEntry>((post) => {
+export function feedVideoEntries(posts: readonly CommunityPost[]): PostContentVideoSourceEntry[] {
+  return posts.flatMap<PostContentVideoSourceEntry>((post) => {
     const base = { postId: post.id, communitySlug: post.community.slug };
     if (
       post.author.role === "paciente" ||
@@ -42,6 +44,8 @@ export function feedVideoEntries(posts: readonly CommunityPost[]): ContentVideoS
 }
 
 export function feedVideoEntryKey(entry: ContentVideoSourceEntry) {
+  if (entry.postId === null)
+    return JSON.stringify(["presentation", entry.presentation.profileId, entry.mediaUrl]);
   return JSON.stringify([
     entry.postId,
     entry.replyId ? "reply" : "post",
@@ -50,6 +54,13 @@ export function feedVideoEntryKey(entry: ContentVideoSourceEntry) {
 }
 
 export function matchesFeedVideoEntry(a: ContentVideoSourceEntry, b: ContentVideoSourceEntry) {
+  if (a.postId === null || b.postId === null)
+    return (
+      a.postId === null &&
+      b.postId === null &&
+      a.presentation.profileId === b.presentation.profileId &&
+      a.mediaUrl === b.mediaUrl
+    );
   if (a.postId !== b.postId || (a.replyId ?? null) !== (b.replyId ?? null)) return false;
   if (a.videoId && b.videoId) return a.videoId === b.videoId;
   if (a.mediaUrl && b.mediaUrl) return a.mediaUrl === b.mediaUrl;
@@ -57,6 +68,7 @@ export function matchesFeedVideoEntry(a: ContentVideoSourceEntry, b: ContentVide
 }
 
 export function selectFeedVideo(items: PostContentVideo[], entry: ContentVideoSourceEntry) {
+  if (entry.postId === null) return [];
   return items
     .filter((item) => {
       if (entry.videoId) return item.id === entry.videoId;
@@ -69,4 +81,14 @@ export function selectFeedVideo(items: PostContentVideo[], entry: ContentVideoSo
         ? { ...item, distribution_exposure_id: entry.distributionExposureId }
         : item,
     );
+}
+
+export function feedDeliveryEntries(
+  videos: readonly FeedDeliveryVideo[],
+): ContentVideoSourceEntry[] {
+  return videos.flatMap<ContentVideoSourceEntry>((video) =>
+    video.kind === "presentation"
+      ? [presentationSourceEntry(video)]
+      : feedVideoEntries([video.post]),
+  );
 }

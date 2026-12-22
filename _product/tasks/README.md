@@ -3062,4 +3062,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 479 | [TASK-479 - Medicao da apresentacao](TASK-479-presentation-measurement.md) | Validada localmente; sem ativacao |
 | 480 | [TASK-480 - Selecao da apresentacao](TASK-480-presentation-feed-selection.md) | Validada localmente; sem ativacao |
 | 481 | [TASK-481 - Contrato da apresentacao](TASK-481-presentation-feed-contract.md) | Validada localmente; sem ativacao |
-| 482 | [TASK-482 - Apresentacao no feed e reels](TASK-482-presentation-feed-ui.md) | Em implementacao local; sem ativacao |
+| 482 | [TASK-482 - Apresentacao no feed e reels](TASK-482-presentation-feed-ui.md) | Validada localmente; sem ativacao |
+| 483 | [TASK-483 - Medicao da apresentacao por superficie](TASK-483-presentation-surface-measurement.md) | Planejada; sem ativacao |

@@ -25,9 +25,14 @@ import {
   isCommunityFeedExhausted,
 } from "@/components/community/community-recommendations";
 import { CommunityRecommendationsCarousel } from "@/components/community/community-recommendations-carousel";
-import { feedVideoEntries } from "@/components/community/content-video-feed-selection";
+import {
+  feedDeliveryEntries,
+  feedVideoEntries,
+} from "@/components/community/content-video-feed-selection";
 import { ContentVideoScope } from "@/components/community/content-video-host";
+import { feedContentRows } from "@/components/community/feed-content-rows";
 import { FeedObservationBoundary } from "@/components/community/feed-observation-boundary";
+import { PresentationFeedCard } from "@/components/community/presentation-feed-card";
 import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
 import { filterContentPosts } from "@/components/content-preferences/content-exclusion-filter";
@@ -160,7 +165,7 @@ export const CommunityDetailLogic = ({
   const loadedPosts = useMemo(
     () =>
       adaptive.active
-        ? adaptive.videos.map((video) => video.post)
+        ? adaptive.videos.flatMap((video) => (video.kind === "presentation" ? [] : [video.post]))
         : filterContentPosts(flattenCommunityPostPages(postsQuery.data?.pages), exclusions, false),
     [adaptive.active, adaptive.videos, postsQuery.data?.pages, exclusions],
   );
@@ -170,6 +175,7 @@ export const CommunityDetailLogic = ({
   );
   const replyTip = usePsychologistReplyTip(sortedPosts, JSON.stringify([slug, postsQueryParams]));
   const posts = sort === "featured" ? sortedPosts : replyTip.posts;
+  const rows = feedContentRows(posts, adaptive.active ? adaptive.videos : undefined);
   const detailError = detail.isError ? resolveCommunityDetailError(detail.error) : null;
   const postsError = adaptive.active
     ? adaptive.error
@@ -225,7 +231,7 @@ export const CommunityDetailLogic = ({
   useCommunityFeedScrollRestoration({
     canLoadMore: Boolean(hasNextCommunityPostsPage),
     isLoadingMore: isFetchingNextCommunityPostsPage,
-    itemCount: posts.length,
+    itemCount: rows.length,
     onLoadMore: loadMoreCommunityPosts,
     ready: Boolean(community) && !isInitialPostsLoading && !postsError,
   });
@@ -449,7 +455,7 @@ export const CommunityDetailLogic = ({
               </InlineAlert>
             ) : null}
 
-            {!isInitialPostsLoading && !postsError && posts.length === 0 ? (
+            {!isInitialPostsLoading && !postsError && rows.length === 0 ? (
               <EmptyState
                 action={
                   hasCommunitySearchTerm ? (
@@ -484,7 +490,7 @@ export const CommunityDetailLogic = ({
               />
             ) : null}
 
-            {!isInitialPostsLoading && posts.length > 0 ? (
+            {!isInitialPostsLoading && rows.length > 0 ? (
               <ContentVideoScope
                 mode="feed"
                 selection="featured"
@@ -492,24 +498,27 @@ export const CommunityDetailLogic = ({
                 revision={
                   adaptive.active ? adaptive.revision : (postsQuery.data?.pages.length ?? 0)
                 }
-                entries={feedVideoEntries(posts)}
+                entries={
+                  adaptive.active ? feedDeliveryEntries(adaptive.videos) : feedVideoEntries(posts)
+                }
                 hasNextPage={Boolean(hasNextCommunityPostsPage)}
                 onLoadMore={() => fetchNextCommunityPostsPage()}
                 onVideoPassed={adaptive.active ? markDistributionObservationFinished : undefined}
               >
                 <div className="grid gap-4">
-                  {posts.map((post, index) => (
-                    <FeedObservationBoundary
-                      key={adaptive.active ? adaptive.videos[index].exposureId : post.id}
-                      exposureId={adaptive.active ? adaptive.videos[index].exposureId : undefined}
-                    >
-                      <PostCard
-                        onShare={sharePost}
-                        post={post}
-                        replyTipTarget={post.id === replyTip.targetPostId}
-                        onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
-                        showCommunityHeader={false}
-                      />
+                  {rows.map(({ post, presentation, key, exposureId }) => (
+                    <FeedObservationBoundary key={key} exposureId={exposureId}>
+                      {presentation ? (
+                        <PresentationFeedCard delivery={presentation} />
+                      ) : post ? (
+                        <PostCard
+                          onShare={sharePost}
+                          post={post}
+                          replyTipTarget={post.id === replyTip.targetPostId}
+                          onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
+                          showCommunityHeader={false}
+                        />
+                      ) : null}
                     </FeedObservationBoundary>
                   ))}
                 </div>

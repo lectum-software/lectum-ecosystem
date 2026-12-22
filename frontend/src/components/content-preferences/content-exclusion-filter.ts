@@ -20,6 +20,9 @@ export function contentExclusionFilter(value: ContentExclusions, home: boolean) 
   const professionals = new Set(value.professionalIds);
   const communities = new Set(home ? value.communityIds : []);
   return {
+    allowsProfessional(professionalId: string) {
+      return !professionals.has(professionalId);
+    },
     allows(post: CommunityPost, professionalId?: string) {
       return (
         !communities.has(post.community.id) &&

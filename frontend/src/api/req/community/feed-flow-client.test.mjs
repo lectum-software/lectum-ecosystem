@@ -5,8 +5,81 @@ import test from "node:test";
 
 const { createFeedFlowClient } = await import("./feed-flow-client.ts");
 const { feedFlowResponseSchema } = await import("./feed-flow-contract.ts");
+const { feedContentRows } = await import("../../../components/community/feed-content-rows.ts");
+const { feedDeliveryEntries } = await import(
+  "../../../components/community/content-video-feed-selection.ts"
+);
 
 const stateId = randomUUID();
+const presentation = () => ({
+  kind: "presentation",
+  exposureId: randomUUID(),
+  professionalId: "professional",
+  postId: null,
+  replyId: null,
+  mediaId: null,
+  batchNumber: 3,
+  presentation: {
+    profileId: "profile",
+    mediaUrl: "/video/intro",
+    bio: "Public bio",
+    author: {
+      id: "professional",
+      name: "Professional",
+      avatar: null,
+      role: "psicologo",
+      type_label: "Psicólogo",
+      crp: null,
+      verified: true,
+      featured_badge: null,
+      whatsapp_name: null,
+      whatsapp_url: null,
+    },
+  },
+});
+
+test("presentation contract is independent from posts and works in community context", async () => {
+  const delivery = presentation();
+  const data = { status: "ready", stateId, revision: 0, videos: [delivery] };
+  assert.equal(feedFlowResponseSchema.safeParse(data).success, true);
+  for (const alter of [
+    (v) => {
+      v.professionalId = "other";
+    },
+    (v) => {
+      v.postId = "invented";
+    },
+    (v) => {
+      v.presentation.author.verified = false;
+    },
+    (v) => {
+      v.presentation.author.role = "paciente";
+    },
+  ]) {
+    const invalid = structuredClone(data);
+    alter(invalid.videos[0]);
+    assert.equal(feedFlowResponseSchema.safeParse(invalid).success, false);
+  }
+  const client = createFeedFlowClient({
+    identity: () => identity,
+    send: async () => ({ status: 200, data }),
+  });
+  const result = await client.request({
+    ...command(),
+    context: { surface: "community", communitySlug: "anxiety" },
+  });
+  assert.equal(result.status, "ready");
+  assert.equal(result.videos[0].kind, "presentation");
+  assert.equal("post" in result.videos[0], false);
+  const rows = feedContentRows([], result.videos);
+  assert.equal(rows[0].key, delivery.exposureId);
+  assert.equal(rows[0].post, null);
+  assert.deepEqual(rows[0].presentation, result.videos[0]);
+  const entries = feedDeliveryEntries(result.videos);
+  assert.equal(entries[0].postId, null);
+  assert.equal(entries[0].mediaUrl, delivery.presentation.mediaUrl);
+  assert.equal(entries[0].distributionExposureId, delivery.exposureId);
+});
 const identity = {
   scope: "user:one:allowed",
   visitor_id: "visitor-111",

@@ -2,8 +2,9 @@
 
 import { createContext, type ReactNode, useContext } from "react";
 import { TranscriptScope } from "@/components/video-captions/transcript";
+import type { PresentationVideoSourceEntry } from "./presentation-content-video";
 
-export type ContentVideoSourceEntry = {
+export type PostContentVideoSourceEntry = {
   distributionExposureId?: string;
   postId: string;
   communitySlug?: string;
@@ -11,6 +12,7 @@ export type ContentVideoSourceEntry = {
   replyId?: string | null;
   mediaUrl?: string | null;
 };
+export type ContentVideoSourceEntry = PostContentVideoSourceEntry | PresentationVideoSourceEntry;
 export type ContentVideoRequest = {
   initial: ContentVideoSourceEntry;
   initialTime?: number;

@@ -18,6 +18,7 @@ import {
   invalidateContentVideoDiscussion,
   updateContentVideoInteractionState,
 } from "./content-video-queue-interactions";
+import { presentationContentVideo } from "./presentation-content-video";
 
 export { contentVideoKey } from "./content-video-queue-interactions";
 
@@ -94,12 +95,16 @@ export const useContentVideoQueue = (
     const active = items[index];
     const remaining = items.filter(
       (item) =>
-        (source.mode === "discussion" && item.post_id === initial.postId) ||
+        (source.mode === "discussion" &&
+          item.post_id !== null &&
+          item.post_id === initial.postId) ||
         source.entries.some(
           (entry) =>
             entry.postId === item.post_id &&
             (entry.replyId ?? null) === (item.reply_id ?? null) &&
-            entry.mediaUrl === item.media_url,
+            entry.mediaUrl === item.media_url &&
+            (entry.postId !== null ||
+              (item.post_id === null && entry.presentation.profileId === item.profile_id)),
         ),
     );
     if (remaining.length !== items.length) {
@@ -151,7 +156,8 @@ export const useContentVideoQueue = (
           : `${entry.postId}:${scope.mode === "profile" ? (entry.replyId ?? "post") : "discussion"}`;
       if (featured && state.page === 1 && state.visited.size === 0) {
         const selected = scope.entries.find((entry) => matchesFeedVideoEntry(entry, state.entry));
-        if (selected) state.entry = { ...selected, ...state.entry };
+        if (selected)
+          state.entry = { ...selected, videoId: state.entry.videoId ?? selected.videoId };
         if (selected && scope.authoritative) {
           // Opening a later highlight explicitly passes earlier entries, without
           // inventing playback evidence or a negative-interest signal.
@@ -225,7 +231,10 @@ export const useContentVideoQueue = (
           }
           continuation.current ??= createContentVideoCommunityContinuation(
             scope.mode === "feed"
-              ? interactionStateRef.current.items.at(-1)?.community.slug
+              ? (() => {
+                  const last = interactionStateRef.current.items.at(-1);
+                  return last?.post_id ? last.community.slug : undefined;
+                })()
               : undefined,
             featured,
           );
@@ -254,6 +263,24 @@ export const useContentVideoQueue = (
         return;
       }
       requestedVideo = true;
+      if (state.entry.postId === null) {
+        // A history entry is not authority to replay a stale presentation.
+        const current = scope.entries.find((entry) => matchesFeedVideoEntry(entry, state.entry));
+        if (current?.postId === null && scope.authoritative) {
+          const item = presentationContentVideo(current);
+          const key = contentVideoKey(item);
+          if (!excluded.current.has(key) && !state.seen.has(key)) {
+            state.seen.add(key);
+            setInteractionState((previous) =>
+              appendContentVideoPage(previous, [item], requestedRevision),
+            );
+          } else scope.onVideoPassed?.(current.distributionExposureId);
+        }
+        state.done = true;
+        state.visited.add(entryKey(state.entry));
+        progressed = true;
+        return;
+      }
       const result = await getPostContentVideos(state.entry.postId, {
         limit: 20,
         ...(!state.nextCursor && scope.orderToken && scope.entries[0]?.postId === state.entry.postId

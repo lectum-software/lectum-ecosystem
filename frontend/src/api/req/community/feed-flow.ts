@@ -86,6 +86,11 @@ export function createCommunityFeedFlowClient() {
       return preferences?.action === "select" ? preferences.communityIds : [];
     },
     send: (body, signal, assertCurrent) =>
-      sendFeedFlowRequest("/api/private/community/feed/distribution", body, signal, assertCurrent),
+      sendFeedFlowRequest(
+        "/api/private/community/feed/distribution?presentation=v1",
+        body,
+        signal,
+        assertCurrent,
+      ),
   });
 }

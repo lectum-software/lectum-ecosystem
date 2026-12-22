@@ -22,7 +22,7 @@ export const ContentVideoHeader = ({
   contextChanged: boolean;
   onBack: () => void;
   onToggleContext: () => void;
-  onCreate: () => void;
+  onCreate?: () => void;
 }) => (
   <div className={styles.top}>
     <button
@@ -47,16 +47,20 @@ export const ContentVideoHeader = ({
     ) : (
       <span />
     )}
-    <button
-      className={controls.create}
-      aria-label="Criar publicação"
-      title="Criar publicação"
-      data-reels-create-post
-      disabled={disabled}
-      onClick={onCreate}
-      type="button"
-    >
-      <Plus aria-hidden />
-    </button>
+    {onCreate ? (
+      <button
+        className={controls.create}
+        aria-label="Criar publicação"
+        title="Criar publicação"
+        data-reels-create-post
+        disabled={disabled}
+        onClick={onCreate}
+        type="button"
+      >
+        <Plus aria-hidden />
+      </button>
+    ) : (
+      <span />
+    )}
   </div>
 );

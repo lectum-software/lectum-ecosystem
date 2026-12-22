@@ -118,3 +118,20 @@ test("limits are configurable without mutating the approved defaults", () => {
   );
   assert.equal(DEFAULT_THEME_QUESTION_LIMITS.contentGap, 5);
 });
+
+test("presentations count toward spacing but never supply an invented theme", () => {
+  const result = planContextualThemeQuestion(
+    input({
+      contents: [
+        content(0, 3, null),
+        content(1, 3, null),
+        content(2, 3, null),
+        content(3, 3, null),
+        content(4, 3, "real-theme"),
+      ],
+      otherPromptPositions: [0],
+    }),
+  );
+  assert.deepEqual(result, { afterContentId: "4", communityId: "real-theme", contentPosition: 5 });
+  assert.equal(planContextualThemeQuestion(input({ contents: [content(0, 3, null)] })), null);
+});

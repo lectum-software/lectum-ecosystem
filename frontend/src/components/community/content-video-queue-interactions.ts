@@ -1,12 +1,17 @@
 import type { PostContentVideo } from "@/api/generator/types/posts";
+import type { ContentVideoItem, PresentationContentVideo } from "./presentation-content-video";
 
 export const contentVideoKey = (
-  item: Pick<PostContentVideo, "id" | "post_id" | "reply_id" | "media_item_id">,
+  item:
+    | Pick<PostContentVideo, "id" | "post_id" | "reply_id" | "media_item_id">
+    | PresentationContentVideo,
 ) =>
-  `${item.post_id}:${item.reply_id ? `reply:${item.reply_id}` : `post:${item.media_item_id ?? item.id}`}`;
+  item.post_id === null
+    ? JSON.stringify(["presentation", item.profile_id, item.media_url])
+    : `${item.post_id}:${item.reply_id ? `reply:${item.reply_id}` : `post:${item.media_item_id ?? item.id}`}`;
 
 export type ContentVideoInteractionState = {
-  items: PostContentVideo[];
+  items: ContentVideoItem[];
   revision: number;
   staleInteractions: Record<string, number>;
   discussionRevisions?: Record<string, number>;
@@ -31,11 +36,12 @@ export const invalidateContentVideoDiscussion = (
 
 export const appendContentVideoPage = (
   state: ContentVideoInteractionState,
-  added: PostContentVideo[],
+  added: ContentVideoItem[],
   requestedRevision: number,
 ): ContentVideoInteractionState => {
   const staleInteractions = { ...state.staleInteractions };
   for (const item of added) {
+    if (item.post_id === null) continue;
     const revision = state.discussionRevisions?.[item.post_id] ?? 0;
     if (revision > requestedRevision) staleInteractions[contentVideoKey(item)] = revision;
   }
@@ -50,7 +56,7 @@ export const updateContentVideoInteractionState = (
   revalidatedRevision?: number,
 ): ContentVideoInteractionState => {
   const target = state.items.find((item) => contentVideoKey(item) === key);
-  if (!target) return state;
+  if (!target || target.post_id === null) return state;
   if (
     revalidatedRevision !== undefined &&
     (state.staleInteractions[key] ?? 0) !== revalidatedRevision
@@ -63,7 +69,7 @@ export const updateContentVideoInteractionState = (
   const revision = state.revision + (countChanged ? 1 : 0);
   const staleInteractions = { ...state.staleInteractions };
   const items = state.items.map((item) => {
-    if (item.post_id !== target.post_id) return item;
+    if (item.post_id === null || item.post_id !== target.post_id) return item;
     const itemKey = contentVideoKey(item);
     if (
       itemKey === key ||

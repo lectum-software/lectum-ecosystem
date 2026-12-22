@@ -3,7 +3,7 @@
 import { markDistributionObservationFinished } from "@/components/analytics/distribution-observation-events";
 import { useContentExclusions } from "@/components/content-preferences/use-content-exclusions";
 import type { ContentVideoSource, ContentVideoSourceEntry } from "./content-video-context";
-import { feedVideoEntries } from "./content-video-feed-selection";
+import { feedDeliveryEntries } from "./content-video-feed-selection";
 import { useAdaptiveCommunityFeed } from "./use-adaptive-community-feed";
 
 export function useDiscussionVideoSource(
@@ -30,10 +30,7 @@ export function useDiscussionVideoSource(
     authoritative: true,
     pending: adaptive.probing,
     revision: adaptive.revision,
-    entries: [
-      ...(resumedOutsidePost ? [] : [initial]),
-      ...feedVideoEntries(adaptive.videos.map((video) => video.post)),
-    ],
+    entries: [...(resumedOutsidePost ? [] : [initial]), ...feedDeliveryEntries(adaptive.videos)],
     hasNextPage: adaptive.probing || adaptive.hasNext,
     onLoadMore: adaptive.loadMore,
     onVideoPassed: markDistributionObservationFinished,

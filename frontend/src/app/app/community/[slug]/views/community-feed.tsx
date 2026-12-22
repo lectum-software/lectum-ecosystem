@@ -22,9 +22,14 @@ import {
   communityCarouselOffset,
 } from "@/components/community/community-recommendations";
 import { CommunityRecommendationsCarousel } from "@/components/community/community-recommendations-carousel";
-import { feedVideoEntries } from "@/components/community/content-video-feed-selection";
+import {
+  feedDeliveryEntries,
+  feedVideoEntries,
+} from "@/components/community/content-video-feed-selection";
 import { ContentVideoScope } from "@/components/community/content-video-host";
+import { feedContentRows } from "@/components/community/feed-content-rows";
 import { FeedObservationBoundary } from "@/components/community/feed-observation-boundary";
+import { PresentationFeedCard } from "@/components/community/presentation-feed-card";
 import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
 import { filterContentPosts } from "@/components/content-preferences/content-exclusion-filter";
@@ -175,7 +180,7 @@ export const CommunityFeedLogic = ({
   const loadedPosts = useMemo(
     () =>
       adaptive.active
-        ? adaptive.videos.map((video) => video.post)
+        ? adaptive.videos.flatMap((video) => (video.kind === "presentation" ? [] : [video.post]))
         : filterContentPosts(
             flattenCommunityPostPages(feed.data?.pages),
             exclusions,
@@ -185,6 +190,7 @@ export const CommunityFeedLogic = ({
   );
   const replyTip = usePsychologistReplyTip(loadedPosts, JSON.stringify(query));
   const posts = loadedPosts;
+  const rows = feedContentRows(posts, adaptive.active ? adaptive.videos : undefined);
   const errorMessage = adaptive.active
     ? adaptive.error
       ? "Não foi possível carregar os próximos vídeos."
@@ -212,12 +218,12 @@ export const CommunityFeedLogic = ({
   const carouselPositions = useMemo(() => {
     if (!showRecommendations || !recommendations.length) return [];
     // Include the next known carousel even before its contents have been loaded.
-    return Array.from({ length: posts.length + (hasNextFeedPage ? 5 : 0) }, (_, index) => index)
+    return Array.from({ length: rows.length + (hasNextFeedPage ? 5 : 0) }, (_, index) => index)
       .filter(
-        (index) => communityCarouselOffset(index, posts.length, hasNextFeedPage === false) !== null,
+        (index) => communityCarouselOffset(index, rows.length, hasNextFeedPage === false) !== null,
       )
       .map((index) => index + 1);
-  }, [showRecommendations, recommendations.length, posts.length, hasNextFeedPage]);
+  }, [showRecommendations, recommendations.length, rows.length, hasNextFeedPage]);
   const { containerRef: themeQuestionContainerRef, question: themeQuestion } = useHomeThemeQuestion(
     {
       enabled:
@@ -249,7 +255,7 @@ export const CommunityFeedLogic = ({
   useCommunityFeedScrollRestoration({
     canLoadMore: Boolean(hasNextFeedPage),
     isLoadingMore: isFetchingNextFeedPage,
-    itemCount: posts.length,
+    itemCount: rows.length,
     onLoadMore: loadMoreFeedPosts,
     ready: !isInitialFeedLoading && !errorMessage,
   });
@@ -402,7 +408,7 @@ export const CommunityFeedLogic = ({
           </InlineAlert>
         ) : null}
 
-        {!isInitialFeedLoading && !errorMessage && posts.length === 0 ? (
+        {!isInitialFeedLoading && !errorMessage && rows.length === 0 ? (
           <EmptyState
             action={
               hasNoFollowedCommunities ? (
@@ -433,40 +439,47 @@ export const CommunityFeedLogic = ({
           />
         ) : null}
 
-        {!isInitialFeedLoading && posts.length > 0 ? (
+        {!isInitialFeedLoading && rows.length > 0 ? (
           <ContentVideoScope
             mode="feed"
             selection="featured"
             authoritative={adaptive.active}
             revision={adaptive.active ? adaptive.revision : (feed.data?.pages.length ?? 0)}
-            entries={feedVideoEntries(posts)}
+            entries={
+              adaptive.active ? feedDeliveryEntries(adaptive.videos) : feedVideoEntries(posts)
+            }
             hasNextPage={Boolean(hasNextFeedPage)}
             onLoadMore={() => fetchNextFeedPage()}
             onVideoPassed={adaptive.active ? markDistributionObservationFinished : undefined}
           >
             <div ref={themeQuestionContainerRef} className="grid gap-4">
-              {posts.map((post, index) => {
+              {rows.map(({ post, presentation, key, exposureId }, index) => {
                 const offset = communityCarouselOffset(
                   index,
-                  posts.length,
+                  rows.length,
                   hasNextFeedPage === false,
                 );
                 return (
-                  <Fragment key={adaptive.active ? adaptive.videos[index].exposureId : post.id}>
+                  <Fragment key={key}>
                     <div data-theme-feed-position={index + 1}>
-                      <FeedObservationBoundary
-                        exposureId={adaptive.active ? adaptive.videos[index].exposureId : undefined}
-                      >
-                        <PostCard
-                          onShare={sharePost}
-                          post={post}
-                          replyTipTarget={post.id === replyTip.targetPostId}
-                          onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
-                        />
+                      <FeedObservationBoundary exposureId={exposureId}>
+                        {presentation ? (
+                          <PresentationFeedCard delivery={presentation} />
+                        ) : post ? (
+                          <PostCard
+                            onShare={sharePost}
+                            post={post}
+                            replyTipTarget={post.id === replyTip.targetPostId}
+                            onOpen={
+                              post.id === replyTip.targetPostId ? replyTip.dismiss : undefined
+                            }
+                          />
+                        ) : null}
                       </FeedObservationBoundary>
                     </div>
                     {adaptive.active &&
-                    themeQuestion?.afterContentId === adaptive.videos[index].exposureId ? (
+                    themeQuestion &&
+                    themeQuestion?.afterContentId === exposureId ? (
                       <ContextualThemeQuestion
                         key={themeQuestion.key}
                         communityName={themeQuestion.communityName}

@@ -35,9 +35,16 @@ export function createFeedDeliverySession(
   let current: FeedDeliveryVideo[] = [];
   let exclusionsKey = contentExclusionsKey(EMPTY_CONTENT_EXCLUSIONS);
   let filter = contentExclusionFilter(EMPTY_CONTENT_EXCLUSIONS, true);
-  const allowed = (video: FeedDeliveryVideo) => filter.allows(video.post, video.professionalId);
-  const visible = (videos: FeedDeliveryVideo[]) =>
-    videos.filter(allowed).map((video) => ({ ...video, post: filter.project(video.post) }));
+  const allowed = (video: FeedDeliveryVideo) =>
+    video.kind === "presentation"
+      ? filter.allowsProfessional(video.professionalId)
+      : filter.allows(video.post, video.professionalId);
+  const visible = (videos: FeedDeliveryVideo[]): FeedDeliveryVideo[] =>
+    videos
+      .filter(allowed)
+      .map((video) =>
+        video.kind === "presentation" ? video : { ...video, post: filter.project(video.post) },
+      );
   let busy = false;
   let disposed = false;
   let requested = false;

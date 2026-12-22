@@ -12,7 +12,7 @@ export const DEFAULT_THEME_QUESTION_LIMITS: ThemeQuestionLimits = Object.freeze(
 
 export type ThemeQuestionContent = Readonly<{
   id: string;
-  communityId: string;
+  communityId: string | null;
   batchNumber: number;
 }>;
 
@@ -48,7 +48,7 @@ export function planContextualThemeQuestion(
     input.contents.some(
       (content) =>
         !content.id ||
-        !content.communityId ||
+        (content.communityId !== null && !content.communityId) ||
         !count(content.batchNumber) ||
         content.batchNumber < 1,
     ) ||
@@ -58,6 +58,7 @@ export function planContextualThemeQuestion(
 
   for (const [index, content] of input.contents.entries()) {
     if (
+      content.communityId === null ||
       content.batchNumber < limits.firstBatch ||
       input.hiddenCommunityIds.has(content.communityId) ||
       input.selectedCommunityIds.has(content.communityId) ||

@@ -2,6 +2,79 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 export function registerFeedSelectionCases({ getPage, wait }) {
+  test("presentation uses authoritative identity and preserves surrounding post order", async () => {
+    const page = getPage();
+    await page.evaluate(() => {
+      const entry = {
+        postId: null,
+        mediaUrl: "/video/intro",
+        distributionExposureId: "intro-exposure",
+        presentation: {
+          profileId: "profile-a",
+          mediaUrl: "/video/intro",
+          bio: "Real bio",
+          author: { id: "a" },
+        },
+      };
+      responses["q:1"] = response([video("q", "b")]);
+      window.adaptiveSource = {
+        mode: "feed",
+        selection: "featured",
+        authoritative: true,
+        hasNextPage: false,
+        entries: [entry, { postId: "q", mediaUrl: "/video/b" }],
+      };
+      mount(
+        { ...entry, presentation: { ...entry.presentation, bio: "Stale history" } },
+        window.adaptiveSource,
+      );
+    });
+    await wait(() => queue.items.length === 2);
+    assert.deepEqual(await page.evaluate(() => queue.items.map((item) => item.post_id)), [
+      null,
+      "q",
+    ]);
+    assert.equal(await page.evaluate(() => queue.items[0].content), "Real bio");
+    assert.equal(await page.evaluate(() => calls.some((call) => call.postId === null)), false);
+    await page.evaluate(() =>
+      setSource({
+        ...window.adaptiveSource,
+        revision: 1,
+        entries: [window.adaptiveSource.entries[1]],
+      }),
+    );
+    await wait(() => queue.items.length === 1);
+    assert.equal(await page.evaluate(() => queue.items[0].id), "b");
+  });
+
+  test("presentation absent from current source cannot be revived by history", async () => {
+    const page = getPage();
+    await page.evaluate(() => {
+      mount(
+        {
+          postId: null,
+          mediaUrl: "/video/removed",
+          distributionExposureId: "old",
+          presentation: {
+            profileId: "removed",
+            mediaUrl: "/video/removed",
+            bio: "",
+            author: { id: "a" },
+          },
+        },
+        {
+          mode: "feed",
+          selection: "featured",
+          authoritative: true,
+          hasNextPage: false,
+          entries: [],
+        },
+      );
+    });
+    await wait(() => queue.ended);
+    assert.deepEqual(await page.evaluate(() => queue.items), []);
+    assert.deepEqual(await page.evaluate(() => calls), []);
+  });
   test("opening a later adaptive highlight neutrally passes earlier entries, not the selected video", async () => {
     const page = getPage();
     await page.evaluate(() => {

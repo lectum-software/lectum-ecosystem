@@ -395,3 +395,13 @@ anteriores preservam o contrato de posts. Midia e perfil revalidados antes da
 entrega. 87 testes focados e 336 testes do modulo PostgreSQL passaram; check
 raiz, build e smoke compilado 0.1.1027 aprovados. Sem push/deploy ou ativacao.
 Player e entrega visual em andamento na TASK-482; consolidacao ainda pendente.
+
+## Progresso local TASK-482
+
+Apresentacao integrada ao parser, card real, lista mista e reels, preservando
+ordem, perfil/favorito/WhatsApp e consentimento. Historico antigo nao restaura
+midia fora da entrega atual. Chrome real 390/1440 com API e PostgreSQL isolados
+validou terceira dobra, reproducao e fechamento. Check raiz integral e build
+frontend 0.1.1028 aprovados; build local precisou de heap de 4096 MB.
+Sem push/deploy ou ativacao. Medicao das superficies de diretorio/perfil segue
+na TASK-483; fechamento da consolidacao de 90 dias continua pendente.

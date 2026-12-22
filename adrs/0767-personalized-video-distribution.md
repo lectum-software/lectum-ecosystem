@@ -1,5 +1,25 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-482: apresentacao nos consumidores reais
+
+O frontend solicita presentation=v1 e conserva a ordem da entrega em uma lista
+mista, sem converter perfis em posts. Card e reels reutilizam tipografia, autor,
+favorito, WhatsApp e player existentes. A apresentacao nao recebe comunidade,
+votos, comentarios ou rota de post ficticios. O menu do card permite ocultar o
+profissional e acessar preferencias. A pergunta de tema conta a posicao da
+apresentacao para espacamento, mas nao inventa tema para ela.
+
+Medicao associa a exposicao real ao elemento de video sob a permissao vigente.
+Visita ao perfil, favorito e contato usam os mecanismos comuns de atribuicao.
+Historico do navegador guarda identidade, mas a fila resolve os dados contra a
+entrega atual: uma apresentacao removida nao volta por um payload antigo.
+Pruning preserva as outras respostas e nao consulta endpoint com post nulo.
+
+Sem migration, dependencia ou env nova. Flags seguem desligadas; capacidade
+nao ativa distribuicao. Backend antigo pode ignorar a query e entregar posts.
+Rollback remove a capacidade do cliente sem apagar dados. Preview aprovado e
+componentes reais foram usados, pois Builder nao esta disponivel neste ambiente.
+
 ## Complemento TASK-481: capacidade de apresentacao negociada
 
 A query presentation=v1 habilita o tipo presentation tanto na selecao quanto
