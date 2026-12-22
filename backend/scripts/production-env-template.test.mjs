@@ -156,6 +156,8 @@ test("todas as envs canonicas estao cobertas ou excluidas com justificativa expl
     "LECTUM_REFERRAL_SANDBOX_SMOKE",
     "LECTUM_REFERRAL_TRIAL_SMOKE",
     "WHATSAPP_CONSENT_DB_TEST",
+    // Navigation consent integration uses only the isolated local PostgreSQL.
+    "NAVIGATION_CONSENT_DB_TEST",
     "PRICING_NOTICE_DB_TEST",
     "THEME_PREFERENCES_DB_TEST",
     "DISTRIBUTION_RESULTS_DB_TEST",

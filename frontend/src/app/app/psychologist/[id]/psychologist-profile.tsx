@@ -15,6 +15,7 @@ import type { PostListPost } from "@/api/generator/types/posts";
 import type { ImportantActionTrackingRequest } from "@/api/req/analytics";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
+import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
 import { PublicTestimonials as ReviewsTab } from "@/components/reviews/public-testimonials";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -160,6 +161,7 @@ export const PsychologistProfileLogic = () => {
       if (isReadOnly || !loadedProfileId || loadedProfileId !== id) return;
       if (currentUser?.id === loadedProfileId) return;
 
+      if (!hasInternalMeasurementConsent()) return;
       const analyticsIdentity = getOrCreateAnalyticsIdentity();
       if (!analyticsIdentity) return;
 
@@ -171,6 +173,7 @@ export const PsychologistProfileLogic = () => {
       void importantActionTracking
         .mutateAsync({
           action_type: actionType,
+          measurement_allowed: true,
           display_mode: getDisplayMode(),
           occurred_at: new Date().toISOString(),
           page_kind: "psychologist_profile",

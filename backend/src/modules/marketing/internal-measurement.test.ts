@@ -51,14 +51,30 @@ test("missing or refused browser choice never reads account consent", async () =
   }
 });
 
-test("refused WhatsApp action never creates or links analytics records", async (t) => {
+test("refused actions never create or link analytics records", async (t) => {
   const session = t.mock.method(ImportantActionRepository.prototype, "upsertSession", async () => {
     assert.fail("refused measurement must not write a session");
   });
-  for (const action_type of ["whatsapp_click", "psychologist_video_whatsapp_click"]) {
-    for (const measurement_allowed of [undefined, false]) {
-      const result = await store({ b: { action_type, measurement_allowed } } as unknown as Request);
-      assert.equal(result.data.tracked, false);
+  for (const action_type of [
+    "whatsapp_click",
+    "psychologist_video_whatsapp_click",
+    "psychologist_directory_filter_search",
+    "psychologist_profile_publications_tab_open",
+    "psychologist_profile_reviews_tab_open",
+    "psychologist_video_favorite",
+    "psychologist_video_profile_access",
+    "psychologist_video_share",
+    "pwa_install_prompt_accepted",
+    "pwa_installed",
+  ]) {
+    for (const auth of [undefined, { id: "account" }]) {
+      for (const measurement_allowed of [undefined, false]) {
+        const result = await store({
+          auth,
+          b: { action_type, measurement_allowed },
+        } as unknown as Request);
+        assert.equal(result.data.tracked, false);
+      }
     }
   }
   assert.equal(session.mock.callCount(), 0);

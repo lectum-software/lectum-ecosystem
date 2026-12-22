@@ -24,6 +24,8 @@ Diretorio, perfil e instalacao PWA seguem o mesmo gate; cadastro ou escolha de
 temas nao autorizam medicao. Clientes antigos sem declaracao valida continuam
 navegando, mas nao geram esses eventos. Publicar backend antes do frontend.
 NAVIGATION_CONSENT_DB_TEST e opt-in de teste local, default false.
+O teste de cobertura do template produtivo exclui esse opt-in explicitamente;
+nao configura nem habilita coleta em producao.
 
 ## Complemento TASK-488: entrega de video dentro do post
 

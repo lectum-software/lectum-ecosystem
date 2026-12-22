@@ -1,6 +1,6 @@
 # TASK-487 - Consentimento nas acoes de navegacao
 
-Status: em implementacao local; sem ativacao.
+Status: validada localmente; sem ativacao.
 
 ## Escopo
 
@@ -16,7 +16,7 @@ Com permissao valida, preservar medicao e contratos atuais.
 - [x] Backend recusa persistencia sem permissao para todas as acoes cobertas.
 - [x] Conta/convidado e permissao ausente/negada/valida cobertos por testes.
 - [x] WhatsApp confirmado e navegacao funcional nao sofrem regressao.
-- [ ] Testes HTTP/banco local, checks e builds registrados.
+- [x] Testes HTTP/banco local, checks e builds registrados.
 
 ## Operacao
 
@@ -29,4 +29,5 @@ Sem producao, push/deploy, limpeza de historico ou alteracao do fluxo de permiss
 18 testes focados passaram, incluindo HTTP/PostgreSQL isolado e Chrome.
 Todas as dez acoes usam gate autoritativo, nao apenas WhatsApp.
 NAVIGATION_CONSENT_DB_TEST e opt-in local, default false, sem uso em runtime.
-Builds backend/frontend passaram; check conjunto final pendente.
+Builds backend/frontend, check raiz completo e smoke local passaram.
+Flag de teste classificada explicitamente como ausente da configuracao produtiva.
