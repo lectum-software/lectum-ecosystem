@@ -251,6 +251,11 @@ consolidacao confiaveis continuam necessarias antes da ativacao publica.
   conta como confirmacao. Visita ao perfil nao vira um segundo resultado.
 - Segmentar baixa conversao somente com oportunidades comparaveis e amostra
   suficiente. Nao classificar como fraco um profissional com duas exposicoes.
+- Regra inicial aprovada em 2026-12-22: janela de 30 dias, minimo de 100
+  oportunidades qualificadas; somente sinalizar se a referencia comparavel
+  indicar pelo menos 5 cliques esperados e o resultado observado for menor
+  que metade do esperado. Acompanhamento interno, sem penalidade na fila
+  nem envio automatico de mensagens.
 - Identificar frequencia elevada de rejeicao local; fluxo de emails e orientacoes
   e fase futura, nao acionar mensagens automaticamente nesta entrega.
 - Aprendizado pode atualizar estimativas dentro dos limites definidos; nao pode

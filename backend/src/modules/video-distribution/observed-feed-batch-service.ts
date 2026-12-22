@@ -88,6 +88,7 @@ export class DistributionObservedFeedBatch {
     const evidence = await this.interest.read(
       viewer,
       input.previous.map((member) => member.exposureId),
+      true,
     );
     const previous: PreviousMember[] = [];
     const retired =
@@ -102,7 +103,7 @@ export class DistributionObservedFeedBatch {
       if (row && (row.professionalId !== member.professionalId || row.videoKey !== expectedKey))
         throw new Error("Mismatched observed feed delivery");
       let signal: PreviousMember["signal"] = "pending";
-      if (row?.interested) signal = "interested";
+      if (row?.interested || row?.relatedInterest) signal = "interested";
       else if (row && member.closed && row.retentionInterest === false) signal = "not_interested";
       else if (row && member.closed) signal = "unavailable";
       else if (!row) {
@@ -133,7 +134,7 @@ export class DistributionObservedFeedBatch {
       });
       if (!input.restart && row?.qualified) seenVideoIds.add(member.videoId);
       // Selection exclusion only: this does not write a skip or qualified exposure.
-      if (!input.restart && row && (member.closed || row.interested))
+      if (!input.restart && row && (member.closed || row.interested || row.relatedInterest))
         skippedVideoIds.add(member.videoId);
     }
     return this.batch.next(viewer, { ...input, previous, seenVideoIds, skippedVideoIds });

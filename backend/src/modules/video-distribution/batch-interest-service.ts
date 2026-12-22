@@ -17,6 +17,7 @@ export type BatchInterestEvidence = {
   retentionInterest: boolean | null;
   profileVisit: boolean;
   interested: boolean;
+  relatedInterest?: boolean;
 };
 
 export class DistributionBatchInterest {
@@ -32,7 +33,7 @@ export class DistributionBatchInterest {
   }
 
   // IDs belong to a server-issued batch. Missing evidence never closes an observation.
-  async read(viewer: DistributionViewer, exposureIds: readonly string[]) {
+  async read(viewer: DistributionViewer, exposureIds: readonly string[], includeRelated = false) {
     if (
       exposureIds.length > PROFESSIONALS_PER_BATCH ||
       exposureIds.some((id) => !id || id.length > 128) ||
@@ -71,8 +72,42 @@ export class DistributionBatchInterest {
         retentionInterest,
         profileVisit,
         interested: profileVisit || retentionInterest === true,
+        ...(includeRelated
+          ? { relatedInterest: await this.relatedInterest(viewer, row, until) }
+          : {}),
       });
     }
     return evidence;
+  }
+
+  private async relatedInterest(
+    viewer: DistributionViewer,
+    original: NonNullable<Awaited<ReturnType<DistributionExposureTracking["currentExposure"]>>>,
+    until: Date,
+  ) {
+    // Only newer deliveries can carry interest forward. Rechecking the current
+    // catalog prevents removed videos from sustaining a loaded recommendation.
+    const candidates = await this.db.$queryRaw<{ id: string }[]>`
+      SELECT e.id FROM distribution_video_exposures e
+      WHERE e.activation_id = ${original.activation_id}
+        AND e.visitor_key = ${original.visitor_key}
+        AND e.professional_id = ${original.professional_id}
+        AND e.issued_at > ${original.issued_at} AND e.issued_at <= ${until}
+        AND (
+          (e.duration_ms > 0 AND e.unique_watched_ms IS NOT NULL
+            AND (e.retention_effective_ms >= ${LONG_INTEREST_PLAYBACK_MS}
+              OR (e.retention_effective_ms >= ${MIN_INTEREST_PLAYBACK_MS}
+                AND e.unique_watched_ms >= e.duration_ms * ${INTEREST_WATCHED_FRACTION}::numeric)))
+          OR EXISTS (SELECT 1 FROM distribution_profile_entries p
+            WHERE p.exposure_id = e.id AND p.occurred_at >= e.issued_at
+              AND p.occurred_at <= ${until})
+        )
+      ORDER BY e.issued_at DESC, e.id DESC LIMIT 20
+    `;
+    for (const candidate of candidates) {
+      const evidence = await this.read(viewer, [candidate.id]);
+      if (evidence.get(candidate.id)?.interested) return true;
+    }
+    return false;
   }
 }

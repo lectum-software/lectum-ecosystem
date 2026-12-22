@@ -2035,3 +2035,20 @@ Scheduler existente executa a limpeza apos a verificacao de consolidacao,
 inclusive quando nao ha dia pronto, somente com os dois gates de retencao e
 resultados ativos. Revalida os gates antes da limpeza. Ambos continuam
 desligados em producao. Rollback de codigo conserva os tombstones.
+
+### TASK-493 - Interesse em outra entrega
+
+Ao decidir a proxima dobra, o backend pode aproveitar retencao positiva ou
+visita ao perfil em outra entrega mais recente do mesmo profissional e titular.
+Revalida consentimento, ativacao, identidade do video e catalogo atual. Consulta
+ate vinte evidencias positivas recentes por membro (no maximo cinco membros).
+Ausencia de evidencia valida nao cria interesse; nenhuma acao e atribuida ao
+video original. A consulta usa os mesmos limiares aprovados de retencao.
+
+Somente recibos emitidos depois do recibo atual participam. Assim a mesma visita
+externa nao sustenta indefinidamente novas dobras. O criterio e conservador para
+recibos simultaneos ou anteriores: eles nao renovam o interesse. Nao altera
+contatos, fila global, oportunidades, ocultacoes ou segunda chance. A retirada
+do video ja visto da tela continua separada da continuidade do profissional.
+
+Sem schema, env ou UI nova. Os gates produtivos existentes continuam desligados.

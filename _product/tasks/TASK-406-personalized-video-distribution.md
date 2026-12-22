@@ -460,7 +460,7 @@ Pendencias da auditoria global, sem declarar o conjunto concluido:
   ao relatorio legado; precisam de comparacao por oportunidades/contexto.
 - Limpeza programada dos snapshots expirados conectada na TASK-492, preservando
   tombstones e contratos de reset; 384 testes locais de distribuicao aprovados.
-- Evidencia positiva de outra exposicao ainda nao migra automaticamente para a
-  dobra carregada. Retirada por memoria preserva interesse anterior, sem criar novo.
+- TASK-493 conecta evidencia positiva mais recente de outra entrega ao mesmo
+  profissional, sem atribuir a acao ao video original nem renovar dobras futuras.
 - Validacao integrada final, revisao de migracoes e plano de ativacao continuam
   obrigatorios. Todos os flags produtivos permanecem desligados.

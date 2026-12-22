@@ -5,6 +5,7 @@ import {
   videoAssetIdFromReference,
   videoAssetPlaybackReference,
 } from "@/infra/video-stream/reference";
+import { testCrossSurfaceInterest } from "./cross-surface-interest.integration-support";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import type { FeedBatchSelection } from "./feed-batch-service";
 import { testFeedClosure } from "./feed-close.integration-support";
@@ -167,6 +168,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     await testPersistedFeedFlow(t, db, activationId, professionals, communitySlug);
     await testFeedReload(t, db, activationId);
     await testLoadedFeedMemory(t, db, activationId);
+    await testCrossSurfaceInterest(t, db, activationId, professionals[0], communitySlug);
     await testPresentationFeed(t, db, activationId, professionals[0], communitySlug);
     await testFeedClosure(t, db, activationId, previous);
     await testFeedFlowHttp(t, db, activationId, communitySlug);
