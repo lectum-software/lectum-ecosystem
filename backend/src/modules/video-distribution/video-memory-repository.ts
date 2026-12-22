@@ -5,6 +5,7 @@ import type {
 } from "@/external/generated/prisma/client";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
 import type { DistributionViewer } from "./contacted-professionals-repository";
+import { rememberThemeEvidence } from "./theme-memory-repository";
 
 export async function lockLearningOwners(tx: Prisma.TransactionClient, keys: readonly string[]) {
   for (const key of [...new Set(keys)].sort())
@@ -35,6 +36,7 @@ export async function rememberVideoEvidence(
     where: { visitor_key: row.visitor_key },
   });
   if (boundary && row.issued_at <= boundary.reset_at) return false;
+  await rememberThemeEvidence(tx, row);
   const where = {
     activation_id_visitor_key_video_key: {
       activation_id: row.activation_id,

@@ -448,10 +448,14 @@ Bumps posteriores identificam commits locais, nao artefatos publicados.
 Revisao encontrou e corrigiu protecao de player que permanecia ativa apos passagem
 no reels, bloqueando a proxima dobra. Nao houve ativacao ou contato produtivo.
 
+TASK-491 implementou a ampliacao aprovada da home por tema aprendido, com uma
+vaga nova no maximo, continuidade/ocultacoes/consentimento preservados. Resumo
+minimo transacional, reset e claim protegidos, inclusive reset por versao anterior.
+Migration isolada, check raiz, check/build backend e smoke passaram. Regressao
+PostgreSQL: 382 testes sem skips; 24 focados apos a protecao final de rollback.
+
 Pendencias da auditoria global, sem declarar o conjunto concluido:
 
-- Aprendizado tematico comportamental: aguarda decisao sobre ampliar a home
-  alem dos temas escolhidos, no maximo uma vaga nova sem deslocar interesse.
 - Segmentos internos de baixa conversao e rejeicao recorrente: nao equivalem
   ao relatorio legado; precisam de comparacao por oportunidades/contexto.
 - Limpeza programada dos snapshots expirados de navegacao, preservando tombstones

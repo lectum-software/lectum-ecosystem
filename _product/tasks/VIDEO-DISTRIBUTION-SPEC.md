@@ -37,8 +37,11 @@ valores numericos. Parametros sem evidencia ficam indicados como pendentes.
 - Na comunidade, o tema limita os candidatos. Na home, contexto e preferencias
   orientam a mistura de temas.
 - Mistura aprovada em 21/12/2026: preservar interessados e alternar os temas
-  escolhidos nas vagas novas, respeitando a fila dentro do tema. Outros temas
-  entram somente quando faltar conteudo elegivel nos escolhidos.
+  escolhidos nas vagas novas, respeitando a fila dentro do tema. Ampliacao aprovada
+  em 22/12/2026: ate uma vaga nova por dobra da home pode usar tema aprendido pela
+  navegacao, sem deslocar continuacoes de interesse nem incluir temas ocultados.
+  Alem dessa vaga, o fallback para outros temas permanece quando faltar conteudo
+  elegivel nos escolhidos. Nao ampliar o contexto dentro de uma comunidade.
 - Exclusao explicita de tema/profissional prevalece sobre recomendacao automatica.
   Indisponibilidade e ocultacao explicita nao se confundem com "ja assistido".
 

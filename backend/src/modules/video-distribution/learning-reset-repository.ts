@@ -96,6 +96,15 @@ export class DistributionLearningReset {
           },
         });
         // Keep opaque IDs as expired tombstones: an old start/advance cannot revive them.
+        await tx.distribution_theme_memory.deleteMany({
+          where: {
+            visitor_key: { in: ownerKeys },
+            OR: [
+              { actor_user_id: null },
+              ...("userId" in owner ? [{ actor_user_id: owner.userId }] : []),
+            ],
+          },
+        });
         // New sessions have no prior interest; playback and contact ledgers are untouched.
         const expired = new Date(0);
         await tx.distribution_feed_state.updateMany({

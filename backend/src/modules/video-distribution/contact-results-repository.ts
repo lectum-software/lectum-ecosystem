@@ -96,8 +96,19 @@ export class DistributionContactResults {
                     ],
                   },
                 });
+                await tx.distribution_theme_memory.deleteMany({
+                  where: {
+                    visitor_key: guestKey,
+                    last_interest_at: { lte: resetAt },
+                    OR: [{ actor_user_id: null }, { actor_user_id: actorId }],
+                  },
+                });
               }
               // Ownership transfer is not fresh viewing evidence. Preserve updated_at.
+              await tx.distribution_theme_memory.updateMany({
+                where: { visitor_key: guestKey, actor_user_id: null },
+                data: { actor_user_id: actorId },
+              });
               await tx.$executeRaw`
                 UPDATE distribution_video_memory
                 SET actor_user_id = ${actorId}

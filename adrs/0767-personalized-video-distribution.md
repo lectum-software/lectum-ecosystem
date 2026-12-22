@@ -1987,3 +1987,35 @@ O factory usado pelo endpoint real passa a fornecer a memoria. Rotas/flags de
 ativacao e retorno do WhatsApp nao mudam. Recarregar ainda usa o ciclo existente;
 a transicao especifica de reload sera integrada separadamente. Sem schema, env
 ou layout novo. Rollback deixa de consultar memoria, mantendo dados intactos.
+
+## Complemento TASK-491: tema aprendido com ampliacao limitada
+
+Usuario aprovou ate uma vaga nova por dobra da home para tema aprendido, sem
+deslocar continuacoes ou incluir temas ocultados. Factory real injeta o leitor
+apenas na home/reels-home; contexto de comunidade permanece fechado. Cliente
+nao envia temas inferidos. Escolhas explicitas e comunidades seguidas nao mudam.
+
+Primeira versao usa retencao positiva nos limiares aprovados, nao passagem de
+5 segundos, clique no perfil ou contato com o profissional. Consolida a ultima
+evidencia positiva por visitante/comunidade/ativacao na mesma transacao do
+heartbeat. Temas mais recentemente observados sao tentados primeiro; nao existe
+pontuacao clinica, diagnostico nem exportacao publicitaria. O resumo nao guarda
+videos, acoes ou trajetos individuais e sobrevive ao descarte dos eventos brutos.
+Nao ha backfill automatico de evidencias antigas neste deploy.
+
+Consolidado respeita lock/fronteira de reset; associacao comprovada visitante-conta
+transfere titularidade e descarta evidencia anterior ao reset da conta. Reset
+remove o resumo, preservando resultados globais e escolhas explicitas. Leitura
+exige consentimento atual, conta ativa e comunidades ativas. Nao ha fingerprint.
+Leitor tambem aplica a fronteira compartilhada de reset: backend anterior pode
+reiniciar o aprendizado sem conhecer a tabela nova, sem ressuscitar o resumo.
+
+Vaga aprendida compartilha as cinco posicoes e a reserva unica de lancamento;
+nao altera a precedencia ineditos/pulados/vistos. O teto limita a prioridade
+extra, nao proibe o fallback normal quando faltam videos dos temas escolhidos.
+
+Migration aditiva 20261222183000_distribution_theme_memory deve preceder o
+backend. Nenhuma nova env, dependencia ou tela. Flags existentes permanecem
+desligadas. Rollback de codigo preserva a tabela; nao executar rollback destrutivo
+do banco. Resumo pessoal fica ate reinicio do aprendizado/exclusao da conta ou
+comunidade, separado da janela de 90 dias dos eventos detalhados.

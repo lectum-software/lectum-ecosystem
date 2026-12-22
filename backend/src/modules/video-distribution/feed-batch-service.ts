@@ -16,6 +16,7 @@ import type {
   FeedCandidate,
   FeedVideoCandidate,
 } from "./feed-candidates-repository";
+import type { DistributionThemeMemory } from "./theme-memory-repository";
 import type { DistributionVideoMemory } from "./video-memory-repository";
 
 export const feedCandidateKey = (candidate: FeedCandidate) =>
@@ -25,7 +26,7 @@ export const feedCandidateKey = (candidate: FeedCandidate) =>
 
 export type FeedBatchInput = Omit<
   BatchInput,
-  "professionals" | "contactedProfessionalIds" | "selectVideo"
+  "professionals" | "contactedProfessionalIds" | "selectVideo" | "learnedCommunitySlugs"
 > & {
   // Trusted server candidate IDs, never accepted directly from a public request.
   professionalIds: readonly string[];
@@ -68,6 +69,7 @@ export class DistributionFeedBatch {
     private readonly rankVideos: RankVideos,
     private readonly memory?: Pick<DistributionVideoMemory, "read">,
     private readonly exploration?: Pick<DistributionExplorationBudgets, "read">,
+    private readonly learnedThemes?: Pick<DistributionThemeMemory, "read">,
   ) {
     this.resume = new DistributionBatchResume(contacts);
   }
@@ -196,6 +198,8 @@ export class DistributionFeedBatch {
     const choices = new Map<string, ExplorationChoice>();
     const result = await this.resume.next(viewer, {
       ...input,
+      learnedCommunitySlugs:
+        !input.communitySlug && this.learnedThemes ? await this.learnedThemes.read(viewer) : [],
       seenVideoIds,
       professionals,
       selectVideo: budgets

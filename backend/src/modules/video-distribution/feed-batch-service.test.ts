@@ -28,8 +28,8 @@ const input = () => ({
   recentPostIds: [] as string[],
   launchSlots: 0,
 });
-function fixture() {
-  const state = { permitted: true, contacted: new Set<string>(), disabled: false };
+function fixture(learned = false) {
+  const state = { permitted: true, contacted: new Set<string>(), disabled: false, themeReads: 0 };
   const pages: FeedCandidatePageInput[] = [];
   const service = new DistributionFeedBatch(
     {
@@ -48,7 +48,15 @@ function fixture() {
         pages.push(request);
         if (request.kind === "original")
           return {
-            candidates: [candidate(request.professionalId, 0, "original")],
+            candidates: [
+              {
+                ...candidate(request.professionalId, 0, "original"),
+                communitySlug:
+                  learned && request.professionalId === "f" && !request.communitySlug
+                    ? "learned"
+                    : "theme",
+              },
+            ],
             nextAfterId: null,
           };
         if (!request.afterId) return { candidates: [], nextAfterId: "next" };
@@ -65,9 +73,34 @@ function fixture() {
       }),
     },
     async (candidates) => candidates.toReversed().map(({ key }) => key),
+    undefined,
+    undefined,
+    learned
+      ? {
+          read: async () => {
+            state.themeReads += 1;
+            return ["learned"];
+          },
+        }
+      : undefined,
   );
   return { state, pages, service };
 }
+
+test("home uses server-learned themes; an explicit community never reads or expands them", async () => {
+  const { service, state } = fixture(true);
+  const home = await service.next(viewer, {
+    ...input(),
+    communitySlug: undefined,
+    preferredCommunitySlugs: ["theme"],
+  });
+  assert.equal(home.members[0]?.professionalId, "f");
+  assert.equal(home.members[0]?.candidate.communitySlug, "learned");
+  assert.equal(state.themeReads, 1);
+  const community = await service.next(viewer, input());
+  assert.equal(state.themeReads, 1);
+  assert.ok(community.members.every((member) => member.candidate.communitySlug === "theme"));
+});
 
 test("queue controls professionals while ranker controls only their own videos", async () => {
   const { service, pages } = fixture();

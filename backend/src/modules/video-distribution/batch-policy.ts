@@ -54,6 +54,8 @@ export type BatchInput = {
   launchSlots?: number;
   // Trusted explicit choices; empty preserves the ordinary queue.
   preferredCommunitySlugs?: readonly string[];
+  // Server-derived positive evidence, separate from explicit choices.
+  learnedCommunitySlugs?: readonly string[];
   afterPreferredCommunitySlug?: string;
   // Server-only selector, invoked after eligibility, theme and history filtering.
   selectVideo?: (
@@ -210,7 +212,11 @@ export function selectNextBatch(input: BatchInput): BatchResult {
   );
   const fresh = { interestedBatches: 0, weakBatches: 0 };
   let launchAssigned = 0;
+  let learnedAssigned = false;
   const themes = [...new Set(input.preferredCommunitySlugs ?? [])].filter(Boolean);
+  const learnedThemes = [...new Set(input.learnedCommunitySlugs ?? [])].filter(
+    (slug) => slug && !themes.includes(slug) && !input.hiddenCommunitySlugs?.has(slug),
+  );
   let themeCursor =
     (themes.indexOf(input.afterPreferredCommunitySlug ?? "") + 1) % (themes.length || 1);
   for (const tier of ["unseen", "skipped", "seen"] as const) {
@@ -221,6 +227,28 @@ export function selectNextBatch(input: BatchInput): BatchResult {
       const professional = professionals.get(member.professionalId);
       const state = progress(member);
       if (professional && state) append(professional, state, "continuation");
+    }
+    if (!learnedAssigned && selected.length < PROFESSIONALS_PER_BATCH) {
+      for (const theme of learnedThemes) {
+        if (launchAssigned < launchSlots) {
+          for (const professional of newcomers) {
+            if (professional.initialPriority && append(professional, fresh, "launch", theme)) {
+              launchAssigned += 1;
+              learnedAssigned = true;
+              break;
+            }
+          }
+        }
+        if (!learnedAssigned) {
+          for (const professional of newcomers) {
+            if (append(professional, fresh, "queue", theme)) {
+              learnedAssigned = true;
+              break;
+            }
+          }
+        }
+        if (learnedAssigned) break;
+      }
     }
     while (themes.length && selected.length < PROFESSIONALS_PER_BATCH) {
       let assigned = false;

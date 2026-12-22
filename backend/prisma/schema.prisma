@@ -21,6 +21,7 @@ model user {
   distribution_video_memory distribution_video_memory[] @relation("memory_actor")
   distribution_professional_memory distribution_video_memory[] @relation("memory_professional")
   distribution_learning_boundaries distribution_learning_boundary[]
+  distribution_theme_memory distribution_theme_memory[]
   distribution_exploration_budget distribution_exploration_budget[]
   editorial_schedules editorial_schedule[]
   marketing_delivery_jobs marketing_delivery_job[]
@@ -1051,6 +1052,7 @@ model distribution_activation {
   performance_snapshots distribution_performance_snapshot[]
   video_memory distribution_video_memory[]
   exploration_budgets distribution_exploration_budget[]
+  theme_memory distribution_theme_memory[]
 
   @@map("distribution_activations")
 }
@@ -1065,6 +1067,21 @@ model distribution_exploration_budget {
   @@id([activation_id, professional_id])
   @@index([professional_id])
   @@map("distribution_exploration_budgets")
+}
+
+model distribution_theme_memory {
+  activation_id String
+  visitor_key String
+  community_id String
+  actor_user_id String?
+  last_interest_at DateTime
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Cascade)
+  actor user? @relation(fields: [actor_user_id], references: [id], onDelete: Cascade)
+  community community @relation(fields: [community_id], references: [id], onDelete: Cascade)
+  @@id([activation_id, visitor_key, community_id])
+  @@index([actor_user_id])
+  @@index([community_id])
+  @@map("distribution_theme_memory")
 }
 
 model distribution_learning_boundary {
@@ -1331,6 +1348,7 @@ model professional_review {
 }
 
 model community {
+  distribution_theme_memory distribution_theme_memory[]
   editorial_schedules editorial_schedule[]
   id                           String                        @id @default(cuid())
   deleted                      Boolean                       @default(false)

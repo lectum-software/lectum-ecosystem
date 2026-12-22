@@ -23,6 +23,7 @@ export class DistributionBatchResume {
           })),
       // Refusal must not reuse behavioral progress supplied by a stale session.
       previous: contacts.permitted ? input.previous : [],
+      learnedCommunitySlugs: contacts.permitted ? input.learnedCommunitySlugs : [],
       seenVideoIds: contacts.permitted ? input.seenVideoIds : new Set(),
       skippedVideoIds: contacts.permitted ? input.skippedVideoIds : new Set(),
       contactedProfessionalIds: contacts.professionalIds,

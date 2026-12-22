@@ -7,6 +7,7 @@ import { exposureVideoKey } from "./exposure-video-identity";
 import { DistributionFeedBatch, type RankedCandidate } from "./feed-batch-service";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
 import { DistributionPerformanceEvidence } from "./performance-evidence-repository";
+import { DistributionThemeMemory } from "./theme-memory-repository";
 import { hasConsolidatedEvidence } from "./video-evidence-policy";
 import { DistributionVideoMemory } from "./video-memory-repository";
 import { rankVideosByPerformance } from "./video-ranking-policy";
@@ -96,5 +97,8 @@ export function createConversionRankedFeedBatch(
     (candidates) => ranker.evaluate(candidates, snapshot),
     new DistributionVideoMemory(db, activationId),
     new DistributionExplorationBudgets(db, activationId),
+    context.surface === "home" || context.surface === "reels-home"
+      ? new DistributionThemeMemory(db, activationId)
+      : undefined,
   );
 }
