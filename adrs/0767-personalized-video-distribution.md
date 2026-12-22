@@ -1,5 +1,21 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-479: apresentacao sem post artificial
+
+Catalogo separado valida perfil publicado/verificado, entitlement atual e arquivo
+pronto com dono, finalidade e contexto de perfil corretos. A identidade v2 de
+apresentacao contem perfil e fingerprint de midia, sem post ou comunidade;
+v1 original/resposta permanece identica. Substituicao ou moderacao invalida a
+entrega anterior. Memoria usa a mesma chave entre superficies; metricas mantem
+contexto de superficie separado, sem atribuir tema clinico ao perfil.
+
+Tracking revalida o catalogo antes de emitir/aceitar evidencia. Visita ao perfil,
+origem de contato e favorito real reutilizam os servicos existentes; acoes
+util/salvar/compartilhar de post nao sao fabricadas para apresentacoes. Nenhuma
+rota recebe localizador de midia do cliente. Esta expansao interna nao habilita
+coleta nem insere apresentacoes no feed; DTO/player e selecao seguem separados.
+Sem migration; rollback anterior ignora chaves v2 e preserva os registros.
+
 ## Complemento TASK-478: recuperacao sem armazenamento do navegador
 
 Na ausencia de previousStateId, start recupera o snapshot valido mais recente

@@ -3059,3 +3059,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 476 | [TASK-476 - Recarregamento com continuidade de interesse](TASK-476-feed-reload-continuity.md) | Validada localmente; sem ativacao |
 | 477 | [TASK-477 - Exploracao por escolhas persistidas](TASK-477-feed-exploration-selections.md) | Validada localmente; sem ativacao |
 | 478 | [TASK-478 - Continuidade entre visitas](TASK-478-feed-visit-continuity.md) | Validada localmente; sem ativacao |
+| 479 | [TASK-479 - Medicao da apresentacao](TASK-479-presentation-measurement.md) | Validada localmente; sem ativacao |

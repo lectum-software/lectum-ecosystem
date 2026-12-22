@@ -17,6 +17,19 @@ export async function findVideoActionSource(
   const { action, actorId, locator, from, until } = input;
   const common = { user_id: actorId, deleted: false, updatedAt: { gte: from, lte: until } };
   const select = { id: true, updatedAt: true } as const;
+  if (locator.kind === "presentation") {
+    if (action !== "favoriteProfessional") return null;
+    const favorite = await tx.psychologist_favorite.findFirst({
+      where: { ...common, psychologist_id: locator.professionalId },
+      select,
+    });
+    return favorite
+      ? {
+          key: JSON.stringify([action, favorite.id, favorite.updatedAt.toISOString()]),
+          occurredAt: favorite.updatedAt,
+        }
+      : null;
+  }
   const target =
     locator.kind === "response"
       ? { reply_id: locator.replyId!, post_id: null }

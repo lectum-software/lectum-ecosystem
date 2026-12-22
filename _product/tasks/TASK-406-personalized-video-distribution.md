@@ -368,3 +368,11 @@ IDs explicitos nao importam outro contexto, e IDs reservados nao sao reutilizado
 325 testes do modulo, check raiz, build backend e smoke 0.1.1024 aprovados.
 Sem schema novo, push/deploy ou ativacao. Apresentacao contextual e fechamento
 da consolidacao permanecem em andamento.
+
+## Progresso local TASK-479
+
+Catalogo e identidade versionada da apresentacao real, sem post/comunidade
+artificiais. Medicao, memoria, visita ao perfil e atribuicao de contato revalidam
+midia, titularidade e consentimento. 332 testes do modulo, check raiz, build e
+smoke backend 0.1.1025 aprovados. Sem migration, push/deploy ou ativacao.
+Selecao contextual da apresentacao e entrega visual continuam pendentes.

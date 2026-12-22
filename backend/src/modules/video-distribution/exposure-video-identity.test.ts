@@ -65,3 +65,31 @@ test("heartbeat admits strict measurement fields only and never coerces input", 
   ])
     assert.equal(exposureHeartbeatSchema.safeParse(bad).success, false);
 });
+
+test("presentation identity is separate from post identity and rejects malformed locators", () => {
+  const intro = {
+    kind: "presentation" as const,
+    professionalId: "professional",
+    profileId: "profile",
+    mediaUrl: candidate.mediaUrl,
+  };
+  const key = exposureVideoKey(intro);
+  assert.notEqual(key, exposureVideoKey(candidate));
+  assert.equal(
+    key,
+    exposureVideoKey({ ...intro, mediaUrl: `https://lectum.invalid${intro.mediaUrl}` }),
+  );
+  assert.equal(key.includes("playback"), false);
+  const fingerprint = JSON.parse(key)[3];
+  for (const value of [
+    ["v2", "presentation", "", fingerprint],
+    ["v2", "presentation", "profile", "invalid"],
+    ["v2", "presentation", "profile", fingerprint, "post"],
+    ["v1", "presentation", "profile", null, null, fingerprint],
+    ["v2", "original", "profile", fingerprint],
+  ])
+    assert.equal(exposureVideoLocator(JSON.stringify(value), "professional"), null);
+  assert.throws(() =>
+    exposureVideoKey({ ...intro, mediaUrl: "https://foreign.invalid/video.mp4" }),
+  );
+});

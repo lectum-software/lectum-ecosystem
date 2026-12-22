@@ -6,10 +6,8 @@ import type { DistributionViewer } from "./contacted-professionals-repository";
 import { type ExposureSurface, exposureContextKey } from "./exposure-context";
 import { DistributionExposureRepository } from "./exposure-repository";
 import { exposureVideoKey, exposureVideoLocator } from "./exposure-video-identity";
-import {
-  DistributionFeedCandidatesRepository,
-  type FeedVideoCandidate,
-} from "./feed-candidates-repository";
+import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
+import { DistributionPresentationCandidates } from "./presentation-candidates-repository";
 import { measuredRetention, trustedVideoDurationMs } from "./retention-snapshot";
 
 const intervalSchema = z
@@ -40,10 +38,8 @@ export const exposureHeartbeatSchema = z
   })
   .strict();
 
-type Delivery = Pick<
-  FeedVideoCandidate,
-  "professionalId" | "postId" | "replyId" | "mediaId" | "kind"
-> & {
+type Locator = NonNullable<ReturnType<typeof exposureVideoLocator>>;
+type Delivery = Locator & {
   id: string;
   issuedAt: Date;
   expectedMediaUrl?: string;
@@ -53,6 +49,7 @@ type Delivery = Pick<
 export class DistributionExposureTracking {
   private readonly catalog: DistributionFeedCandidatesRepository;
   private readonly exposures: DistributionExposureRepository;
+  private readonly presentations: DistributionPresentationCandidates;
 
   constructor(
     private readonly db: PrismaClient,
@@ -61,7 +58,14 @@ export class DistributionExposureTracking {
     private readonly now = () => new Date(),
   ) {
     this.catalog = new DistributionFeedCandidatesRepository(db);
+    this.presentations = new DistributionPresentationCandidates(db);
     this.exposures = new DistributionExposureRepository(db, activationId, mayMeasure, now);
+  }
+
+  private lookup(locator: Locator) {
+    return locator.kind === "presentation"
+      ? this.presentations.lookup(locator.professionalId, locator.profileId)
+      : this.catalog.lookup(locator);
   }
 
   private async permitted(viewer: DistributionViewer) {
@@ -76,7 +80,7 @@ export class DistributionExposureTracking {
   // This method must not become a route accepting client-authored delivery metadata.
   async issue(viewer: DistributionViewer, delivery: Delivery) {
     if (!(await this.permitted(viewer))) return null;
-    const candidate = await this.catalog.lookup(delivery);
+    const candidate = await this.lookup(delivery);
     if (!candidate) return null;
     if (
       delivery.expectedMediaUrl !== undefined &&
@@ -84,7 +88,10 @@ export class DistributionExposureTracking {
         exposureVideoKey(candidate)
     )
       return null;
-    const contextKey = exposureContextKey(delivery.surface, candidate.communitySlug);
+    const contextKey = exposureContextKey(
+      delivery.surface,
+      candidate.kind === "presentation" ? "" : candidate.communitySlug,
+    );
     const assetId = videoAssetIdFromReference(candidate.mediaUrl);
     const asset = assetId
       ? await this.db.video_asset.findUnique({
@@ -142,10 +149,13 @@ export class DistributionExposureTracking {
       return null;
     const locator = exposureVideoLocator(row.video_key, row.professional_id);
     if (!locator) return null;
-    const candidate = await this.catalog.lookup(locator);
+    const candidate = await this.lookup(locator);
     if (!candidate || exposureVideoKey(candidate) !== row.video_key) return null;
     const surface = row.context_key.split(":", 1)[0];
-    const currentContext = exposureContextKey(surface, candidate.communitySlug);
+    const currentContext = exposureContextKey(
+      surface,
+      candidate.kind === "presentation" ? "" : candidate.communitySlug,
+    );
     if (row.context_key !== currentContext) return null;
     return row;
   }
