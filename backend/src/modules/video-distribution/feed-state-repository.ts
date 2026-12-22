@@ -251,6 +251,24 @@ export class DistributionFeedStateRepository {
   }
 
   async read(viewer: DistributionViewer, context: FeedStateContext, id: string) {
+    return this.readSnapshot(viewer, context, id);
+  }
+
+  async latest(viewer: DistributionViewer, context: FeedStateContext) {
+    return this.readSnapshot(viewer, context);
+  }
+
+  // Opaque IDs cannot be reused, even when expired or owned by somebody else.
+  async isReserved(id: string) {
+    return Boolean(
+      await this.db.distribution_feed_state.findUnique({
+        where: { id },
+        select: { id: true },
+      }),
+    );
+  }
+
+  private async readSnapshot(viewer: DistributionViewer, context: FeedStateContext, id?: string) {
     const contextKey = this.contextKey(context);
     return this.db.$transaction(
       async (tx) => {
@@ -258,12 +276,13 @@ export class DistributionFeedStateRepository {
         if (!owner) return null;
         const row = await tx.distribution_feed_state.findFirst({
           where: {
-            id,
+            ...(id === undefined ? {} : { id }),
             activation_id: this.activationId,
             visitor_key: owner,
             context_key: contextKey,
             expires_at: { gt: this.now() },
           },
+          orderBy: [{ created_at: "desc" }, { id: "desc" }],
         });
         if (!row) return null;
         const parsed = membersSchema.safeParse(row.members);

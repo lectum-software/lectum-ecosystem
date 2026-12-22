@@ -346,7 +346,7 @@ Origem e revisao revalidadas sob lock pessoal; reset impede ressuscitar progress
 313 testes PostgreSQL, 62 testes do cliente, Chrome real 390/1440, check integral,
 builds e smoke backend aprovados. Sem push/deploy ou ativacao.
 
-Persistencia entre novas sessoes/abas sem ID anterior ainda exige auditoria.
+Persistencia entre novas sessoes/abas sem ID anterior foi conectada na TASK-478.
 Apresentacao contextual e fechamento da consolidacao de 90 dias continuam pendentes.
 
 ## Progresso local TASK-477
@@ -358,3 +358,13 @@ retomadas ou concorrentes perdedores. Pular nao devolve escolha nem cria
 exposicao qualificada, interesse ou clique. 324 testes do modulo, check raiz,
 build backend e smoke compilado 0.1.1023 aprovados. Migration aplicada somente
 no PostgreSQL isolado. Sem push/deploy ou ativacao.
+
+## Progresso local TASK-478
+
+Novas visitas sem ID anterior recuperam o snapshot valido mais recente do mesmo
+titular, contexto e ativacao. Interesse e segunda chance sobrevivem; contatos,
+ocultacoes, validade da midia, consentimento e reset continuam revalidados.
+IDs explicitos nao importam outro contexto, e IDs reservados nao sao reutilizados.
+325 testes do modulo, check raiz, build backend e smoke 0.1.1024 aprovados.
+Sem schema novo, push/deploy ou ativacao. Apresentacao contextual e fechamento
+da consolidacao permanecem em andamento.

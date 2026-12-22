@@ -100,9 +100,11 @@ export class DistributionPersistedFeedFlow {
     if (!(await this.contacts.list(viewer, [])).permitted) return { status: "disabled" };
     if (requestedId && (await this.states.read(viewer, this.context, requestedId)))
       return this.current(viewer, requestedId, input);
+    if (requestedId && (await this.states.isReserved(requestedId)))
+      return this.current(viewer, requestedId, input);
     const previous = previousStateId
       ? await this.states.read(viewer, this.context, previousStateId)
-      : null;
+      : await this.states.latest(viewer, this.context);
     const selection = await this.select(viewer, input, previous ?? undefined, Boolean(previous));
     if (selection.status !== "ready") return { status: selection.status };
     const members = await this.issue(viewer, selection);

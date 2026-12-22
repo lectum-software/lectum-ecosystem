@@ -68,6 +68,34 @@ export async function testFeedReload(t: TestContext, db: PrismaClient, activatio
         state = again.state;
       },
     );
+    await t.test("new visit recovers interest without a browser predecessor ID", async () => {
+      const next = await flow().start(viewer, input, randomUUID());
+      if (next.status !== "ready") throw new Error("Expected recovered visit");
+      const member = next.state.members.find((m) => m.professionalId === professional)!;
+      assert.equal(member.interestedBatches, 1);
+      assert.equal(member.weakBatches, 0);
+      assert.notEqual(next.state.id, state.id);
+      assert.equal(next.state.history.deliveredVideoIds.length, next.state.members.length);
+      assert.deepEqual(await flow().start(viewer, input, next.state.id), next);
+      assert.equal((await states.latest(viewer, context))?.id, next.state.id);
+      const future = new DistributionFeedStateRepository(
+        db,
+        activationId,
+        async () => true,
+        () => new Date(Date.now() + 91 * 86400000),
+      );
+      assert.equal(await future.latest(viewer, context), null);
+      assert.equal(await states.latest({ ...viewer, measurementAllowed: false }, context), null);
+      assert.equal(await states.latest({ ...viewer, visitorKey: randomUUID() }, context), null);
+      assert.equal(
+        await states.latest(viewer, {
+          surface: "community",
+          communitySlug: member.candidate.communitySlug,
+        }),
+        null,
+      );
+      state = next.state;
+    });
     await t.test(
       "qualified videos move behind unseen videos but remain available after reload",
       async () => {
@@ -135,7 +163,7 @@ export async function testFeedReload(t: TestContext, db: PrismaClient, activatio
         },
       });
       try {
-        const next = await flow().start(viewer, input, randomUUID(), state.id);
+        const next = await flow().start(viewer, input, randomUUID());
         if (next.status !== "ready") throw new Error("Expected remaining interest");
         assert.deepEqual(
           next.state.members.map((m) => m.professionalId),
@@ -177,7 +205,8 @@ export async function testFeedReload(t: TestContext, db: PrismaClient, activatio
           }),
           null,
         );
-        const next = await flow().start(viewer, input, randomUUID(), state.id);
+        assert.equal(await states.latest(viewer, context), null);
+        const next = await flow().start(viewer, input, randomUUID());
         if (next.status !== "ready") throw new Error("Expected clean flow after reset");
         assert.ok(next.state.members.every((m) => m.interestedBatches === 0));
         assert.equal(
@@ -218,6 +247,9 @@ export async function testFeedReload(t: TestContext, db: PrismaClient, activatio
         const next = await flow().start(stranger, input, randomUUID(), interested.state.id);
         if (next.status !== "ready") throw new Error("Expected independent visitor");
         assert.ok(next.state.members.every((m) => m.interestedBatches === 0));
+        const explicitUnknown = await flow().start(viewer, input, randomUUID(), randomUUID());
+        if (explicitUnknown.status !== "ready") throw new Error("Expected explicit fresh context");
+        assert.ok(explicitUnknown.state.members.every((m) => m.interestedBatches === 0));
         assert.deepEqual(
           await flow().start(
             { ...viewer, measurementAllowed: false },

@@ -49,8 +49,10 @@ export async function testFeedState(
         const state = await repo.create(actor, context, [{ ...previous[0], exposureId }]);
         assert.ok(state);
         assert.deepEqual(await repo.read(actor, context, state.id), state);
+        assert.deepEqual(await repo.latest({ ...actor, visitorKey: randomUUID() }, context), state);
         assert.equal(await repo.read(viewer, context, state.id), null);
         await db.user.update({ where: { id: userId }, data: { active: false } });
+        assert.equal(await repo.latest(actor, context), null);
         assert.equal(await repo.read(actor, context, state.id), null);
         assert.deepEqual(await repo.closeObservation(actor, state.id, 0, exposureId), {
           status: "unavailable",
@@ -62,6 +64,7 @@ export async function testFeedState(
         });
         assert.equal(await repo.read(actor, context, state.id), null);
         assert.equal(await repo.replace(actor, context, state.id, 0, []), null);
+        assert.equal(await repo.latest(actor, context), null);
         assert.deepEqual(await repo.closeObservation(actor, state.id, 0, exposureId), {
           status: "unavailable",
         });

@@ -3058,3 +3058,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 475 | [TASK-475 - Medicoes pendentes antes da selecao](TASK-475-feed-observation-barrier.md) | Validada localmente; sem ativacao |
 | 476 | [TASK-476 - Recarregamento com continuidade de interesse](TASK-476-feed-reload-continuity.md) | Validada localmente; sem ativacao |
 | 477 | [TASK-477 - Exploracao por escolhas persistidas](TASK-477-feed-exploration-selections.md) | Validada localmente; sem ativacao |
+| 478 | [TASK-478 - Continuidade entre visitas](TASK-478-feed-visit-continuity.md) | Validada localmente; sem ativacao |

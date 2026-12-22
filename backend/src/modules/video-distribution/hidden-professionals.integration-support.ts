@@ -450,9 +450,10 @@ export async function testHiddenProfessionals(
           communityIds: [community.id],
         });
         const current = await flow({ action: "start", stateId: randomUUID() });
+        // Restoring eligibility does not erase the other professional's prior interest.
         assert.deepEqual(
           current.videos?.map((v) => v.professionalId),
-          professionals,
+          [...professionals].reverse(),
         );
         assert.deepEqual(
           await db.distribution_initial_position.findMany({

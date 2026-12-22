@@ -1,5 +1,19 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-478: recuperacao sem armazenamento do navegador
+
+Na ausencia de previousStateId, start recupera o snapshot valido mais recente
+do mesmo titular, ativacao e contexto. Ordenacao por criacao e ID desempata;
+um ID explicito nunca cai implicitamente em outro contexto. Conta autenticada
+usa identidade da conta com consentimento vivo; visitante usa somente a chave
+conhecida. Nao inferir identidade entre dispositivos.
+
+O sucessor usa o reinicio existente, revalida origem/revisao sob lock pessoal,
+filtra contatos/ocultacoes/catalogo e preserva interesse sem nova observacao.
+Expiracao e reset impedem recuperacao. IDs reservados nao sao reutilizados,
+inclusive expirados, e retornam o mesmo estado publico indisponivel. Nenhum
+contrato, schema, layout ou permissao novo. Rollback aceita os snapshots atuais.
+
 ## Complemento TASK-477: exploracao por escolhas persistidas
 
 Os 20% usam escolhas persistidas, conforme aprovacao de 2026-12-21, nao
