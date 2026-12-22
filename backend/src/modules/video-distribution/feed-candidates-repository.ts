@@ -2,6 +2,10 @@ import type { Prisma, PrismaClient } from "@/external/generated/prisma/client";
 import { videoAssetIdFromReference } from "@/infra/video-stream/reference";
 import { publicFileKeyFromUrl } from "@/utils/public-origin";
 import { verifiedProfessionalProfileWhere } from "@/utils/subscription-entitlement";
+import {
+  DistributionPresentationCandidates,
+  type PresentationVideoCandidate,
+} from "./presentation-candidates-repository";
 
 export type FeedVideoCandidate = {
   professionalId: string;
@@ -22,15 +26,44 @@ export type FeedCandidatePageInput = {
   limit?: number;
 };
 
+export type PresentationFeedCandidate = PresentationVideoCandidate & {
+  postId: null;
+  replyId: null;
+  mediaId: null;
+  communitySlug: "";
+};
+export type FeedCandidate = FeedVideoCandidate | PresentationFeedCandidate;
+type PostLocator = Pick<
+  FeedVideoCandidate,
+  "professionalId" | "kind" | "postId" | "replyId" | "mediaId"
+>;
+type PresentationLocator = Pick<PresentationFeedCandidate, "professionalId" | "kind" | "profileId">;
+
 type PendingCandidate = FeedVideoCandidate & { parentId: string | null };
 
 // This is a catalog page, not a ranking. Continue nextAfterId even on an empty page.
 export class DistributionFeedCandidatesRepository {
   constructor(private readonly db: PrismaClient) {}
 
-  async lookup(
-    input: Pick<FeedVideoCandidate, "professionalId" | "kind" | "postId" | "replyId" | "mediaId">,
-  ) {
+  async presentation(
+    professionalId: string,
+    profileId?: string,
+  ): Promise<PresentationFeedCandidate | null> {
+    const candidate = await new DistributionPresentationCandidates(this.db).lookup(
+      professionalId,
+      profileId,
+    );
+    return candidate
+      ? { ...candidate, postId: null, replyId: null, mediaId: null, communitySlug: "" }
+      : null;
+  }
+
+  lookup(input: PostLocator): Promise<FeedVideoCandidate | null>;
+  lookup(input: PresentationLocator): Promise<PresentationFeedCandidate | null>;
+  lookup(input: PostLocator | PresentationLocator): Promise<FeedCandidate | null>;
+  async lookup(input: PostLocator | PresentationLocator): Promise<FeedCandidate | null> {
+    if (input.kind === "presentation")
+      return this.presentation(input.professionalId, input.profileId);
     if (
       (input.kind === "response" && !input.replyId) ||
       (input.kind === "original" && input.replyId)

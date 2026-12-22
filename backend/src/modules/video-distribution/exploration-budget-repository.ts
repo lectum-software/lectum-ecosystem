@@ -52,17 +52,24 @@ export async function prepareExplorationCommit(
   tx: Prisma.TransactionClient,
   activationId: string,
   choices: readonly ExplorationChoice[],
-  members: readonly { professionalId: string; videoId: string }[],
+  members: readonly {
+    professionalId: string;
+    videoId: string;
+    candidate?: { kind: string };
+  }[],
   positionOffset: number,
 ) {
+  const responseSlots = members
+    .map((member, index) => ({ member, position: positionOffset + index + 1 }))
+    .filter(({ member }) => member.candidate?.kind !== "presentation");
   if (
-    choices.length !== members.length ||
+    choices.length !== responseSlots.length ||
     new Set(choices.map((choice) => choice.professionalId)).size !== choices.length ||
     choices.some(
       (choice, index) =>
-        choice.professionalId !== members[index].professionalId ||
-        choice.videoId !== members[index].videoId ||
-        choice.feedPosition !== positionOffset + index + 1 ||
+        choice.professionalId !== responseSlots[index]?.member.professionalId ||
+        choice.videoId !== responseSlots[index]?.member.videoId ||
+        choice.feedPosition !== responseSlots[index]?.position ||
         choice.pool !== chooseVideoPool(choice) ||
         choice.pool === "unavailable",
     )

@@ -38,7 +38,10 @@ export const exposureHeartbeatSchema = z
   })
   .strict();
 
-type Locator = NonNullable<ReturnType<typeof exposureVideoLocator>>;
+type ParsedLocator = NonNullable<ReturnType<typeof exposureVideoLocator>>;
+type Locator =
+  | Extract<ParsedLocator, { kind: "original" | "response" }>
+  | Pick<Extract<ParsedLocator, { kind: "presentation" }>, "professionalId" | "kind" | "profileId">;
 type Delivery = Locator & {
   id: string;
   issuedAt: Date;

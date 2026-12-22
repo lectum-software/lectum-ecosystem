@@ -26,17 +26,31 @@ const membersSchema = z
       interestedBatches: counter,
       weakBatches: counter,
       closed: z.boolean(),
-      candidate: z
-        .object({
-          professionalId: key,
-          postId: key,
-          replyId: key.nullable(),
-          mediaId: key.nullable(),
-          mediaUrl: z.string().min(1).max(8192),
-          communitySlug: key,
-          kind: z.enum(["original", "response"]),
-        })
-        .strict(),
+      candidate: z.union([
+        z
+          .object({
+            professionalId: key,
+            postId: key,
+            replyId: key.nullable(),
+            mediaId: key.nullable(),
+            mediaUrl: z.string().min(1).max(8192),
+            communitySlug: key,
+            kind: z.enum(["original", "response"]),
+          })
+          .strict(),
+        z
+          .object({
+            professionalId: key,
+            profileId: key,
+            postId: z.null(),
+            replyId: z.null(),
+            mediaId: z.null(),
+            mediaUrl: z.string().min(1).max(8192),
+            communitySlug: z.literal(""),
+            kind: z.literal("presentation"),
+          })
+          .strict(),
+      ]),
     }),
   )
   .max(PROFESSIONALS_PER_BATCH)
@@ -121,7 +135,9 @@ export class DistributionFeedStateRepository {
           row.professional_id === member.professionalId &&
           row.video_key === exposureVideoKey(member.candidate) &&
           row.context_key === exposureContextKey(context.surface, member.candidate.communitySlug) &&
-          (context.surface === "home" || context.communitySlug === member.candidate.communitySlug),
+          (member.candidate.kind === "presentation" ||
+            context.surface === "home" ||
+            context.communitySlug === member.candidate.communitySlug),
       ),
     );
   }
@@ -166,7 +182,9 @@ export class DistributionFeedStateRepository {
         }));
     return {
       deliveredVideoIds: deliveries.map((row) => row.video_id),
-      recentPostIds: deliveries.slice(-(OTHER_POSTS_BEFORE_REPEAT + 1)).map((row) => row.post_id),
+      recentPostIds: deliveries
+        .flatMap((row) => (row.post_id ? [row.post_id] : []))
+        .slice(-(OTHER_POSTS_BEFORE_REPEAT + 1)),
     };
   }
 

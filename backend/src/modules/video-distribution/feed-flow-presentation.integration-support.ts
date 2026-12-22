@@ -161,6 +161,8 @@ export async function testFeedFlowPresentation(
     await db.post_notification_mute.create({ data: { user_id: userId, post_id: postId } });
     await db.community_member.create({ data: { user_id: userId, community_id: community.id } });
     const catalog = new DistributionFeedCandidatesRepository(db);
+    assert.notEqual(original.candidate.kind, "presentation");
+    if (original.candidate.kind === "presentation") throw new Error("Expected original fixture");
     const candidates = [
       await catalog.lookup({ ...original.candidate, postId: originalId, mediaId }),
       await catalog.lookup({

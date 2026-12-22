@@ -1130,7 +1130,7 @@ model distribution_feed_state {
 model distribution_feed_delivery {
   state_id String
   video_id String
-  post_id String
+  post_id String?
   ordinal Int
   state distribution_feed_state @relation(fields: [state_id], references: [id], onDelete: Cascade)
   @@id([state_id, video_id])

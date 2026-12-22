@@ -21,6 +21,7 @@ import {
   type ObservedFeedMember,
 } from "./observed-feed-batch-service";
 import { testPersistedFeedFlow } from "./persisted-feed-flow.integration-support";
+import { testPresentationFeed } from "./presentation-feed.integration-support";
 import { DistributionProfileEntries } from "./profile-entry-service";
 
 test("observed batches compose real catalog, ranking, playback, profile and contacts", {
@@ -164,6 +165,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     await testFeedState(t, db, activationId, viewer, previous);
     await testPersistedFeedFlow(t, db, activationId, professionals, communitySlug);
     await testFeedReload(t, db, activationId);
+    await testPresentationFeed(t, db, activationId, professionals[0], communitySlug);
     await testFeedClosure(t, db, activationId, previous);
     await testFeedFlowHttp(t, db, activationId, communitySlug);
     await t.test(

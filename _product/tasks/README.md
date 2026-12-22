@@ -3060,3 +3060,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 477 | [TASK-477 - Exploracao por escolhas persistidas](TASK-477-feed-exploration-selections.md) | Validada localmente; sem ativacao |
 | 478 | [TASK-478 - Continuidade entre visitas](TASK-478-feed-visit-continuity.md) | Validada localmente; sem ativacao |
 | 479 | [TASK-479 - Medicao da apresentacao](TASK-479-presentation-measurement.md) | Validada localmente; sem ativacao |
+| 480 | [TASK-480 - Selecao da apresentacao](TASK-480-presentation-feed-selection.md) | Validada localmente; sem ativacao |
+| 481 | [TASK-481 - Contrato da apresentacao](TASK-481-presentation-feed-contract.md) | Em implementacao local; sem ativacao |

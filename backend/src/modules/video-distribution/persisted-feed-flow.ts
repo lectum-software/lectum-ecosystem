@@ -22,6 +22,7 @@ export type FeedFlowInput = {
   hiddenProfessionalIds: ReadonlySet<string>;
   hiddenCommunitySlugs?: ReadonlySet<string>;
   preferredCommunitySlugs?: readonly string[];
+  allowPresentations?: boolean;
 };
 export type FeedFlowResult =
   | { status: "ready" | "exhausted"; state: State }
@@ -153,6 +154,7 @@ export class DistributionPersistedFeedFlow {
     const members: ObservedFeedMember[] = [];
     for (const member of state.members) {
       if (
+        (member.candidate.kind === "presentation" && !input.allowPresentations) ||
         !eligible.has(member.professionalId) ||
         input.hiddenProfessionalIds.has(member.professionalId) ||
         (this.context.surface === "home" &&

@@ -376,3 +376,14 @@ artificiais. Medicao, memoria, visita ao perfil e atribuicao de contato revalida
 midia, titularidade e consentimento. 332 testes do modulo, check raiz, build e
 smoke backend 0.1.1025 aprovados. Sem migration, push/deploy ou ativacao.
 Selecao contextual da apresentacao e entrega visual continuam pendentes.
+
+## Progresso local TASK-480
+
+Apresentacao selecionada na propria vaga apos duas dobras com interesse,
+sem consumir exploracao de respostas ou inventar post/comunidade. Persistencia
+e retomada aceitam o novo tipo; contrato publico anterior ainda o omite.
+335 testes PostgreSQL, check raiz, build e smoke 0.1.1026 aprovados. Primeiro
+check teve timeout isolado em autenticacao opcional; rerun isolado e integral
+passaram sem mudar o teste. Migration aplicada apenas no banco isolado.
+Sem push/deploy ou ativacao. DTO publico, player e fechamento da consolidacao
+continuam pendentes.

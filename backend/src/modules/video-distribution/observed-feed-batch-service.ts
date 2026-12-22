@@ -10,7 +10,7 @@ import {
 } from "./feed-batch-service";
 import {
   DistributionFeedCandidatesRepository,
-  type FeedVideoCandidate,
+  type FeedCandidate,
 } from "./feed-candidates-repository";
 import {
   createConversionRankedFeedBatch,
@@ -21,7 +21,7 @@ export type ObservedFeedMember = Pick<
   BatchMember,
   "professionalId" | "videoId" | "interestedBatches" | "weakBatches"
 > & {
-  candidate: FeedVideoCandidate;
+  candidate: FeedCandidate;
   exposureId: string;
   // Trusted observation lifecycle, never accepted as public client progress.
   closed: boolean;

@@ -43,7 +43,11 @@ export async function presentFeedFlowResult(
   if (members.length > PROFESSIONALS_PER_BATCH) throw new Error("invalid_feed_delivery_size");
   const videos: FeedFlowVideo[] = [];
   if (members.length) {
-    const postIds = [...new Set(members.map((member) => member.candidate.postId))];
+    const postIds = [
+      ...new Set(
+        members.flatMap((member) => (member.candidate.postId ? [member.candidate.postId] : [])),
+      ),
+    ];
     const replyIds = members.flatMap((member) =>
       member.candidate.replyId ? [member.candidate.replyId] : [],
     );
@@ -79,6 +83,8 @@ export async function presentFeedFlowResult(
     const catalog = new DistributionFeedCandidatesRepository(db);
     for (const member of members) {
       const candidate = member.candidate;
+      // Keep the public v1 contract until presentation rendering is negotiated.
+      if (candidate.kind === "presentation") continue;
       const source = byId.get(candidate.postId);
       if (!source || source.community.slug !== candidate.communitySlug) continue;
       const current = await catalog.lookup(candidate);

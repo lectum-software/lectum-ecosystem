@@ -1,5 +1,21 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-480: apresentacao na vaga do profissional
+
+O catalogo contextual de respostas continua determinando os profissionais
+elegiveis no feed. Apenas para continuacoes com duas dobras de interesse,
+a selecao pode usar a apresentacao do mesmo profissional. Esta opcao interna
+fica desligada por padrao e nao e exposta na rota publica antes do DTO/player.
+Apresentacao ocupa a propria vaga, tem identidade/memoria compartilhada e nao
+recebe tema ou post artificiais. Seu uso nao consome o orcamento de exploracao
+de respostas. O posicionamento dos demais continua usando o indice real.
+
+Migration 20261222000000_distribution_presentation_deliveries permite post_id
+nulo em entregas, sem backfill ou exclusao. Aplicar antes do backend; rollback
+mantem coluna anulavel e desliga selecao. Leitores antigos recusam snapshots
+desconhecidos, sem inventar posts. A superficie publica antiga filtra o novo tipo.
+Validacao ocorre no PostgreSQL isolado, sem ativar coleta ou producao.
+
 ## Complemento TASK-479: apresentacao sem post artificial
 
 Catalogo separado valida perfil publicado/verificado, entitlement atual e arquivo

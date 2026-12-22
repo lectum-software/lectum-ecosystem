@@ -13,12 +13,15 @@ import { chooseVideoPool } from "./exploration-policy";
 import { exposureVideoKey } from "./exposure-video-identity";
 import type {
   DistributionFeedCandidatesRepository,
+  FeedCandidate,
   FeedVideoCandidate,
 } from "./feed-candidates-repository";
 import type { DistributionVideoMemory } from "./video-memory-repository";
 
-export const feedCandidateKey = (candidate: FeedVideoCandidate) =>
-  JSON.stringify([candidate.kind, candidate.postId, candidate.replyId, candidate.mediaId]);
+export const feedCandidateKey = (candidate: FeedCandidate) =>
+  candidate.kind === "presentation"
+    ? JSON.stringify([candidate.kind, candidate.profileId])
+    : JSON.stringify([candidate.kind, candidate.postId, candidate.replyId, candidate.mediaId]);
 
 export type FeedBatchInput = Omit<
   BatchInput,
@@ -30,6 +33,8 @@ export type FeedBatchInput = Omit<
   // Persisted server boundary, never a browser-supplied timestamp.
   flowStartedAt?: Date;
   feedPositionOffset?: number;
+  // Internal capability; public consumers must negotiate support before enabling.
+  allowPresentations?: boolean;
 };
 
 export type RankedCandidate = Readonly<FeedVideoCandidate> & { readonly key: string };
@@ -45,7 +50,7 @@ export type FeedBatchSelection =
   | { status: "disabled" | "pending"; members: [] }
   | {
       status: "ready";
-      members: (BatchMember & { candidate: FeedVideoCandidate })[];
+      members: (BatchMember & { candidate: FeedCandidate })[];
       explorationChoices?: ExplorationChoice[];
     };
 
@@ -57,7 +62,8 @@ export class DistributionFeedBatch {
 
   constructor(
     private readonly queue: Pick<DistributionContactResults, "queue">,
-    private readonly catalog: Pick<DistributionFeedCandidatesRepository, "page">,
+    private readonly catalog: Pick<DistributionFeedCandidatesRepository, "page"> &
+      Partial<Pick<DistributionFeedCandidatesRepository, "presentation">>,
     contacts: Pick<ContactedProfessionalsRepository, "list">,
     private readonly rankVideos: RankVideos,
     private readonly memory?: Pick<DistributionVideoMemory, "read">,
@@ -78,7 +84,7 @@ export class DistributionFeedBatch {
     const snapshot = await this.queue.queue(eligibleIds);
     if (!snapshot) return { status: "disabled", members: [] };
     const professionals: DistributionProfessional[] = [];
-    const byKey = new Map<string, FeedVideoCandidate>();
+    const byKey = new Map<string, FeedCandidate>();
     const loaded = new Set<string>();
     const consolidated = new Set<string>();
     for (const professionalId of snapshot.professionalIds) {
@@ -111,21 +117,45 @@ export class DistributionFeedBatch {
       )
         throw new Error("invalid_feed_video_ranking");
       for (const [key, candidate] of local) byKey.set(key, candidate);
+      const presentation =
+        input.allowPresentations &&
+        input.previous.some((member) => member.professionalId === professionalId)
+          ? await this.catalog.presentation?.(professionalId)
+          : null;
+      if (presentation) {
+        if (presentation.professionalId !== professionalId)
+          throw new Error("Invalid presentation owner");
+        byKey.set(feedCandidateKey(presentation), presentation);
+      }
       professionals.push({
         id: professionalId,
         eligible: true,
         initialPriority: snapshot.results.get(professionalId)?.hasInitialPriority ?? true,
-        videos: ranking.map((key) => {
-          const candidate = local.get(key)!;
-          return {
-            id: key,
-            postId: candidate.postId,
-            kind: candidate.kind,
-            available: true,
-            relevant: true,
-            communitySlug: candidate.communitySlug,
-          };
-        }),
+        videos: [
+          ...ranking.map((key) => {
+            const candidate = local.get(key)!;
+            return {
+              id: key,
+              postId: candidate.postId,
+              kind: candidate.kind,
+              available: true,
+              relevant: true,
+              communitySlug: candidate.communitySlug,
+            };
+          }),
+          ...(presentation
+            ? [
+                {
+                  id: feedCandidateKey(presentation),
+                  postId: null,
+                  kind: "presentation" as const,
+                  available: true,
+                  relevant: true,
+                  communitySlug: "",
+                },
+              ]
+            : []),
+        ],
       });
     }
     const seenVideoIds = new Set(input.seenVideoIds);
@@ -194,7 +224,9 @@ export class DistributionFeedBatch {
       status: "ready",
       ...(budgets && result.members.length
         ? {
-            explorationChoices: result.members.map((member) => choices.get(member.professionalId)!),
+            explorationChoices: result.members
+              .filter((member) => member.kind !== "presentation")
+              .map((member) => choices.get(member.professionalId)!),
           }
         : {}),
       members: result.members.map((member) => ({

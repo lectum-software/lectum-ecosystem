@@ -265,6 +265,45 @@ test("exploration choices commit with feed state and survive retries without cre
       );
     });
     await t.test(
+      "presentation leaves response budgets unchanged and preserves actual slot positions",
+      async () => {
+        const members = await makeMembers("presentation-slots");
+        const mixed = members.map((member, index) => ({
+          ...member,
+          candidate: { kind: index === 0 ? "presentation" : "original" },
+        }));
+        const choices = (await plans(members, 5)).slice(1);
+        const before = await budgets.read(ids);
+        await assert.rejects(
+          db.$transaction((tx) =>
+            prepareExplorationCommit(
+              tx,
+              activationId,
+              choices.map((choice) => ({ ...choice, feedPosition: choice.feedPosition - 1 })),
+              mixed,
+              5,
+            ),
+          ),
+          /Invalid exploration selection/,
+        );
+        await assert.rejects(
+          db.$transaction((tx) =>
+            prepareExplorationCommit(tx, activationId, choices.slice(1), mixed, 5),
+          ),
+          /Invalid exploration selection/,
+        );
+        await db.$transaction(async (tx) => {
+          const commit = await prepareExplorationCommit(tx, activationId, choices, mixed, 5);
+          assert.ok(commit);
+          await commit();
+        });
+        const after = await budgets.read(ids);
+        assert.deepEqual(after.get(ids[0]), before.get(ids[0]));
+        for (const id of ids.slice(1))
+          assert.equal(after.get(id)!.previousSelections, before.get(id)!.previousSelections + 1);
+      },
+    );
+    await t.test(
       "runtime persists real catalog selection and retries without extra budget",
       async () => {
         const slug = `qa-${communityId}`;
