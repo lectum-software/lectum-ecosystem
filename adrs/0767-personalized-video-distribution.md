@@ -2052,3 +2052,23 @@ contatos, fila global, oportunidades, ocultacoes ou segunda chance. A retirada
 do video ja visto da tela continua separada da continuidade do profissional.
 
 Sem schema, env ou UI nova. Os gates produtivos existentes continuam desligados.
+
+### TASK-494 - Acompanhamento de baixa conversao
+
+Operacao interna somente leitura, sem integrar o diagnostico ao ranking ou a
+mensagens. Janela de 30 dias limitada pela ativacao, 100 oportunidades qualificadas
+comparaveis, cinco resultados esperados e resultado estritamente menor que metade.
+Referencia agrega outros profissionais no mesmo contexto de superficie/comunidade,
+excluindo todos os videos do profissional avaliado; exige 100 oportunidades na
+referencia. Contextos sem amostra nao contam para satisfazer o minimo comparavel.
+
+Usa resultados canonicos confirmados e deduplicados, nao tentativas de contato.
+Oportunidades incluem exposicoes qualificadas ou convertidas. Resultados globais
+na janela protegem contra alerta quando a conversao ocorreu sem atribuicao ao
+video; usa o maior total, sem somar duas vezes. Usuarios excluidos nao participam.
+Snapshot RepeatableRead e barreira de disponibilidade do historico impedem ler
+brutos ja arquivados como zeros. Retorno contem somente agregados, sem visitantes.
+
+Nao ha ajuste por posicao ou UTM nesta primeira versao; nao representa qualidade
+clinica nem estimativa garantida. Operador consulta um profissional por vez.
+Sem schema, endpoint publico, layout, scheduler, mensagem ou ativacao nova.

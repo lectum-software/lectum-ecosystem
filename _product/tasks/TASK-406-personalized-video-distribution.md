@@ -456,8 +456,9 @@ PostgreSQL: 382 testes sem skips; 24 focados apos a protecao final de rollback.
 
 Pendencias da auditoria global, sem declarar o conjunto concluido:
 
-- Segmentos internos de baixa conversao e rejeicao recorrente: nao equivalem
-  ao relatorio legado; precisam de comparacao por oportunidades/contexto.
+- TASK-494 implementa acompanhamento interno de baixa conversao por oportunidades
+  e contexto, sem penalidade ou mensagens. Rejeicao recorrente ainda precisa de
+  criterio proprio; a antiga quarentena de 24 horas nao deve ser reintroduzida.
 - Limpeza programada dos snapshots expirados conectada na TASK-492, preservando
   tombstones e contratos de reset; 384 testes locais de distribuicao aprovados.
 - TASK-493 conecta evidencia positiva mais recente de outra entrega ao mesmo
