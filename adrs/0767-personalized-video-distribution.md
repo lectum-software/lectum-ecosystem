@@ -2019,3 +2019,19 @@ backend. Nenhuma nova env, dependencia ou tela. Flags existentes permanecem
 desligadas. Rollback de codigo preserva a tabela; nao executar rollback destrutivo
 do banco. Resumo pessoal fica ate reinicio do aprendizado/exclusao da conta ou
 comunidade, separado da janela de 90 dias dos eventos detalhados.
+
+### TASK-492 - Estados expirados de navegacao
+
+Limpeza conserva o registro opaco do estado, sua titularidade e expiracao.
+Apaga somente membros derivados e entregas, atomicamente. Nao remove posts,
+respostas, videos, exposicoes, contatos ou resumos consolidados. Preservar o ID
+impede que um retry antigo recrie o mesmo fluxo depois do prazo.
+
+Selecao limitada a 500 estados por rodada (maximo interno 1000), com bloqueio
+de linhas SKIP LOCKED para multiplos workers. Tombstones vazios nao voltam a
+consumir o lote. Expiracao nao e prorrogada. Sem migration ou dependencia nova.
+
+Scheduler existente executa a limpeza apos a verificacao de consolidacao,
+inclusive quando nao ha dia pronto, somente com os dois gates de retencao e
+resultados ativos. Revalida os gates antes da limpeza. Ambos continuam
+desligados em producao. Rollback de codigo conserva os tombstones.

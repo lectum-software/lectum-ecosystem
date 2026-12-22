@@ -458,8 +458,8 @@ Pendencias da auditoria global, sem declarar o conjunto concluido:
 
 - Segmentos internos de baixa conversao e rejeicao recorrente: nao equivalem
   ao relatorio legado; precisam de comparacao por oportunidades/contexto.
-- Limpeza programada dos snapshots expirados de navegacao, preservando tombstones
-  e contratos de reset, ainda precisa ser conectada e validada.
+- Limpeza programada dos snapshots expirados conectada na TASK-492, preservando
+  tombstones e contratos de reset; 384 testes locais de distribuicao aprovados.
 - Evidencia positiva de outra exposicao ainda nao migra automaticamente para a
   dobra carregada. Retirada por memoria preserva interesse anterior, sem criar novo.
 - Validacao integrada final, revisao de migracoes e plano de ativacao continuam

@@ -458,24 +458,27 @@ export class DistributionFeedStateRepository {
     });
   }
 
-  // Derived snapshots only; never deletes playback evidence or contact results.
-  async deleteExpired(limit = 500) {
+  // Keep opaque IDs reserved: old requests must never recreate expired navigation.
+  async clearExpired(limit = 500) {
     if (!Number.isInteger(limit) || limit < 1 || limit > 1000)
       throw new Error("Invalid feed cleanup limit");
     const now = this.now();
-    const rows = await this.db.distribution_feed_state.findMany({
-      where: { activation_id: this.activationId, expires_at: { lte: now } },
-      orderBy: [{ expires_at: "asc" }, { id: "asc" }],
-      take: limit,
-      select: { id: true },
+    return this.db.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<{ id: string }[]>`
+        SELECT s.id FROM distribution_feed_states s
+        WHERE s.activation_id = ${this.activationId} AND s.expires_at <= ${now}
+          AND (s.members <> '[]'::jsonb OR s.batch_number IS DISTINCT FROM 0
+            OR EXISTS (SELECT 1 FROM distribution_feed_deliveries d WHERE d.state_id = s.id))
+        ORDER BY s.expires_at, s.id LIMIT ${limit} FOR UPDATE OF s SKIP LOCKED
+      `;
+      if (!rows.length) return 0;
+      const ids = rows.map((row) => row.id);
+      await tx.distribution_feed_state.updateMany({
+        where: { id: { in: ids } },
+        data: { members: [], batch_number: 0 },
+      });
+      await tx.distribution_feed_delivery.deleteMany({ where: { state_id: { in: ids } } });
+      return rows.length;
     });
-    const result = await this.db.distribution_feed_state.deleteMany({
-      where: {
-        id: { in: rows.map((row) => row.id) },
-        activation_id: this.activationId,
-        expires_at: { lte: now },
-      },
-    });
-    return result.count;
   }
 }

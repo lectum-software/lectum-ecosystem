@@ -3071,3 +3071,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 488 | [TASK-488 - Medicao de videos dentro do post](TASK-488-post-video-measurement.md) | Validada localmente; sem ativacao |
 | 489 | [TASK-489 - Memoria na retomada da dobra carregada](TASK-489-loaded-feed-video-memory.md) | Validada localmente; sem ativacao |
 | 491 | [TASK-491 - Vaga limitada para tema aprendido](TASK-491-learned-theme-slot.md) | Validada localmente; sem ativacao |
+| 492 | [TASK-492 - Limpeza segura dos estados expirados](TASK-492-expired-feed-state-cleanup.md) | Validada localmente; sem ativacao |

@@ -1,4 +1,5 @@
 import prisma from "@/infra/database/prisma";
+import { DistributionFeedStateRepository } from "./feed-state-repository";
 import {
   DistributionPerformanceRetention,
   performanceRetentionEnabled,
@@ -13,11 +14,13 @@ export function startPerformanceRetention() {
     if (running || !performanceRetentionEnabled()) return;
     running = new DistributionPerformanceRetention(prisma)
       .runOne()
-      .then((result) => {
+      .then(async (result) => {
         if (result.status === "blocked")
           console.warn("[VIDEO_DISTRIBUTION] Consolidacao adiada.", { reason: result.reason });
         else if (result.status === "finalized")
           console.info("[VIDEO_DISTRIBUTION] Dia consolidado.", { day: result.day.toISOString() });
+        if (performanceRetentionEnabled())
+          await new DistributionFeedStateRepository(prisma).clearExpired();
       })
       .catch(() =>
         console.error("[VIDEO_DISTRIBUTION] Consolidacao sem confirmacao; estado sera revalidado."),

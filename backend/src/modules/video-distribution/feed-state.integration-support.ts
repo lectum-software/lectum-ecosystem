@@ -243,7 +243,7 @@ export async function testFeedState(
     },
   );
   await t.test(
-    "expiry never slides, rejects resume and cleanup only deletes snapshots",
+    "expiry never slides and cleanup preserves reserved IDs without deleting evidence",
     async () => {
       const duplicate = await repo.create(viewer, context, previous);
       assert.ok(duplicate);
@@ -270,15 +270,24 @@ export async function testFeedState(
       const exposureCount = await db.distribution_video_exposure.count({
         where: { activation_id: activationId },
       });
-      assert.equal(await repo.deleteExpired(), 0);
-      assert.equal(await expired.deleteExpired(1), 1);
-      assert.equal(await expired.deleteExpired(1), 1);
-      assert.equal(await expired.deleteExpired(1), 0);
+      assert.equal(await repo.clearExpired(), 0);
+      assert.equal(await expired.clearExpired(1), 1);
+      assert.equal(await expired.clearExpired(1), 1);
+      assert.equal(await expired.clearExpired(1), 0);
+      for (const id of [created.id, duplicate.id]) {
+        assert.equal(await repo.isReserved(id), true);
+        assert.equal(await repo.create(viewer, context, previous, id), null);
+        const tombstone = await db.distribution_feed_state.findUniqueOrThrow({ where: { id } });
+        assert.deepEqual(tombstone.members, []);
+        assert.equal(tombstone.batch_number, 0);
+        assert.equal(await db.distribution_feed_delivery.count({ where: { state_id: id } }), 0);
+      }
       assert.equal(
         await db.distribution_video_exposure.count({ where: { activation_id: activationId } }),
         exposureCount,
       );
-      await assert.rejects(() => expired.deleteExpired(1001));
+      await assert.rejects(() => expired.clearExpired(1001));
+      await assert.rejects(() => expired.clearExpired(0));
     },
   );
 }
