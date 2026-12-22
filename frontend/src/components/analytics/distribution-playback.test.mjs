@@ -152,6 +152,8 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
   let disconnected = false;
   let cancelled = false;
   let permission = true;
+  let passed = 0;
+  let modal = false;
   const snapshots = [];
   const originalObserver = globalThis.IntersectionObserver;
   globalThis.IntersectionObserver = class {
@@ -174,7 +176,11 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
         cancelled = true;
       },
     });
-    const doc = Object.assign(new EventTarget(), { defaultView: win, visibilityState: "visible" });
+    const doc = Object.assign(new EventTarget(), {
+      defaultView: win,
+      visibilityState: "visible",
+      querySelector: () => modal,
+    });
     const video = Object.assign(new EventTarget(), {
       ownerDocument: doc,
       readyState: 4,
@@ -183,6 +189,7 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
       seeking: false,
       currentTime: 0,
       playbackRate: 1,
+      closest: () => null,
     });
     const accumulator = new DistributionPlaybackAccumulator();
     const stop = observeDistributionPlayback({
@@ -191,6 +198,9 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
       startedAt: 0,
       permitted: () => permission,
       onSnapshot: (intervals) => snapshots.push(intervals),
+      onPassed: () => {
+        passed++;
+      },
     });
     const tick = () => {
       time += 250;
@@ -200,6 +210,24 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
     intersection([{ target: video, isIntersecting: true, intersectionRatio: 0.8 }]);
     for (let i = 0; i < 20; i++) tick();
     assert.equal(snapshots[0][0].endMs, 5000);
+    const outside = (width, height) => [
+      {
+        target: video,
+        isIntersecting: false,
+        intersectionRatio: 0,
+        boundingClientRect: { bottom: -1, width, height },
+      },
+    ];
+    intersection(outside(0, 0));
+    assert.equal(passed, 0, "hiding a player is not a scroll past it");
+    modal = true;
+    intersection(outside(320, 240));
+    assert.equal(passed, 0, "opening fullscreen does not close the inline observation");
+    modal = false;
+    intersection(outside(320, 240));
+    intersection(outside(320, 240));
+    assert.equal(passed, 1);
+    intersection([{ target: video, isIntersecting: true, intersectionRatio: 0.8 }]);
     video.dispatchEvent(new Event("waiting"));
     for (let i = 0; i < 20; i++) tick();
     assert.equal(snapshots.length, 1);

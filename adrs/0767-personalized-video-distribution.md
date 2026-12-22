@@ -1,5 +1,17 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-474: fechamento fora da dobra
+
+Passagem/fim de video pode notificar /distribution-exposure/finish sem vinculo
+com uma dobra. O contrato aceita somente identidade e ID de exposicao emitido
+pelo servidor; nao aceita score, interesse ou pulo. Revalida catalogo, dono,
+consentimento, sessao e fronteira de reset. Serializa com heartbeat antes de
+derivar memoria. Sem medicao confiavel nao produz desinteresse.
+O cliente aguarda o snapshot acumulado, revalida permissao e deduplica sucesso.
+Falhas ou backend antigo nao criam loop nem interrompem a navegacao. Pausa,
+unmount e transferencia inline/reels nao geram fechamento por si mesmos.
+Nao altera revisao do fluxo, contabilizacao de contatos ou fila global.
+
 ## Complemento TASK-473: observacoes durante o fluxo
 
 O inicio persistido do fluxo delimita quais memorias novas tambem impedem

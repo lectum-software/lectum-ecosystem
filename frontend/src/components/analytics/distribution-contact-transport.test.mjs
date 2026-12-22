@@ -30,7 +30,8 @@ function setup(send = async () => {}, timeoutMs = 50) {
   };
 }
 
-test("explicit entry sends minimal origin once while pending; never a browser-authored video or timestamp", async () => {
+test("explicit entry sends minimal origin once while pending; never a browser-authored video or timestamp", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   let finish;
   const state = setup(
     () =>

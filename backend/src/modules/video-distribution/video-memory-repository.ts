@@ -24,6 +24,7 @@ export async function rememberVideoEvidence(
     row.duration_ms !== null &&
     row.duration_ms > 0 &&
     row.unique_watched_ms !== null &&
+    row.unique_watched_ms < row.duration_ms &&
     row.retention_tier !== null &&
     row.retention_effective_ms !== null &&
     row.retention_effective_ms > 0 &&

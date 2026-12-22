@@ -49,6 +49,7 @@ try {
     await video.play();
     window.permitted = true;
     window.samples = [];
+    window.passed = 0;
     const accumulator = new tracker.DistributionPlaybackAccumulator();
     const startedAt = performance.now();
     window.attachTracking = (element) =>
@@ -58,6 +59,9 @@ try {
         startedAt,
         permitted: () => window.permitted,
         onSnapshot: (snapshot) => window.samples.push(snapshot),
+        onPassed: () => {
+          window.passed++;
+        },
       });
     window.stopTracking = window.attachTracking(video);
   }, compiled);
@@ -74,6 +78,7 @@ try {
   await page.evaluate(() => window.scrollTo(0, 1000));
   await page.waitForTimeout(5500);
   const offscreenMs = await total();
+  assert.equal(await page.evaluate(() => window.passed), 1, "scroll past closes once");
   assert.ok(offscreenMs - visibleMs < 500, `offscreen gained: ${offscreenMs - visibleMs}`);
   await page.evaluate(async () => {
     const oldVideo = document.querySelector("video");

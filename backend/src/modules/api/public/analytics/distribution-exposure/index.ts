@@ -13,6 +13,7 @@ import {
   exposureHeartbeatSchema,
 } from "@/modules/video-distribution/exposure-tracking-service";
 import { distributionCloseObservationRoutes } from "./close-observation";
+import { distributionFinishObservationRoutes } from "./finish-observation";
 import { distributionProfileEntryRoutes } from "./profile-entry";
 import { distributionResetLearningRoutes } from "./reset-learning";
 import { distributionVideoActionRoutes } from "./video-action";
@@ -36,6 +37,7 @@ export function distributionExposureRoutes(db: PrismaClient = prisma, activation
   routes.use("/profile-entry", distributionProfileEntryRoutes(db, activationId));
   routes.use("/action", distributionVideoActionRoutes(db, activationId));
   routes.use("/close", distributionCloseObservationRoutes(db, activationId));
+  routes.use("/finish", distributionFinishObservationRoutes(db, activationId));
   const tracking = new DistributionExposureTracking(db, activationId);
   routes.post(
     "",

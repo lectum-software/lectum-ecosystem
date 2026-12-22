@@ -177,4 +177,9 @@ export class DistributionExposureTracking {
       parsed.data.intervals,
     );
   }
+
+  async finish(viewer: DistributionViewer, exposureId: string) {
+    const row = await this.currentExposure(viewer, exposureId);
+    return row ? this.exposures.finish(viewer, row.id) : false;
+  }
 }

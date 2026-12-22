@@ -121,6 +121,7 @@ type PlaybackObserverOptions = {
   video: HTMLVideoElement;
   permitted: () => boolean;
   onSnapshot: (intervals: DistributionPlaybackInterval[]) => void;
+  onPassed?: () => void;
   accumulator?: DistributionPlaybackAccumulator;
   startedAt?: number;
 };
@@ -131,6 +132,7 @@ export function observeDistributionPlayback({
   video,
   permitted,
   onSnapshot,
+  onPassed,
   accumulator = new DistributionPlaybackAccumulator(),
   startedAt: sharedStartedAt,
 }: PlaybackObserverOptions) {
@@ -143,6 +145,8 @@ export function observeDistributionPlayback({
   let buffering = video.readyState < 3;
   let stopped = false;
   let pageActive = true;
+  let entered = false;
+  let passed = false;
   let lastEffectiveMs = 0;
   const removers: (() => void)[] = [];
   const cleanup = () => {
@@ -199,6 +203,24 @@ export function observeDistributionPlayback({
       if (!allowed()) return;
       for (const entry of entries) {
         if (entry.target !== video) continue;
+        if (entry.isIntersecting) entered = true;
+        // A real scroll past the active player, not display:none or a modal handoff.
+        if (
+          onPassed &&
+          !passed &&
+          entered &&
+          !entry.isIntersecting &&
+          entry.boundingClientRect.bottom <= 0 &&
+          entry.boundingClientRect.width > 0 &&
+          entry.boundingClientRect.height > 0 &&
+          pageActive &&
+          doc.visibilityState === "visible" &&
+          (!doc.querySelector('[aria-modal="true"]') || video.closest('[aria-modal="true"]'))
+        ) {
+          passed = true;
+          flush();
+          onPassed();
+        }
         boundary();
         visibleFraction = entry.isIntersecting ? entry.intersectionRatio : 0;
       }

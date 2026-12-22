@@ -3,7 +3,11 @@ import { hasInternalMeasurementConsent } from "@/components/privacy/internal-mea
 import { getBearerToken, getToken } from "@/hooks/cookies/token";
 import { getPublicApiSource } from "@/utils/public-asset-sources";
 import { createExposureTransport } from "./distribution-exposure-transport";
-import { markDistributionObservationFinished } from "./distribution-observation-events";
+import {
+  markDistributionObservationFinished,
+  subscribeDistributionObservations,
+} from "./distribution-observation-events";
+import { createObservationFinalizer } from "./distribution-observation-finalizer";
 import {
   DistributionPlaybackAccumulator,
   observeDistributionPlayback,
@@ -16,10 +20,15 @@ type Binding = {
   startedAt: number;
   transport: ReturnType<typeof createExposureTransport>;
   ownership: ReturnType<typeof createPlaybackOwnership<HTMLVideoElement>>;
+  finalizer: ReturnType<typeof createObservationFinalizer>;
 };
 
 const bindings = new Map<string, Binding>();
 let bindingScope: string | null = null;
+
+subscribeDistributionObservations((exposureId) => {
+  void bindings.get(exposureId)?.finalizer.finish();
+});
 
 export async function settleDistributionExposure(exposureId: string) {
   const binding = bindings.get(exposureId);
@@ -40,6 +49,7 @@ export async function settleDistributionExposure(exposureId: string) {
 const clearBindings = () => {
   for (const binding of bindings.values()) {
     binding.transport.stop();
+    binding.finalizer.dispose();
     binding.ownership.dispose();
     binding.accumulator.clear();
   }
@@ -75,6 +85,30 @@ export function bindDistributionExposure(
     if (bindings.size >= 100) return () => {};
     const authenticated = Boolean(getToken());
     binding = {
+      finalizer: createObservationFinalizer({
+        permitted,
+        settle: () => settleDistributionExposure(exposureId),
+        send: (signal) => {
+          const token = authenticated ? getBearerToken() : null;
+          return fetch(`${source.origin}/api/public/analytics/distribution-exposure/finish`, {
+            method: "POST",
+            signal,
+            credentials: authenticated ? "include" : "omit",
+            keepalive: true,
+            headers: {
+              "Content-Type": "application/json",
+              ...(authenticated ? USER_COOKIE_AUTH_HEADERS : {}),
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify({
+              exposureId,
+              visitor_id: identity.visitorId,
+              session_id: identity.sessionId,
+              measurement_allowed: true,
+            }),
+          });
+        },
+      }),
       accumulator: new DistributionPlaybackAccumulator(),
       startedAt: win.performance.now(),
       ownership: createPlaybackOwnership<HTMLVideoElement>((target) =>
@@ -82,6 +116,7 @@ export function bindDistributionExposure(
           video: target,
           accumulator: currentBinding.accumulator,
           startedAt: currentBinding.startedAt,
+          onPassed: () => markDistributionObservationFinished(exposureId),
           permitted: () => {
             if (permitted()) return true;
             currentBinding.transport.stop();

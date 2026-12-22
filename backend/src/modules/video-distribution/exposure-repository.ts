@@ -160,6 +160,35 @@ export class DistributionExposureRepository {
     });
   }
 
+  // Called only after current catalog/ownership validation by the tracking service.
+  async finish(viewer: DistributionViewer, exposureId: string) {
+    if (!viewer.measurementAllowed || (!viewer.userId && !viewer.visitorKey)) return false;
+    return this.db.$transaction(async (tx) => {
+      const owner = viewer.userId ? `u:${viewer.userId}` : `v:${viewer.visitorKey}`;
+      await lockLearningOwners(tx, [owner]);
+      if (viewer.userId) {
+        const actor = await tx.user.findFirst({
+          where: { id: viewer.userId, active: true, deleted: false },
+          select: { id: true },
+        });
+        if (!actor || !(await this.mayMeasure(actor.id))) return false;
+      } else if (await tx.distribution_visitor_claim.findUnique({ where: { visitor_key: owner } }))
+        return false;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(422, hashtext(${exposureId}))`;
+      const row = await tx.distribution_video_exposure.findFirst({
+        where: {
+          id: exposureId,
+          activation_id: this.activationId,
+          visitor_key: owner,
+          actor_user_id: viewer.userId,
+        },
+      });
+      if (!row || row.professional_id === viewer.userId) return false;
+      await rememberVideoEvidence(tx, row, true);
+      return true;
+    });
+  }
+
   // Qualified opportunities only, not conversion denominators or synthetic clicks.
   async qualifiedCounts(professionalId: string, contextKey: string, videoKeys: readonly string[]) {
     if (videoKeys.length > 100) throw new Error("Exposure count page too large");

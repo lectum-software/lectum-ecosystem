@@ -8,9 +8,11 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { distributionExposureRoutes } from "@/modules/api/public/analytics/distribution-exposure";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import { DistributionFeedStateRepository } from "./feed-state-repository";
+import { DistributionLearningReset } from "./learning-reset-repository";
 import type { ObservedFeedMember } from "./observed-feed-batch-service";
 import { createPersistedFeedFlow } from "./persisted-feed-flow";
 import { DistributionProfileEntries } from "./profile-entry-service";
+import { DistributionVideoMemory } from "./video-memory-repository";
 
 export async function testFeedClosure(
   t: TestContext,
@@ -87,8 +89,8 @@ export async function testFeedClosure(
   const server = app.listen(0, "127.0.0.1");
   await once(server, "listening");
   const host = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
-  const request = async (body: unknown, headers = {}) => {
-    const response = await fetch(`${host}/exposure/close`, {
+  const request = async (body: unknown, headers = {}, path = "close") => {
+    const response = await fetch(`${host}/exposure/${path}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify(body),
@@ -116,6 +118,91 @@ export async function testFeedClosure(
         { visitor_id: otherVisitor, session_id: sessionId },
       ],
     });
+    await t.test(
+      "standalone closure records only measured skips, without a feed revision",
+      async () => {
+        const other = { ...viewer, visitorKey: otherVisitor };
+        const id = randomUUID();
+        assert.ok(
+          await tracking.issue(other, {
+            ...templates[0].candidate,
+            id,
+            issuedAt: new Date(Date.now() - 120000),
+            surface: "post",
+          }),
+        );
+        const payload = {
+          exposureId: id,
+          visitor_id: otherVisitor,
+          session_id: sessionId,
+          measurement_allowed: true,
+        };
+        const memory = new DistributionVideoMemory(db, activationId);
+        const row = await db.distribution_video_exposure.findUniqueOrThrow({ where: { id } });
+        const read = () => memory.read(other, [row.video_key]);
+        assert.deepEqual(await request(payload, {}, "finish"), {
+          status: 200,
+          body: { accepted: true },
+        });
+        assert.equal((await read()).skippedVideoKeys.size, 0, "no measurement is neutral");
+        for (const extra of [{ closed: true }, { skipped: true }, { stateId: randomUUID() }])
+          assert.equal((await request({ ...payload, ...extra }, {}, "finish")).status, 400);
+        for (const extra of [
+          { measurement_allowed: false },
+          { visitor_id: visitorId },
+          { session_id: randomUUID() },
+        ])
+          assert.deepEqual(await request({ ...payload, ...extra }, {}, "finish"), {
+            status: 200,
+            body: { accepted: false },
+          });
+        for (const flag of flags) {
+          process.env[flag] = "false";
+          assert.equal((await request(payload, {}, "finish")).status, 204);
+          process.env[flag] = "true";
+        }
+        const measure = (ms: number) =>
+          tracking.heartbeat(other, {
+            exposureId: id,
+            intervals: [
+              {
+                startMs: 0,
+                endMs: ms,
+                mediaStartMs: 0,
+                mediaEndMs: ms,
+                playbackRate: 1,
+                visibleFraction: 0.8,
+                playing: true,
+                buffering: false,
+                documentVisible: true,
+              },
+            ],
+          });
+        assert.equal(await measure(1999), "updated");
+        assert.equal((await read()).skippedVideoKeys.size, 0);
+        assert.deepEqual(await request(payload, {}, "finish"), {
+          status: 200,
+          body: { accepted: true },
+        });
+        assert.deepEqual(await request(payload, {}, "finish"), {
+          status: 200,
+          body: { accepted: true },
+        });
+        assert.equal((await read()).skippedVideoKeys.size, 1);
+        assert.equal(await measure(5000), "updated");
+        assert.equal((await read()).seenVideoKeys.size, 1);
+        assert.equal((await read()).skippedVideoKeys.size, 0);
+        assert.equal(
+          await new DistributionLearningReset(db).reset({ visitorId: otherVisitor, sessionId }),
+          true,
+        );
+        await request(payload, {}, "finish");
+        assert.equal((await read()).seenVideoKeys.size, 0, "late closure does not undo reset");
+        await db.distribution_learning_boundary.deleteMany({
+          where: { visitor_key: `v:${otherVisitor}` },
+        });
+      },
+    );
     await t.test("close HTTP is inert with either feature flag disabled", async () => {
       const state = await seed();
       for (const flag of flags) {
@@ -256,6 +343,9 @@ export async function testFeedClosure(
       assert.deepEqual(await request(body(state)), { status: 200, body: { accepted: false } });
     });
   } finally {
+    await db.distribution_learning_boundary.deleteMany({
+      where: { visitor_key: { in: [`v:${visitorId}`, `v:${otherVisitor}`] } },
+    });
     for (const [index, key] of flags.entries()) {
       if (previousFlags[index] === undefined) delete process.env[key];
       else process.env[key] = previousFlags[index];

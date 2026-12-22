@@ -319,3 +319,12 @@ observacao. Testes reais cobrem esgotamento na rolagem e disponibilidade em
 novo fluxo, isolamento, permissao e estabilidade nas revisoes. Check raiz,
 build backend e smoke compilado aprovados. Fechamento generico de observacoes
 fora do feed e transicao explicita de reload continuam pendentes.
+
+## Progresso local TASK-474
+
+Passagem real e fim de video fecham observacoes entre superficies depois das
+medicoes, com identidade, permissao e reset revalidados. Sem evidencia continua
+neutro; modal, pausa e troca de player nao fabricam pulo. 306 testes do modulo
+com PostgreSQL, 38 testes do cliente, Chrome real, check integral, builds dos
+dois apps e smoke backend aprovados. Sem ativacao ou publicacao. Sincronizacao
+na retomada, ciclo de reload e demais integracoes permanecem em andamento.

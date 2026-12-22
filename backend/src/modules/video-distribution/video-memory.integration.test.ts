@@ -139,6 +139,14 @@ test("minimal video memory respects evidence, ownership and reset boundaries", {
         }
       }
       const missing = issued();
+      const completedShort = { ...issued(), durationMs: 1000 };
+      await repo.record(viewer, completedShort, [interval(1000)]);
+      await close(completedShort.id);
+      assert.equal(
+        (await memory.read(viewer, [completedShort.videoKey])).skippedVideoKeys.size,
+        0,
+        "finishing a short video is not skipping it",
+      );
       await repo.record(viewer, missing, [
         {
           ...interval(1000),
