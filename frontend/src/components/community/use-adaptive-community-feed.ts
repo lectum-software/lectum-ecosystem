@@ -5,6 +5,7 @@ import {
   createFeedDeliverySession,
   type FeedDeliverySnapshot,
 } from "@/api/req/community/feed-delivery-session";
+import { createFeedDocumentFlows } from "@/api/req/community/feed-document-flows";
 import { createCommunityFeedFlowController, currentFeedOwner } from "@/api/req/community/feed-flow";
 import type { FeedFlowContext } from "@/api/req/community/feed-flow-contract";
 import {
@@ -30,19 +31,12 @@ const initial: FeedDeliverySnapshot = {
 const fallback: FeedDeliverySnapshot = { ...initial, status: "fallback", hasNext: false };
 type Session = ReturnType<typeof createFeedDeliverySession>;
 
-// Store only the opaque server state ID. No scores or viewing history in storage.
-function stateId(owner: string, context: FeedFlowContext) {
-  const key = `lectum.feed-flow:${owner}:${JSON.stringify(context)}`;
-  try {
-    const existing = sessionStorage.getItem(key);
-    if (existing && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(existing)) return existing;
-    const id = crypto.randomUUID();
-    sessionStorage.setItem(key, id);
-    return id;
-  } catch {
-    return crypto.randomUUID();
-  }
-}
+const documentFlows = createFeedDocumentFlows({
+  read: (key) => sessionStorage.getItem(key),
+  write: (key, value) => sessionStorage.setItem(key, value),
+  remove: (key) => sessionStorage.removeItem(key),
+  createId: () => crypto.randomUUID(),
+});
 
 export function useAdaptiveCommunityFeed(
   enabled: boolean,
@@ -63,18 +57,15 @@ export function useAdaptiveCommunityFeed(
     const context: FeedFlowContext = communitySlug
       ? { surface: "community", communitySlug }
       : { surface: "home" };
-    const id = owner ? stateId(owner, context) : crypto.randomUUID();
-    const controller = createCommunityFeedFlowController(id, context);
+    const storageKey = `lectum.feed-flow:${owner}:${JSON.stringify(context)}`;
+    const descriptor = owner ? documentFlows.get(storageKey) : { stateId: crypto.randomUUID() };
+    const id = descriptor.stateId;
+    const controller = createCommunityFeedFlowController(id, context, descriptor.previousStateId);
     const flow = createFeedDeliverySession(controller, distributionObservationFinished);
     session.current = flow;
     const unsubscribe = flow.subscribe(() => {
       if (controller.isDisabled() && owner === currentFeedOwner()) {
-        try {
-          const storageKey = `lectum.feed-flow:${owner}:${JSON.stringify(context)}`;
-          if (sessionStorage.getItem(storageKey) === id) sessionStorage.removeItem(storageKey);
-        } catch {
-          /* A fresh mount can still use an in-memory ID. */
-        }
+        documentFlows.clear(storageKey, id);
       }
       setValue({ key, snapshot: flow.getSnapshot() });
     });

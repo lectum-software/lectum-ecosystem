@@ -11,6 +11,7 @@ import { testFeedClosure } from "./feed-close.integration-support";
 import { testFeedFlowHttp } from "./feed-flow-http.integration-support";
 import { testFeedFlowPresentation } from "./feed-flow-presentation.integration-support";
 import { testFeedProfessionals } from "./feed-professionals.integration-support";
+import { testFeedReload } from "./feed-reload.integration-support";
 import { testFeedState } from "./feed-state.integration-support";
 import { DistributionFeedStateRepository } from "./feed-state-repository";
 import { testHiddenProfessionals } from "./hidden-professionals.integration-support";
@@ -162,6 +163,7 @@ test("observed batches compose real catalog, ranking, playback, profile and cont
     await testFeedFlowPresentation(t, db, activationId, previous);
     await testFeedState(t, db, activationId, viewer, previous);
     await testPersistedFeedFlow(t, db, activationId, professionals, communitySlug);
+    await testFeedReload(t, db, activationId);
     await testFeedClosure(t, db, activationId, previous);
     await testFeedFlowHttp(t, db, activationId, communitySlug);
     await t.test(

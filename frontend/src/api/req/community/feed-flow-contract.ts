@@ -163,7 +163,10 @@ export const feedFlowContextSchema = z.discriminatedUnion("surface", [
 ]);
 const command = z.object({ stateId: z.string().uuid(), context: feedFlowContextSchema });
 export const feedFlowCommandSchema = z.discriminatedUnion("action", [
-  command.extend({ action: z.literal("start") }).strict(),
+  command
+    .extend({ action: z.literal("start"), previousStateId: z.string().uuid().optional() })
+    .strict()
+    .refine((data) => data.previousStateId !== data.stateId),
   command.extend({ action: z.literal("resume") }).strict(),
   command.extend({ action: z.literal("advance"), revision: count.max(2_147_483_646) }).strict(),
 ]);

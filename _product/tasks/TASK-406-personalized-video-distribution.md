@@ -336,3 +336,17 @@ iniciados, com limite de 1500ms e nova validacao de identidade. Falha libera
 navegacao e nao cancela transporte nem cria penalidade. 43 testes de transporte,
 56 de fluxo, check integral e build frontend aprovados. Rede indisponivel ainda
 pode atrasar evidencia; nao ha garantia offline. Reload segue pendente.
+
+## Progresso local TASK-476
+
+Novo documento pode iniciar sucessor do fluxo anterior, mantendo interesse e
+segunda chance sem copiar historico de entregas. Remount/retorno preservam ID;
+vistos e pulados voltam somente ordenados depois dos ineditos no novo ciclo.
+Origem e revisao revalidadas sob lock pessoal; reset impede ressuscitar progresso.
+313 testes PostgreSQL, 62 testes do cliente, Chrome real 390/1440, check integral,
+builds e smoke backend aprovados. Sem push/deploy ou ativacao.
+
+Persistencia entre novas sessoes/abas sem ID anterior ainda exige auditoria.
+Exploracao real, apresentacao contextual e fechamento da consolidacao de 90 dias
+continuam pendentes. A contagem do teto de 20% aguarda esclarecimento do usuario;
+nao confundir escolha/entrega com exposicao qualificada de 5s/80%.

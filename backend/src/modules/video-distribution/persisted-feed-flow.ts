@@ -39,7 +39,12 @@ export class DistributionPersistedFeedFlow {
     this.context = { ...context };
   }
 
-  private async select(viewer: DistributionViewer, input: FeedFlowInput, state?: State) {
+  private async select(
+    viewer: DistributionViewer,
+    input: FeedFlowInput,
+    state?: State,
+    restart = false,
+  ) {
     return this.batches.next(viewer, {
       ...input,
       hiddenCommunitySlugs:
@@ -50,14 +55,15 @@ export class DistributionPersistedFeedFlow {
       professionalIds: await this.professionals.list(this.context.communitySlug ?? undefined),
       communitySlug: this.context.communitySlug ?? undefined,
       previous: state?.members ?? [],
-      flowStartedAt: state?.startedAt,
+      restart,
+      flowStartedAt: restart ? undefined : state?.startedAt,
       seenVideoIds: new Set(),
       // Delivered is not watched/skipped: this only avoids repetition in this flow.
       skippedVideoIds: new Set([
-        ...(state?.history.deliveredVideoIds ?? []),
-        ...(state?.members.map((member) => member.videoId) ?? []),
+        ...(!restart ? (state?.history.deliveredVideoIds ?? []) : []),
+        ...(!restart ? (state?.members.map((member) => member.videoId) ?? []) : []),
       ]),
-      recentPostIds: state?.history.recentPostIds ?? [],
+      recentPostIds: restart ? [] : (state?.history.recentPostIds ?? []),
     });
   }
 
@@ -84,16 +90,32 @@ export class DistributionPersistedFeedFlow {
     viewer: DistributionViewer,
     input: FeedFlowInput,
     requestedId?: string,
+    previousStateId?: string,
   ): Promise<FeedFlowResult> {
+    if (previousStateId && previousStateId === requestedId)
+      throw new Error("Previous feed state must differ");
     if (!(await this.contacts.list(viewer, [])).permitted) return { status: "disabled" };
     if (requestedId && (await this.states.read(viewer, this.context, requestedId)))
       return this.current(viewer, requestedId, input);
-    const selection = await this.select(viewer, input);
+    const previous = previousStateId
+      ? await this.states.read(viewer, this.context, previousStateId)
+      : null;
+    const selection = await this.select(viewer, input, previous ?? undefined, Boolean(previous));
     if (selection.status !== "ready") return { status: selection.status };
     const members = await this.issue(viewer, selection);
     if (!members) return { status: "unavailable" };
-    const state = await this.states.create(viewer, this.context, members, requestedId);
-    if (!state && requestedId) return this.current(viewer, requestedId, input);
+    const state = await this.states.create(
+      viewer,
+      this.context,
+      members,
+      requestedId,
+      previous ? { id: previous.id, revision: previous.revision } : undefined,
+    );
+    if (!state && requestedId) {
+      if (await this.states.read(viewer, this.context, requestedId))
+        return this.current(viewer, requestedId, input);
+      if (previous) return { status: "conflict" };
+    }
     return state
       ? { status: members.length ? "ready" : "exhausted", state }
       : { status: "disabled" };

@@ -29,6 +29,7 @@ export type ObservedFeedMember = Pick<
 
 export type ObservedFeedBatchInput = Omit<FeedBatchInput, "previous"> & {
   previous: readonly ObservedFeedMember[];
+  restart?: boolean;
 };
 
 export class DistributionObservedFeedBatch {
@@ -71,15 +72,26 @@ export class DistributionObservedFeedBatch {
         const current = await this.catalog.lookup(member.candidate);
         if (!current || exposureVideoKey(current) !== expectedKey) signal = "unavailable";
       }
+      if (input.restart && signal === "pending") signal = "unavailable";
+      // Unobserved newcomers return to the queue, rather than being excluded as
+      // previous members who failed to generate interest.
+      if (
+        input.restart &&
+        ((signal === "unavailable" && member.interestedBatches === 0) ||
+          (signal === "not_interested" &&
+            (member.interestedBatches === 0 || member.weakBatches > 0)))
+      )
+        continue;
       previous.push({
         professionalId: member.professionalId,
         interestedBatches: member.interestedBatches,
         weakBatches: member.weakBatches,
         signal,
       });
-      if (row?.qualified) seenVideoIds.add(member.videoId);
+      if (!input.restart && row?.qualified) seenVideoIds.add(member.videoId);
       // Selection exclusion only: this does not write a skip or qualified exposure.
-      if (row && (member.closed || row.interested)) skippedVideoIds.add(member.videoId);
+      if (!input.restart && row && (member.closed || row.interested))
+        skippedVideoIds.add(member.videoId);
     }
     return this.batch.next(viewer, { ...input, previous, seenVideoIds, skippedVideoIds });
   }

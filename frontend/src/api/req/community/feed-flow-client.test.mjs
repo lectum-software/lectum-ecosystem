@@ -19,6 +19,29 @@ const command = (action = "start") => ({
   ...(action === "advance" ? { revision: 0 } : {}),
 });
 
+test("previous state is an opaque optional start field, never client-authored progress", async () => {
+  const previousStateId = randomUUID();
+  let calls = 0;
+  const client = createFeedFlowClient({
+    identity: () => identity,
+    send: async (body) => {
+      calls++;
+      assert.equal(body.previousStateId, previousStateId);
+      return { status: 200, data: { status: "pending" } };
+    },
+  });
+  assert.deepEqual(await client.request({ ...command(), previousStateId }), { status: "pending" });
+  for (const body of [
+    { ...command("resume"), previousStateId },
+    { ...command("advance"), previousStateId },
+    { ...command(), previousStateId: "not-an-id" },
+    { ...command(), previousStateId, interestedBatches: 5 },
+  ]) {
+    assert.deepEqual(await client.request(body), { status: "unavailable" });
+  }
+  assert.equal(calls, 1);
+});
+
 test("all flow actions synchronize observations before selecting and re-read preferences", async () => {
   for (const action of ["start", "resume", "advance"]) {
     const order = [];

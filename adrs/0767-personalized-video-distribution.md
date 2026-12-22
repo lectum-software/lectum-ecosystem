@@ -1,5 +1,15 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-476: novo documento, novo ciclo de ordenacao
+
+Start pode receber ID opaco do fluxo anterior. O servidor revalida dono,
+contexto, validade e revisao da origem sob o lock pessoal antes de persistir
+o sucessor. Historico de entregas nao e herdado, mas interesse confirmado e
+segunda chance sao preservados. Sem nova observacao, reload e neutro.
+Memoria de vistos/pulados apenas reordena no novo ciclo; contatos e ocultacoes
+continuam excluindo profissionais. Remount/focus/pageshow nao rotacionam ID.
+Nenhum contador, score ou membro e recebido do cliente.
+
 ## Complemento TASK-475: sincronizacao limitada antes da selecao
 
 O cliente aguarda snapshots acumulados e fechamentos ja iniciados antes de

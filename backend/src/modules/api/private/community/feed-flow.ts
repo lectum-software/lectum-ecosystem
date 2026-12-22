@@ -42,7 +42,10 @@ const identitySchema = z.object({
   context: contextSchema,
 });
 export const feedFlowRequestSchema = z.discriminatedUnion("action", [
-  identitySchema.extend({ action: z.literal("start") }).strict(),
+  identitySchema
+    .extend({ action: z.literal("start"), previousStateId: z.string().uuid().optional() })
+    .strict()
+    .refine((data) => data.previousStateId !== data.stateId),
   identitySchema.extend({ action: z.literal("resume") }).strict(),
   identitySchema
     .extend({
@@ -162,7 +165,7 @@ export function distributionFeedFlowRoutes(db: PrismaClient = prisma, activation
         };
         const result =
           data.action === "start"
-            ? await flow.start(viewer, input, data.stateId)
+            ? await flow.start(viewer, input, data.stateId, data.previousStateId)
             : data.action === "resume"
               ? await flow.current(viewer, data.stateId, input)
               : await flow.advance(viewer, data.stateId, data.revision, input);

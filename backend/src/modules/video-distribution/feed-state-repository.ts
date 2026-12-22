@@ -170,11 +170,19 @@ export class DistributionFeedStateRepository {
     context: FeedStateContext,
     trustedMembers: readonly ObservedFeedMember[],
     requestedId?: string,
+    source?: { id: string; revision: number },
   ) {
     const parsed = membersSchema.safeParse(trustedMembers);
     if (!parsed.success) throw new Error("Invalid feed state");
     if (requestedId !== undefined && !z.string().uuid().safeParse(requestedId).success)
       throw new Error("Invalid feed state id");
+    if (
+      source &&
+      (!z.string().uuid().safeParse(source.id).success ||
+        !counter.safeParse(source.revision).success ||
+        source.id === requestedId)
+    )
+      throw new Error("Invalid previous feed state");
     const id = requestedId ?? randomUUID();
     const contextKey = this.contextKey(context);
     return this.db.$transaction(async (tx) => {
@@ -187,6 +195,21 @@ export class DistributionFeedStateRepository {
       )
         return null;
       const now = this.now();
+      if (
+        source &&
+        !(await tx.distribution_feed_state.findFirst({
+          where: {
+            id: source.id,
+            revision: source.revision,
+            activation_id: this.activationId,
+            visitor_key: owner,
+            context_key: contextKey,
+            expires_at: { gt: now },
+          },
+          select: { id: true },
+        }))
+      )
+        return null;
       const inserted = await tx.distribution_feed_state.createMany({
         data: {
           id,

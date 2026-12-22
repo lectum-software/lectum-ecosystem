@@ -3,6 +3,27 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 const { createFeedFlowController } = await import("./feed-flow-controller.ts");
+test("predecessor is sent only on start, never on resume or advance", async () => {
+  const commands = [];
+  const controller = createFeedFlowController({
+    stateId: "new-state",
+    previousStateId: "old-state",
+    context: { surface: "home" },
+    owner: () => "owner",
+    client: {
+      request: async (command) => {
+        commands.push(command);
+        return { status: "exhausted", stateId: "new-state", revision: 0, videos: [] };
+      },
+    },
+  });
+  await controller.start();
+  await controller.resume();
+  await controller.advance();
+  assert.equal(commands[0].previousStateId, "old-state");
+  assert.ok(commands.slice(1).every((command) => !("previousStateId" in command)));
+  controller.dispose();
+});
 for (const action of ["resume", "advance"]) {
   test(`disabled ${action} discards both snapshots`, async () => {
     let disabled = false;

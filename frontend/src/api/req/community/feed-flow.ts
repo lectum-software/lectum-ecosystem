@@ -29,10 +29,15 @@ export const currentFeedOwner = () => {
   return identity ? JSON.stringify([identity, currentLearningScope()]) : null;
 };
 
-export function createCommunityFeedFlowController(stateId: string, context: FeedFlowContext) {
+export function createCommunityFeedFlowController(
+  stateId: string,
+  context: FeedFlowContext,
+  previousStateId?: string,
+) {
   const owner = currentFeedOwner();
   return createFeedFlowController({
     stateId,
+    previousStateId,
     context,
     owner: currentFeedOwner,
     observed: distributionObservationFinished,

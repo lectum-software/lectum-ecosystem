@@ -113,6 +113,8 @@ export async function testFeedFlowHttp(
         { batchNumber: 3 },
         { revision: 0 },
         { stateId: "not-a-uuid" },
+        { previousStateId: "not-a-uuid" },
+        { action: "resume", previousStateId: randomUUID() },
         { context: { surface: "home", communitySlug } },
         { action: "advance", revision: -1 },
         { action: "advance" },
@@ -120,6 +122,26 @@ export async function testFeedFlowHttp(
         assert.equal((await request({ ...body(), ...extra })).status, 400);
       assert.equal(await count(), before);
     });
+    await t.test(
+      "start accepts a predecessor without exposing or trusting its private progress",
+      async () => {
+        const source = body();
+        const first = await readyRequest(source);
+        await profiles.record(viewer, {
+          exposureId: first.body.videos[0].exposureId,
+          eventId: randomUUID(),
+        });
+        const data = { ...body(), previousStateId: source.stateId };
+        const next = await readyRequest(data);
+        assert.equal(next.body.stateId, data.stateId);
+        assert.notEqual(next.body.videos[0].exposureId, first.body.videos[0].exposureId);
+        assert.equal(next.body.videos[0].professionalId, first.body.videos[0].professionalId);
+        assert.equal("previousStateId" in next.body, false);
+        assert.deepEqual(await readyRequest(data), next);
+        assert.equal((await request({ ...data, previousStateId: data.stateId })).status, 400);
+        assert.equal((await request({ ...data, interestedBatches: 9 })).status, 400);
+      },
+    );
     await t.test("flow requires consent, existing session and an available community", async () => {
       const before = await count();
       for (const extra of [

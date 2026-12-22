@@ -4,6 +4,7 @@ import type { FeedObservationCommand, FeedObservationResult } from "./feed-obser
 type Batch = Extract<FeedFlowResponse, { videos: unknown }>;
 type Options = {
   stateId: string;
+  previousStateId?: string;
   context: FeedFlowContext;
   owner: () => string | null;
   observed?: (exposureId: string) => boolean;
@@ -59,7 +60,14 @@ export function createFeedFlowController(options: Options) {
       // contacted/hidden professionals before a new delivery can be requested.
       const result = accept(
         await options.client.request(
-          { action: action === "start" ? "start" : "resume", stateId, context },
+          action === "start"
+            ? {
+                action: "start",
+                stateId,
+                context,
+                ...(options.previousStateId ? { previousStateId: options.previousStateId } : {}),
+              }
+            : { action: "resume", stateId, context },
           controller.signal,
         ),
       );
