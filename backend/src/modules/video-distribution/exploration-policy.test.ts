@@ -4,7 +4,7 @@ import { chooseVideoPool, type ExplorationBudget } from "./exploration-policy";
 
 const sample = (overrides: Partial<ExplorationBudget> = {}): ExplorationBudget => ({
   feedPosition: 4,
-  previousOpportunities: 4,
+  previousSelections: 4,
   previousExplorations: 0,
   hasConsolidatedVideo: true,
   hasUntestedVideo: true,
@@ -16,18 +16,18 @@ test("the first three positions protect consolidated videos even with exploratio
     assert.equal(chooseVideoPool(sample({ feedPosition })), "consolidated");
 });
 
-test("exploration never exceeds twenty percent of this professional's opportunities", () => {
+test("exploration never exceeds twenty percent of this professional's selections", () => {
   let explorations = 0;
-  for (let previousOpportunities = 0; previousOpportunities < 100; previousOpportunities++) {
+  for (let previousSelections = 0; previousSelections < 100; previousSelections++) {
     if (
-      chooseVideoPool(sample({ previousOpportunities, previousExplorations: explorations })) ===
+      chooseVideoPool(sample({ previousSelections, previousExplorations: explorations })) ===
       "exploration"
     )
       explorations++;
-    assert.ok(explorations <= Math.floor((previousOpportunities + 1) / 5));
+    assert.ok(explorations <= Math.floor((previousSelections + 1) / 5));
   }
   assert.equal(explorations, 20);
-  assert.equal(chooseVideoPool(sample({ previousOpportunities: 0 })), "consolidated");
+  assert.equal(chooseVideoPool(sample({ previousSelections: 0 })), "consolidated");
 });
 
 test("cold-start professionals remain eligible without receiving an extra opportunity", () => {
@@ -45,8 +45,9 @@ test("cold-start professionals remain eligible without receiving an extra opport
 test("malformed counters cannot create exploration budget", () => {
   for (const overrides of [
     { feedPosition: 0 },
-    { previousOpportunities: NaN },
-    { previousOpportunities: -1 },
+    { previousSelections: NaN },
+    { previousSelections: -1 },
+    { previousSelections: Number.MAX_SAFE_INTEGER },
     { previousExplorations: 5 },
     { previousExplorations: 0.5 },
   ])

@@ -4,6 +4,11 @@ import type { Prisma, PrismaClient } from "@/external/generated/prisma/client";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
 import { OTHER_POSTS_BEFORE_REPEAT, PROFESSIONALS_PER_BATCH } from "./batch-policy";
 import type { DistributionViewer } from "./contacted-professionals-repository";
+import {
+  ExplorationBudgetConflict,
+  type ExplorationChoice,
+  prepareExplorationCommit,
+} from "./exploration-budget-repository";
 import { exposureContextKey } from "./exposure-context";
 import { exposureVideoKey } from "./exposure-video-identity";
 import { feedCandidateKey } from "./feed-batch-service";
@@ -171,6 +176,7 @@ export class DistributionFeedStateRepository {
     trustedMembers: readonly ObservedFeedMember[],
     requestedId?: string,
     source?: { id: string; revision: number },
+    choices?: readonly ExplorationChoice[],
   ) {
     const parsed = membersSchema.safeParse(trustedMembers);
     if (!parsed.success) throw new Error("Invalid feed state");
@@ -195,6 +201,8 @@ export class DistributionFeedStateRepository {
       )
         return null;
       const now = this.now();
+      if (await tx.distribution_feed_state.findUnique({ where: { id }, select: { id: true } }))
+        return null;
       if (
         source &&
         !(await tx.distribution_feed_state.findFirst({
@@ -210,6 +218,10 @@ export class DistributionFeedStateRepository {
         }))
       )
         return null;
+      const commitBudget = choices
+        ? await prepareExplorationCommit(tx, this.activationId, choices, parsed.data, 0)
+        : async () => {};
+      if (!commitBudget) throw new ExplorationBudgetConflict();
       const inserted = await tx.distribution_feed_state.createMany({
         data: {
           id,
@@ -226,6 +238,7 @@ export class DistributionFeedStateRepository {
       });
       if (!inserted.count) return null;
       await this.appendHistory(tx, id, parsed.data);
+      await commitBudget();
       return {
         id,
         revision: 0,
@@ -275,6 +288,7 @@ export class DistributionFeedStateRepository {
     id: string,
     expectedRevision: number,
     trustedMembers: readonly ObservedFeedMember[],
+    choices?: readonly ExplorationChoice[],
   ) {
     const parsed = membersSchema.safeParse(trustedMembers);
     if (!parsed.success || !counter.safeParse(expectedRevision).success)
@@ -305,6 +319,17 @@ export class DistributionFeedStateRepository {
       if (batchNumber !== null && batchNumber > 2_147_483_647) return null;
       const before = membersSchema.safeParse(existing.members);
       if (!before.success) return null;
+      const history = await this.history(tx, id, before.data);
+      const commitBudget = choices
+        ? await prepareExplorationCommit(
+            tx,
+            this.activationId,
+            choices,
+            parsed.data,
+            history.deliveredVideoIds.length,
+          )
+        : async () => {};
+      if (!commitBudget) throw new ExplorationBudgetConflict();
       const result = await tx.distribution_feed_state.updateMany({
         where,
         data: {
@@ -315,6 +340,7 @@ export class DistributionFeedStateRepository {
       });
       if (result.count !== 1) return null;
       await this.appendHistory(tx, id, [...before.data, ...parsed.data]);
+      await commitBudget();
       return {
         id,
         revision: expectedRevision + 1,

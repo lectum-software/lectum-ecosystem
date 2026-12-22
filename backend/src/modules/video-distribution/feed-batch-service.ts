@@ -5,6 +5,11 @@ import type {
   ContactedProfessionalsRepository,
   DistributionViewer,
 } from "./contacted-professionals-repository";
+import type {
+  DistributionExplorationBudgets,
+  ExplorationChoice,
+} from "./exploration-budget-repository";
+import { chooseVideoPool } from "./exploration-policy";
 import { exposureVideoKey } from "./exposure-video-identity";
 import type {
   DistributionFeedCandidatesRepository,
@@ -15,20 +20,34 @@ import type { DistributionVideoMemory } from "./video-memory-repository";
 export const feedCandidateKey = (candidate: FeedVideoCandidate) =>
   JSON.stringify([candidate.kind, candidate.postId, candidate.replyId, candidate.mediaId]);
 
-export type FeedBatchInput = Omit<BatchInput, "professionals" | "contactedProfessionalIds"> & {
+export type FeedBatchInput = Omit<
+  BatchInput,
+  "professionals" | "contactedProfessionalIds" | "selectVideo"
+> & {
   // Trusted server candidate IDs, never accepted directly from a public request.
   professionalIds: readonly string[];
   communitySlug?: string;
   // Persisted server boundary, never a browser-supplied timestamp.
   flowStartedAt?: Date;
+  feedPositionOffset?: number;
 };
 
 export type RankedCandidate = Readonly<FeedVideoCandidate> & { readonly key: string };
-type RankVideos = (candidates: readonly RankedCandidate[]) => Promise<readonly string[]>;
+type RankVideos = (candidates: readonly RankedCandidate[]) => Promise<
+  | readonly string[]
+  | {
+      keys: readonly string[];
+      consolidatedVideoIds: ReadonlySet<string>;
+    }
+>;
 
 export type FeedBatchSelection =
   | { status: "disabled" | "pending"; members: [] }
-  | { status: "ready"; members: (BatchMember & { candidate: FeedVideoCandidate })[] };
+  | {
+      status: "ready";
+      members: (BatchMember & { candidate: FeedVideoCandidate })[];
+      explorationChoices?: ExplorationChoice[];
+    };
 
 /** Internal composition only. The ranker must use trusted evidence and exploration
  * budgets; this service must not invent scores from the post's engagement.
@@ -42,17 +61,26 @@ export class DistributionFeedBatch {
     contacts: Pick<ContactedProfessionalsRepository, "list">,
     private readonly rankVideos: RankVideos,
     private readonly memory?: Pick<DistributionVideoMemory, "read">,
+    private readonly exploration?: Pick<DistributionExplorationBudgets, "read">,
   ) {
     this.resume = new DistributionBatchResume(contacts);
   }
 
   async next(viewer: DistributionViewer, input: FeedBatchInput): Promise<FeedBatchSelection> {
+    const positionOffset = input.feedPositionOffset ?? 0;
+    if (
+      !Number.isSafeInteger(positionOffset) ||
+      positionOffset < 0 ||
+      positionOffset > Number.MAX_SAFE_INTEGER - 5
+    )
+      throw new Error("Invalid feed position");
     const eligibleIds = new Set(input.professionalIds);
     const snapshot = await this.queue.queue(eligibleIds);
     if (!snapshot) return { status: "disabled", members: [] };
     const professionals: DistributionProfessional[] = [];
     const byKey = new Map<string, FeedVideoCandidate>();
     const loaded = new Set<string>();
+    const consolidated = new Set<string>();
     for (const professionalId of snapshot.professionalIds) {
       if (!eligibleIds.has(professionalId) || loaded.has(professionalId)) continue;
       loaded.add(professionalId);
@@ -64,9 +92,16 @@ export class DistributionFeedBatch {
       const local = new Map(
         candidates.map((candidate) => [feedCandidateKey(candidate), candidate]),
       );
-      const ranking = await this.rankVideos(
+      const ranked = await this.rankVideos(
         Object.freeze([...local].map(([key, candidate]) => Object.freeze({ ...candidate, key }))),
       );
+      const ranking = "consolidatedVideoIds" in ranked ? ranked.keys : ranked;
+      if ("consolidatedVideoIds" in ranked) {
+        for (const key of ranked.consolidatedVideoIds) {
+          if (!local.has(key)) throw new Error("Invalid consolidated video");
+          consolidated.add(key);
+        }
+      }
       // A scorer can reorder only: it cannot inject another author, post or URL,
       // duplicate a video, or silently truncate the professional's catalog.
       if (
@@ -124,10 +159,44 @@ export class DistributionFeedBatch {
               : "unseen",
         }));
     }
-    const result = await this.resume.next(viewer, { ...input, seenVideoIds, professionals });
+    const budgets =
+      this.exploration && viewer.measurementAllowed
+        ? await this.exploration.read(professionals.map((professional) => professional.id))
+        : null;
+    const choices = new Map<string, ExplorationChoice>();
+    const result = await this.resume.next(viewer, {
+      ...input,
+      seenVideoIds,
+      professionals,
+      selectVideo: budgets
+        ? (professionalId, videos, slot) => {
+            // Keep the strongest contextual group before considering exploration.
+            const contextual = videos.filter(
+              (video) => video.communitySlug === videos[0].communitySlug,
+            );
+            const proven = contextual.filter((video) => consolidated.has(video.id));
+            const fresh = contextual.filter((video) => !consolidated.has(video.id));
+            const budget = {
+              ...budgets.get(professionalId)!,
+              feedPosition: positionOffset + slot,
+              hasConsolidatedVideo: proven.length > 0,
+              hasUntestedVideo: fresh.length > 0,
+            };
+            const pool = chooseVideoPool(budget);
+            const video = (pool === "consolidated" ? proven : fresh)[0];
+            choices.set(professionalId, { ...budget, pool, professionalId, videoId: video.id });
+            return video.id;
+          }
+        : undefined,
+    });
     if (result.status === "pending") return result;
     return {
       status: "ready",
+      ...(budgets && result.members.length
+        ? {
+            explorationChoices: result.members.map((member) => choices.get(member.professionalId)!),
+          }
+        : {}),
       members: result.members.map((member) => ({
         ...member,
         candidate: byKey.get(member.videoId)!,

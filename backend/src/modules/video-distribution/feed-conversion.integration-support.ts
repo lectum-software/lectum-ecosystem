@@ -331,6 +331,79 @@ export async function verifyFeedConversion(
       },
     );
     await t.test(
+      "consolidation uses thirty qualified exposures and runtime protects the opening",
+      async () => {
+        const current = await store.read({
+          professionalId,
+          contextKey,
+          videoKeys: rows.map(exposureVideoKey),
+          from,
+          until,
+        });
+        const count = current!.videos.get(exposureVideoKey(original))!.qualifiedOpportunities;
+        for (let n = count; n < 29; n++) await add(exposureVideoKey(original), false);
+        assert.equal(
+          (await ranking.evaluate(rows, context)).consolidatedVideoIds.has(rows[0].key),
+          false,
+        );
+        await add(exposureVideoKey(original), false);
+        assert.equal(
+          (await ranking.evaluate(rows, context)).consolidatedVideoIds.has(rows[0].key),
+          true,
+        );
+        assert.equal(
+          (await ranking.evaluate(rows, context)).consolidatedVideoIds.has(rows[1].key),
+          false,
+        );
+        const service = createConversionRankedFeedBatch(db, context, activationId);
+        const viewer = { userId: null, visitorKey: randomUUID(), measurementAllowed: true };
+        const request = {
+          professionalIds: [professionalId],
+          communitySlug: slug,
+          previous: [],
+          seenVideoIds: new Set<string>(),
+          skippedVideoIds: new Set<string>(),
+          hiddenProfessionalIds: new Set<string>(),
+          recentPostIds: [],
+        };
+        const protectedOpening = await service.next(viewer, request);
+        assert.equal(protectedOpening.members[0].videoId, rows[0].key);
+        await db.distribution_exploration_budget.create({
+          data: {
+            activation_id: activationId,
+            professional_id: professionalId,
+            selections: 4n,
+            explorations: 0n,
+          },
+        });
+        try {
+          const exploration = await service.next(viewer, { ...request, feedPositionOffset: 3 });
+          assert.equal(exploration.members[0].videoId, rows[1].key);
+          assert.equal(exploration.status, "ready");
+          if (exploration.status === "ready")
+            assert.equal(exploration.explorationChoices?.[0].pool, "exploration");
+          assert.equal(
+            (
+              await db.distribution_exploration_budget.findUniqueOrThrow({
+                where: {
+                  activation_id_professional_id: {
+                    activation_id: activationId,
+                    professional_id: professionalId,
+                  },
+                },
+              })
+            ).selections,
+            4n,
+            "selection without persisted delivery must not consume budget",
+          );
+        } finally {
+          await db.distribution_exploration_budget.deleteMany({
+            where: { activation_id: activationId, professional_id: professionalId },
+          });
+        }
+      },
+    );
+    await t.test(
       "large portfolios share one baseline and invalid identities fail explicitly",
       async () => {
         const community = await db.community.findUniqueOrThrow({ where: { slug } });

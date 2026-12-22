@@ -1,5 +1,25 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-477: exploracao por escolhas persistidas
+
+Os 20% usam escolhas persistidas, conforme aprovacao de 2026-12-21, nao
+reproducoes qualificadas. Classificacao consolidada usa 30 exposicoes
+qualificadas no contexto. A politica escolhe dentro do tema e faixa de memoria
+ja elegiveis, protegendo as tres primeiras posicoes do fluxo. Sem consolidado
+elegivel, cold-start continua disponivel sem acumular credito de exploracao.
+
+Contadores agregados por ativacao/profissional sao compartilhados entre home
+e comunidade. Posicoes protegidas ficam fora da contagem posterior de testes.
+O servidor le o saldo e valida-o novamente sob locks ordenados ao gravar a
+dobra. Estado, historico de entrega e contadores confirmam na mesma transacao;
+retries, retomadas e requisicoes perdedoras nao gastam outra escolha. Conflito
+de saldo reexecuta a selecao ate duas vezes; nao troca por video arbitrario.
+Pular nao estorna selecao e selecao nao escreve exposicao qualificada ou clique.
+
+Tabela expansiva sem visitante, com restricao SQL de proporcao. Nao altera
+o contrato publico, flags, pesos ou fila. Migration precede backend; rollback
+preserva a tabela. Consolidacao historica de evidencia permanece tarefa separada.
+
 ## Complemento TASK-476: novo documento, novo ciclo de ordenacao
 
 Start pode receber ID opaco do fluxo anterior. O servidor revalida dono,

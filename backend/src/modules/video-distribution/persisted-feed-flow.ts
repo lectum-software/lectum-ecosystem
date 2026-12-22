@@ -4,6 +4,7 @@ import {
   ContactedProfessionalsRepository,
   type DistributionViewer,
 } from "./contacted-professionals-repository";
+import { ExplorationBudgetConflict } from "./exploration-budget-repository";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import type { FeedBatchSelection } from "./feed-batch-service";
 import type { FeedRankingContext } from "./feed-conversion-ranking";
@@ -56,6 +57,7 @@ export class DistributionPersistedFeedFlow {
       communitySlug: this.context.communitySlug ?? undefined,
       previous: state?.members ?? [],
       restart,
+      feedPositionOffset: restart ? 0 : (state?.history.deliveredVideoIds.length ?? 0),
       flowStartedAt: restart ? undefined : state?.startedAt,
       seenVideoIds: new Set(),
       // Delivered is not watched/skipped: this only avoids repetition in this flow.
@@ -91,6 +93,7 @@ export class DistributionPersistedFeedFlow {
     input: FeedFlowInput,
     requestedId?: string,
     previousStateId?: string,
+    selectionAttempt = 0,
   ): Promise<FeedFlowResult> {
     if (previousStateId && previousStateId === requestedId)
       throw new Error("Previous feed state must differ");
@@ -104,13 +107,22 @@ export class DistributionPersistedFeedFlow {
     if (selection.status !== "ready") return { status: selection.status };
     const members = await this.issue(viewer, selection);
     if (!members) return { status: "unavailable" };
-    const state = await this.states.create(
-      viewer,
-      this.context,
-      members,
-      requestedId,
-      previous ? { id: previous.id, revision: previous.revision } : undefined,
-    );
+    let state: State | null;
+    try {
+      state = await this.states.create(
+        viewer,
+        this.context,
+        members,
+        requestedId,
+        previous ? { id: previous.id, revision: previous.revision } : undefined,
+        selection.explorationChoices,
+      );
+    } catch (error) {
+      if (!(error instanceof ExplorationBudgetConflict)) throw error;
+      return selectionAttempt < 2
+        ? this.start(viewer, input, requestedId, previousStateId, selectionAttempt + 1)
+        : { status: "conflict" };
+    }
     if (!state && requestedId) {
       if (await this.states.read(viewer, this.context, requestedId))
         return this.current(viewer, requestedId, input);
@@ -157,6 +169,7 @@ export class DistributionPersistedFeedFlow {
     id: string,
     expectedRevision: number,
     input: FeedFlowInput,
+    selectionAttempt = 0,
   ): Promise<FeedFlowResult> {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision < 0)
       throw new Error("Invalid feed revision");
@@ -169,7 +182,22 @@ export class DistributionPersistedFeedFlow {
       return { status: "exhausted", state: before };
     const members = await this.issue(viewer, selection);
     if (!members) return { status: "unavailable" };
-    const state = await this.states.replace(viewer, this.context, id, expectedRevision, members);
+    let state: State | null;
+    try {
+      state = await this.states.replace(
+        viewer,
+        this.context,
+        id,
+        expectedRevision,
+        members,
+        selection.explorationChoices,
+      );
+    } catch (error) {
+      if (!(error instanceof ExplorationBudgetConflict)) throw error;
+      return selectionAttempt < 2
+        ? this.advance(viewer, id, expectedRevision, input, selectionAttempt + 1)
+        : { status: "conflict" };
+    }
     // A losing request never returns its unused exposure IDs to the browser.
     return state
       ? { status: members.length ? "ready" : "exhausted", state }

@@ -347,6 +347,14 @@ Origem e revisao revalidadas sob lock pessoal; reset impede ressuscitar progress
 builds e smoke backend aprovados. Sem push/deploy ou ativacao.
 
 Persistencia entre novas sessoes/abas sem ID anterior ainda exige auditoria.
-Exploracao real, apresentacao contextual e fechamento da consolidacao de 90 dias
-continuam pendentes. A contagem do teto de 20% aguarda esclarecimento do usuario;
-nao confundir escolha/entrega com exposicao qualificada de 5s/80%.
+Apresentacao contextual e fechamento da consolidacao de 90 dias continuam pendentes.
+
+## Progresso local TASK-477
+
+Exploracao conectada ao catalogo e fluxo persistido; ate 20% das escolhas por
+profissional, com protecao das tres primeiras posicoes e cold-start preservado.
+Contadores atomicos compartilhados entre visitantes, sem cobrar retries,
+retomadas ou concorrentes perdedores. Pular nao devolve escolha nem cria
+exposicao qualificada, interesse ou clique. 324 testes do modulo, check raiz,
+build backend e smoke compilado 0.1.1023 aprovados. Migration aplicada somente
+no PostgreSQL isolado. Sem push/deploy ou ativacao.

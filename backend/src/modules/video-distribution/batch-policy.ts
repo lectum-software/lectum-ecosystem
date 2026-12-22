@@ -55,6 +55,12 @@ export type BatchInput = {
   // Trusted explicit choices; empty preserves the ordinary queue.
   preferredCommunitySlugs?: readonly string[];
   afterPreferredCommunitySlug?: string;
+  // Server-only selector, invoked after eligibility, theme and history filtering.
+  selectVideo?: (
+    professionalId: string,
+    videos: readonly DistributionVideo[],
+    slot: number,
+  ) => string;
 };
 
 export type BatchResult =
@@ -172,7 +178,18 @@ export function selectNextBatch(input: BatchInput): BatchResult {
       state.interestedBatches >= 2
         ? ready.find((video) => video.kind === "presentation")
         : undefined;
-    const video = presentation ?? ready.find((item) => item.kind !== "presentation");
+    const responses = ready.filter((item) => item.kind !== "presentation");
+    const selectedId =
+      !presentation && responses.length && input.selectVideo
+        ? input.selectVideo(professional.id, responses, selected.length + 1)
+        : undefined;
+    if (selectedId !== undefined && !responses.some((video) => video.id === selectedId))
+      throw new Error("Invalid selected feed video");
+    const video =
+      presentation ??
+      (selectedId !== undefined
+        ? responses.find((video) => video.id === selectedId)
+        : responses[0]);
     if (!video) return false;
     selected.push({
       professionalId: professional.id,

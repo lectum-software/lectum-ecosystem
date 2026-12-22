@@ -3057,3 +3057,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 474 | [TASK-474 - Fechamento de observacoes entre superficies](TASK-474-cross-surface-observation-close.md) | Validada localmente; sem ativacao |
 | 475 | [TASK-475 - Medicoes pendentes antes da selecao](TASK-475-feed-observation-barrier.md) | Validada localmente; sem ativacao |
 | 476 | [TASK-476 - Recarregamento com continuidade de interesse](TASK-476-feed-reload-continuity.md) | Validada localmente; sem ativacao |
+| 477 | [TASK-477 - Exploracao por escolhas persistidas](TASK-477-feed-exploration-selections.md) | Validada localmente; sem ativacao |

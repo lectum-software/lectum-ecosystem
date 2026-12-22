@@ -130,9 +130,17 @@ Com menos de cinco elegiveis, entregar os disponiveis sem duplicacoes artificiai
 - Registrar quando um segundo video perde interesse para ajustar sua ordenacao
   futura, sem concluir que todo o profissional e inadequado.
 - Aprovado em 2026-12-20: proteger os tres primeiros videos com os melhores
-  consolidados disponiveis. Depois, explorar em ate 20% das oportunidades do
+  consolidados disponiveis. Depois, explorar em ate 20% das escolhas de video do
   proprio profissional, sem cota extra por publicacao. Sem consolidados, usar
   os videos disponiveis normalmente.
+- Esclarecimento aprovado em 2026-12-21: o denominador da exploracao e a
+  escolha de video, nao a exposicao qualificada. Um video novo selecionado
+  consome sua vaga de teste mesmo se o visitante o pular. Essa selecao nao
+  registra exposicao qualificada, interesse ou clique, nem movimenta a fila.
+  Manter a medicao independente de cinco segundos com 80% visivel.
+  Na integracao, contabilizar somente selecoes persistidas com sucesso;
+  retries, retomadas e requisicoes concorrentes perdedoras nao podem cobrar
+  novamente a mesma escolha. O limite precisa ser validado atomicamente.
 - Aprovado em 2026-12-20: minimo inicial de 30 exposicoes qualificadas para
   considerar a amostra consolidada; suavizar conversao pela media do mesmo
   contexto. Consolidado nao significa alta conversao. Sem media disponivel,
@@ -427,8 +435,9 @@ implementacao com numeros inventados:
 - Suavizacao aprovada: media do mesmo contexto com peso inicial equivalente a
   30 oportunidades, configuravel e independente do minimo de consolidacao.
   Ausencia de media continua desconhecida; nao usar taxa bruta como substituto.
-- Pesos auxiliares ainda pendentes; exploracao limitada a 20% e tres primeiras
-  posicoes protegidas aprovadas em 2026-12-20; atribuicao pelo perfil aprovada
+- Pesos auxiliares aprovados conforme a secao de pontuacao; exploracao limitada
+  a 20% das escolhas de video (denominador aprovado em 2026-12-21), com tres
+  primeiras posicoes protegidas; atribuicao pelo perfil aprovada
   com janela de 24h e visita isolada aprovada para manter a proxima dobra.
 - Descarte de eventos individuais apos 90 dias aprovado SOMENTE depois de
   confirmar a consolidacao das estatisticas por video/profissional/periodo.

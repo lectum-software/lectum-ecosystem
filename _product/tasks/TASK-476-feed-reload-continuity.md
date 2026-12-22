@@ -36,6 +36,5 @@ O ciclo validado usa a identidade/contexto atuais e IDs guardados na sessao do
 navegador. Retomada de interesse entre novas sessoes/abas e sem esse ID ainda
 precisa de auditoria/integracao; nao foi comprovada por este harness.
 
-Contagem dos 20% de exploracao aguarda distincao entre escolhas de video e
-exposicoes qualificadas; pergunta enviada ao usuario. Nao alterar a regra de
-5 segundos/80% visivel nem ativar exploracao antes de fechar essa distincao.
+Contagem dos 20% esclarecida pelo usuario em 2026-12-21: escolhas de video.
+Integracao segue na TASK-477, separada da medicao de 5 segundos/80% visivel.
