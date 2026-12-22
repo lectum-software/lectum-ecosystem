@@ -2,6 +2,7 @@ import type { PrismaClient } from "@/external/generated/prisma/client";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { qualifiedExposure } from "./exposure-policy";
+import { isExposureWritable } from "./exposure-retention-policy";
 import { type MeasuredPlaybackInterval, measuredRetention } from "./retention-snapshot";
 import { lockLearningOwners, rememberVideoEvidence } from "./video-memory-repository";
 
@@ -90,6 +91,7 @@ export class DistributionExposureRepository {
       if (!professional) return "unavailable" as const;
       // Hash collisions only serialize unrelated requests; identity remains the full ID.
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(422, hashtext(${issued.id}))`;
+      if (!isExposureWritable(issued.issuedAt, this.now())) return "unavailable" as const;
       const existing = await tx.distribution_video_exposure.findUnique({
         where: { id: issued.id },
       });
@@ -183,7 +185,12 @@ export class DistributionExposureRepository {
           actor_user_id: viewer.userId,
         },
       });
-      if (!row || row.professional_id === viewer.userId) return false;
+      if (
+        !row ||
+        row.professional_id === viewer.userId ||
+        !isExposureWritable(row.issued_at, this.now())
+      )
+        return false;
       await rememberVideoEvidence(tx, row, true);
       return true;
     });

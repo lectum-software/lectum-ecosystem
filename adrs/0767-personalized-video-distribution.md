@@ -1,5 +1,23 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-484: validade de escrita antes da consolidacao
+
+Entrega admite novas medicoes por menos de 90 dias corridos desde issued_at.
+O instante exato do limite fecha heartbeat, fim de observacao, visita, acao e
+atribuicao ao video. Isso nao remove o video do catalogo, nao expira preferencias
+ou memoria minima, nem reinicia a deduplicacao vitalicia dos contatos.
+
+Revalidacao ocorre apos os locks: repositorio de exposicao usa o lock de entrega;
+visitas, acoes e origem do contato retem a linha com FOR KEY SHARE e conferem
+o relogio apos a espera. Uma origem vencida vira null, sem impedir WhatsApp ou
+seu processamento normal na fila. Sem excecao publica ou dado tecnico ao usuario.
+
+Esta etapa substitui a permissao anterior de heartbeats indefinidamente antigos.
+Nao habilita descarte: o fechamento atomico dos agregados ainda precisa preservar
+atribuicao minima para conciliacao de identidades e integrar leitores historicos.
+Sem schema/env/dependencia nova. Rollback e de codigo, sem restauracao de dados.
+Flags produtivas permanecem desligadas; testes usam somente PostgreSQL isolado.
+
 ## Complemento TASK-483: medicao da apresentacao no diretorio e perfil
 
 Endpoint aditivo presentation-delivery recebe somente profissional, superficie

@@ -5,6 +5,7 @@ import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurem
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { type ExposureSurface, exposureContextKey } from "./exposure-context";
 import { DistributionExposureRepository } from "./exposure-repository";
+import { isExposureWritable } from "./exposure-retention-policy";
 import { exposureVideoKey, exposureVideoLocator } from "./exposure-video-identity";
 import { DistributionFeedCandidatesRepository } from "./feed-candidates-repository";
 import { DistributionPresentationCandidates } from "./presentation-candidates-repository";
@@ -147,7 +148,7 @@ export class DistributionExposureTracking {
       !row ||
       row.professional_id === viewer.userId ||
       row.issued_at < row.activation.activated_at ||
-      row.issued_at > this.now()
+      !isExposureWritable(row.issued_at, this.now())
     )
       return null;
     const locator = exposureVideoLocator(row.video_key, row.professional_id);

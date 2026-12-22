@@ -1,18 +1,16 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { retainWritableExposure } from "./exposure-write-lock";
 import { DistributionProfileEntries, type VideoContactOrigin } from "./profile-entry-service";
 
 // Keep nullable attribution from racing deletion between lookup and contact insert.
 export async function retainVideoContactOrigin(
   tx: Prisma.TransactionClient,
   origin: VideoContactOrigin | null,
+  now = () => new Date(),
 ) {
   if (!origin) return null;
-  const exposures = await tx.$queryRaw<{ id: string }[]>`
-    SELECT id FROM distribution_video_exposures
-    WHERE id = ${origin.distribution_exposure_id} FOR KEY SHARE
-  `;
-  if (!exposures.length) return null;
+  if (!(await retainWritableExposure(tx, origin.distribution_exposure_id, now))) return null;
   if (origin.distribution_profile_entry_id) {
     const entries = await tx.$queryRaw<{ id: string }[]>`
       SELECT id FROM distribution_profile_entries

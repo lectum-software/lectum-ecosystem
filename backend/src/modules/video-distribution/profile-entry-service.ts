@@ -4,6 +4,7 @@ import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurem
 import { PROFILE_ATTRIBUTION_WINDOW_MS } from "./attribution-policy";
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
+import { retainWritableExposure } from "./exposure-write-lock";
 
 export const profileEntrySchema = z
   .object({
@@ -36,6 +37,7 @@ export class DistributionProfileEntries {
     if (!exposure) return false;
     return this.db.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(433, hashtext(${parsed.data.eventId}))`;
+      if (!(await retainWritableExposure(tx, exposure.id, this.now))) return false;
       const existing = await tx.distribution_profile_entry.findUnique({
         where: { id: parsed.data.eventId },
       });

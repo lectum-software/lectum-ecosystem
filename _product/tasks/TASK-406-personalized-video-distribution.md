@@ -415,3 +415,11 @@ cinco testes React/Chrome e seis cenarios reais 390/1440px passaram. Check raiz,
 builds backend/frontend e smoke 0.1.1029 aprovados. Sem push/deploy ou ativacao.
 Fechamento de escrita antiga e consolidacao continuam pendentes; TASK-484
 delimita a janela de escrita antes de qualquer descarte.
+
+## Progresso local TASK-484
+
+Escrita de exposicoes fecha aos 90 dias, incluindo revalidacao apos espera por
+locks. Visita, acao, atribuicao e fechamento de fluxo nao recriam evidencias
+vencidas. Contato sem origem valida continua funcionando e contando somente
+uma vez. 350 testes PostgreSQL, check raiz, build e smoke 0.1.1030 aprovados.
+Sem descarte, push/deploy ou ativacao. Consolidacao atomica continua na TASK-485.

@@ -4,6 +4,7 @@ import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurem
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { DistributionExposureTracking } from "./exposure-tracking-service";
 import { exposureVideoLocator } from "./exposure-video-identity";
+import { retainWritableExposure } from "./exposure-write-lock";
 import { findVideoActionSource } from "./video-action-source";
 
 export const videoActionSchema = z
@@ -38,6 +39,7 @@ export class DistributionVideoActions {
       // enforce uniqueness across deliveries and retries.
       const lockKey = JSON.stringify([actorId, action]);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(438, hashtext(${lockKey}))`;
+      if (!(await retainWritableExposure(tx, exposure.id, this.now))) return false;
       const source = await findVideoActionSource(tx, {
         actorId,
         action,

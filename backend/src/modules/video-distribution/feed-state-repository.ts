@@ -10,6 +10,7 @@ import {
   prepareExplorationCommit,
 } from "./exploration-budget-repository";
 import { exposureContextKey } from "./exposure-context";
+import { isExposureWritable } from "./exposure-retention-policy";
 import { exposureVideoKey } from "./exposure-video-identity";
 import { feedCandidateKey } from "./feed-batch-service";
 import type { ObservedFeedMember } from "./observed-feed-batch-service";
@@ -430,7 +431,8 @@ export class DistributionFeedStateRepository {
             video_key: exposureVideoKey(member.candidate),
           },
         });
-        if (exposure) await rememberVideoEvidence(tx, exposure, true);
+        if (exposure && isExposureWritable(exposure.issued_at, this.now()))
+          await rememberVideoEvidence(tx, exposure, true);
       };
       // A retry may carry the pre-close revision, but cannot close a different delivery.
       if (member.closed) {
