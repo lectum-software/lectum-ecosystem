@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@/external/generated/prisma/client";
+import { assertRawPerformanceWindow } from "./raw-performance-window";
 import type { ConversionEvidence } from "./video-evidence-policy";
 
 export type ConversionCohort = ConversionEvidence & { qualifiedOpportunities: number };
@@ -68,6 +69,7 @@ export class DistributionConversionEvidence {
         });
         if (!activation) return null;
         const from = new Date(Math.max(input.from.getTime(), activation.activated_at.getTime()));
+        await assertRawPerformanceWindow(tx, this.activationId, from, input.until);
         // EXISTS prevents retries from multiplying a delivery. Only the ledger's
         // canonical first contact receives credit, including profile attribution.
         const rows = await tx.$queryRaw<Aggregate[]>(Prisma.sql`

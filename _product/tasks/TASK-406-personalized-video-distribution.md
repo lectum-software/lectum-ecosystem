@@ -1,6 +1,6 @@
 # TASK-406 - Distribuicao de videos e personalizacao
 
-Status: implementacao local parcial do dominio. Sem ativacao produtiva.
+Status: integracao local em andamento, com HTTP, persistencia e telas; sem ativacao produtiva.
 Data: 2026-12-19.
 
 ## Escopo
@@ -26,9 +26,11 @@ Reutilizar a TASK-405 para confirmacao de WhatsApp, sem duplicar sua responsabil
 
 ## Riscos e operacao
 
-Politicas puras adicionadas, ainda sem ligacao com runtime HTTP ou banco.
-Implementacao futura requer isolamento de dados locais, expansao compativel de
-schema, politica de retencao/identidade, fallback e rollback operacional.
+As primeiras etapas abaixo sao historicas, nao retratam isoladamente o estado
+atual. HTTP, banco e telas foram conectados nas tasks posteriores registradas
+neste documento. Validacao usa PostgreSQL isolado e flags temporarias locais;
+flags produtivas continuam desligadas. Conclusao do conjunto exige auditoria
+final das superficies, privacidade, aprendizado por tema e relatorios.
 Nao disparar emails, jobs, alteracoes de filas ou testes de contato reais.
 Publicacao depende de nova autorizacao; aprovar preview nao publica sistema.
 
@@ -37,7 +39,8 @@ Publicacao depende de nova autorizacao; aprovar preview nao publica sistema.
 Especificacao e ADR salvos no repositorio. Codigo atual auditado parcialmente.
 Regras de retencao atuais dependem de escopo de medicao; nao remover gates para
 satisfazer personalizacao automatica sem definir o contrato.
-Layouts HTML locais sao referencia visual, nao implementacao do produto.
+Layouts HTML locais sao referencia visual; as integracoes posteriores usam
+componentes reais do produto. Consultar o progresso das tasks mais recentes.
 
 ## Verificacao desta etapa
 
@@ -423,3 +426,14 @@ locks. Visita, acao, atribuicao e fechamento de fluxo nao recriam evidencias
 vencidas. Contato sem origem valida continua funcionando e contando somente
 uma vez. 350 testes PostgreSQL, check raiz, build e smoke 0.1.1030 aprovados.
 Sem descarte, push/deploy ou ativacao. Consolidacao atomica continua na TASK-485.
+
+## Progresso local TASK-485
+
+Fechamento por dia UTC salva resumo validado e remove detalhes na mesma transacao,
+apos a janela de 90 dias. Barreira comum impede escritores tardios e leitura de
+brutos arquivados como zeros. Flags permanecem desligadas e o inventario e somente
+leitura. Historico congelado e separado do saldo vitalicio vivo da fila.
+359 testes reais de distribuicao, check completo, build e health/ready/ping locais
+aprovados em 0.1.1031. Sem limpeza produtiva, push ou deploy.
+Auditoria final identificou lacunas ainda abertas: consentimento de navegacao,
+medicao dentro do post, preferencias no reels, aprendizado tematico e segmentos.

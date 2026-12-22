@@ -132,6 +132,8 @@ test("Git libera somente o exemplo, Docker continua excluindo env production", a
 });
 
 test("todas as envs canonicas estao cobertas ou excluidas com justificativa explicita", () => {
+  assert.equal(canonical.VIDEO_DISTRIBUTION_RETENTION_ENABLED, "false");
+  assert.match(template, /^VIDEO_DISTRIBUTION_RETENTION_ENABLED=false$/m);
   const documented = new Set(
     [...template.matchAll(/^(?:# )?([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]),
   );

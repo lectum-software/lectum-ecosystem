@@ -3,6 +3,9 @@ import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurem
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { qualifiedExposure } from "./exposure-policy";
 import { isExposureWritable } from "./exposure-retention-policy";
+import { retainWritableExposure } from "./exposure-write-lock";
+import { retainOpenPerformanceDay } from "./performance-day-lock";
+import { assertRawPerformanceWindow } from "./raw-performance-window";
 import { type MeasuredPlaybackInterval, measuredRetention } from "./retention-snapshot";
 import { lockLearningOwners, rememberVideoEvidence } from "./video-memory-repository";
 
@@ -63,6 +66,8 @@ export class DistributionExposureRepository {
     if (viewer.userId === issued.professionalId) return "self-view" as const;
 
     return this.db.$transaction(async (tx) => {
+      if (!(await retainOpenPerformanceDay(tx, this.activationId, issued.issuedAt)))
+        return "unavailable" as const;
       const activation = await tx.distribution_activation.findUnique({
         where: { id: this.activationId },
       });
@@ -166,6 +171,7 @@ export class DistributionExposureRepository {
   async finish(viewer: DistributionViewer, exposureId: string) {
     if (!viewer.measurementAllowed || (!viewer.userId && !viewer.visitorKey)) return false;
     return this.db.$transaction(async (tx) => {
+      if (!(await retainWritableExposure(tx, exposureId, this.now))) return false;
       const owner = viewer.userId ? `u:${viewer.userId}` : `v:${viewer.visitorKey}`;
       await lockLearningOwners(tx, [owner]);
       if (viewer.userId) {
@@ -199,17 +205,28 @@ export class DistributionExposureRepository {
   // Qualified opportunities only, not conversion denominators or synthetic clicks.
   async qualifiedCounts(professionalId: string, contextKey: string, videoKeys: readonly string[]) {
     if (videoKeys.length > 100) throw new Error("Exposure count page too large");
-    const rows = await this.db.distribution_video_exposure.groupBy({
-      by: ["video_key"],
-      where: {
-        activation_id: this.activationId,
-        professional_id: professionalId,
-        context_key: contextKey,
-        video_key: { in: [...new Set(videoKeys)] },
-        qualified: true,
+    return this.db.$transaction(
+      async (tx) => {
+        const activation = await tx.distribution_activation.findUnique({
+          where: { id: this.activationId },
+          select: { activated_at: true },
+        });
+        if (!activation) return new Map<string, number>();
+        await assertRawPerformanceWindow(tx, this.activationId, activation.activated_at);
+        const rows = await tx.distribution_video_exposure.groupBy({
+          by: ["video_key"],
+          where: {
+            activation_id: this.activationId,
+            professional_id: professionalId,
+            context_key: contextKey,
+            video_key: { in: [...new Set(videoKeys)] },
+            qualified: true,
+          },
+          _count: { _all: true },
+        });
+        return new Map(rows.map((row) => [row.video_key, row._count._all]));
       },
-      _count: { _all: true },
-    });
-    return new Map(rows.map((row) => [row.video_key, row._count._all]));
+      { isolationLevel: "RepeatableRead" },
+    );
   }
 }

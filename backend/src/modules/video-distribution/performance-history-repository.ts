@@ -1,86 +1,14 @@
-import { z } from "zod";
 import type { PrismaClient } from "@/external/generated/prisma/client";
+import { EXPOSURE_RETENTION_MS } from "./exposure-retention-policy";
+import { MAX_PERFORMANCE_CANDIDATES, performanceCohort } from "./performance-evidence-repository";
 import {
-  MAX_PERFORMANCE_CANDIDATES,
-  type PerformanceAggregate,
-  performanceCohort,
-} from "./performance-evidence-repository";
-import { MAX_DAILY_PERFORMANCE_GROUPS } from "./performance-snapshot-repository";
+  parsePerformanceSnapshot,
+  type Totals,
+  validateTotals,
+} from "./performance-snapshot-schema";
 
 const DAY_MS = 86_400_000;
 export const MAX_PERFORMANCE_HISTORY_DAYS = 31;
-const count = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const totalsSchema = z
-  .object({
-    deliveries: count,
-    qualified: count,
-    opportunities: count,
-    conversions: count,
-    visits: count,
-    useful: count,
-    saves: count,
-    shares: count,
-    favorites: count,
-    measured: count,
-    tier25: count,
-    tier50: count,
-    tier75: count,
-    tier100: count,
-    playbackMeasured: count,
-    effectiveMs: count,
-    retentionEffectiveMs: count,
-    uniqueWatchedMs: count,
-    durationMs: count,
-    watchedFractionPpm: count,
-  })
-  .strict();
-const rowsSchema = z
-  .array(
-    z
-      .object({
-        professional_id: z.string().min(1).max(128),
-        video_key: z.string().min(1).max(1024),
-        context_key: z.string().min(1).max(128),
-        totals: totalsSchema,
-      })
-      .strict(),
-  )
-  .max(MAX_DAILY_PERFORMANCE_GROUPS);
-type Totals = z.infer<typeof totalsSchema>;
-
-function validateTotals(totals: Totals) {
-  if (
-    totals.opportunities > totals.deliveries ||
-    totals.playbackMeasured > totals.deliveries ||
-    totals.uniqueWatchedMs > totals.durationMs ||
-    totals.retentionEffectiveMs > totals.effectiveMs ||
-    totals.durationMs < totals.playbackMeasured ||
-    (totals.playbackMeasured === 0 &&
-      (totals.durationMs !== 0 ||
-        totals.uniqueWatchedMs !== 0 ||
-        totals.retentionEffectiveMs !== 0)) ||
-    BigInt(totals.watchedFractionPpm) > BigInt(totals.playbackMeasured) * 1000000n
-  )
-    throw new Error("Invalid historical performance totals");
-  const aggregate: PerformanceAggregate = {
-    video_key: null,
-    qualified: BigInt(totals.qualified),
-    opportunities: BigInt(totals.opportunities),
-    conversions: BigInt(totals.conversions),
-    visits: BigInt(totals.visits),
-    useful: BigInt(totals.useful),
-    saves: BigInt(totals.saves),
-    shares: BigInt(totals.shares),
-    favorites: BigInt(totals.favorites),
-    measured: BigInt(totals.measured),
-    tier25: BigInt(totals.tier25),
-    tier50: BigInt(totals.tier50),
-    tier75: BigInt(totals.tier75),
-    tier100: BigInt(totals.tier100),
-  };
-  return aggregate;
-}
-
 function combine(previous: Totals | undefined, next: Totals): Totals {
   const combined = { ...next };
   for (const key of Object.keys(next) as (keyof Totals)[]) {
@@ -91,7 +19,7 @@ function combine(previous: Totals | undefined, next: Totals): Totals {
   return combined;
 }
 
-// Reporting foundation only: revisable snapshots are never a raw-data deletion receipt.
+// Closed history is point-in-time reporting; the live lifetime-contact ledger remains separate.
 export class DistributionPerformanceHistory {
   constructor(
     private readonly db: PrismaClient,
@@ -137,6 +65,7 @@ export class DistributionPerformanceHistory {
         const missingDays: Date[] = [];
         const coverage: { day: Date; capturedAt: Date }[] = [];
         const combined = new Map<string | null, Totals>();
+        let provisional = false;
         for (let timestamp = firstDay; timestamp < end; timestamp += DAY_MS) {
           const day = new Date(timestamp);
           const snapshot = await tx.distribution_performance_snapshot.findUnique({
@@ -146,15 +75,15 @@ export class DistributionPerformanceHistory {
             missingDays.push(day);
             continue;
           }
-          if (snapshot.format_version !== 1 || snapshot.captured_at.getTime() < timestamp + DAY_MS)
+          if (
+            ![1, 2].includes(snapshot.format_version) ||
+            snapshot.captured_at.getTime() <
+              timestamp + DAY_MS + (snapshot.format_version === 2 ? EXPOSURE_RETENTION_MS : 0)
+          )
             throw new Error("Unsupported performance history snapshot");
-          const rows = rowsSchema.parse(snapshot.metrics);
-          const unique = new Set<string>();
+          provisional ||= snapshot.format_version === 1;
+          const rows = parsePerformanceSnapshot(snapshot.metrics);
           for (const row of rows) {
-            const identity = JSON.stringify([row.professional_id, row.video_key, row.context_key]);
-            if (unique.has(identity)) throw new Error("Duplicate performance history group");
-            unique.add(identity);
-            performanceCohort(row.context_key, validateTotals(row.totals));
             if (row.context_key !== input.contextKey) continue;
             if (keys.has(row.video_key) && row.professional_id !== input.professionalId) continue;
             const key = keys.has(row.video_key) ? row.video_key : null;
@@ -180,7 +109,7 @@ export class DistributionPerformanceHistory {
         };
         return {
           status: "complete" as const,
-          provisional: true as const,
+          provisional,
           coverage,
           from: new Date(Math.min(firstDay, end)),
           until: new Date(end),

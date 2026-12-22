@@ -1,7 +1,15 @@
 import { Prisma, type PrismaClient } from "@/external/generated/prisma/client";
+import { EXPOSURE_RETENTION_MS } from "./exposure-retention-policy";
+import { lockPerformanceDay } from "./performance-day-lock";
+import {
+  MAX_DAILY_PERFORMANCE_GROUPS,
+  parsePerformanceSnapshot,
+} from "./performance-snapshot-schema";
+
+export { MAX_DAILY_PERFORMANCE_GROUPS } from "./performance-snapshot-schema";
 
 const DAY_MS = 86_400_000;
-export const MAX_DAILY_PERFORMANCE_GROUPS = 10_000;
+export const MAX_FINALIZED_DAY_EXPOSURES = 100_000;
 
 type SnapshotRow = {
   professional_id: string;
@@ -10,20 +18,36 @@ type SnapshotRow = {
   totals: Record<string, unknown>;
 };
 
-// Revisable summaries only. Their existence never authorizes raw-event deletion.
+// Version 1 is revisable; version 2 is an immutable receipt of atomic finalization.
 export class DistributionPerformanceSnapshots {
   constructor(
     private readonly db: PrismaClient,
     private readonly activationId = "global-v1",
+    private readonly maxFinalizedExposures = MAX_FINALIZED_DAY_EXPOSURES,
   ) {}
 
   async capture(day: Date) {
+    return this.captureDay(day, false);
+  }
+
+  async finalize(day: Date) {
+    if (
+      !Number.isSafeInteger(this.maxFinalizedExposures) ||
+      this.maxFinalizedExposures < 1 ||
+      this.maxFinalizedExposures > MAX_FINALIZED_DAY_EXPOSURES
+    )
+      throw new Error("Invalid performance finalization limit");
+    return this.captureDay(day, true);
+  }
+
+  private async captureDay(day: Date, finalize: boolean) {
     const start = day.getTime();
     if (!Number.isFinite(start) || start % DAY_MS !== 0)
       throw new Error("Expected a UTC day boundary");
     const end = new Date(start + DAY_MS);
     return this.db.$transaction(
       async (tx) => {
+        await lockPerformanceDay(tx, this.activationId, day, "exclusive");
         const activation = await tx.$queryRaw<{ activated_at: Date }[]>(Prisma.sql`
           SELECT activated_at FROM distribution_activations
           WHERE id = ${this.activationId} FOR NO KEY UPDATE
@@ -34,7 +58,41 @@ export class DistributionPerformanceSnapshots {
         );
         if (end > capturedAt || end <= activation[0].activated_at)
           throw new Error("Expected a completed day after activation");
+        if (finalize && end.getTime() + EXPOSURE_RETENTION_MS > capturedAt.getTime())
+          throw new Error("Performance day is still within retention");
         const from = new Date(Math.max(start, activation[0].activated_at.getTime()));
+        const where = { activation_id: this.activationId, issued_at: { gte: from, lt: end } };
+        const existing = await tx.distribution_performance_snapshot.findUnique({
+          where: { activation_id_day: { activation_id: this.activationId, day } },
+        });
+        if (existing?.format_version === 2) {
+          parsePerformanceSnapshot(existing.metrics);
+          if (await tx.distribution_video_exposure.findFirst({ where, select: { id: true } }))
+            throw new Error("Finalized performance day contains raw evidence");
+          return existing;
+        }
+        if (existing && existing.format_version !== 1)
+          throw new Error("Unsupported performance history snapshot");
+        if (finalize) {
+          const rows = await tx.$queryRaw<{ id: string }[]>(Prisma.sql`
+            SELECT id FROM distribution_video_exposures
+            WHERE activation_id = ${this.activationId} AND issued_at >= ${from} AND issued_at < ${end}
+            ORDER BY id LIMIT ${this.maxFinalizedExposures + 1} FOR UPDATE
+          `);
+          if (rows.length > this.maxFinalizedExposures)
+            throw new Error("Performance finalization exceeds safe limit");
+          const pending = await tx.contact_request.findFirst({
+            where: {
+              distribution_exposure: { is: where },
+              deleted: false,
+              channel: "whatsapp",
+              distribution_confirmed: true,
+              distribution_processed_at: null,
+            },
+            select: { id: true },
+          });
+          if (pending) throw new Error("Performance day has pending contacts");
+        }
         const rows = await tx.$queryRaw<SnapshotRow[]>(Prisma.sql`
           WITH evidence AS (
             SELECT e.*,
@@ -108,14 +166,22 @@ export class DistributionPerformanceSnapshots {
           for (const total of Object.values(row.totals))
             if (typeof total !== "number" || !Number.isSafeInteger(total) || total < 0)
               throw new Error("Invalid daily performance total");
-        const metrics = rows as Prisma.InputJsonValue;
-        return tx.distribution_performance_snapshot.upsert({
+        const metrics = parsePerformanceSnapshot(rows) as Prisma.InputJsonValue;
+        const snapshot = await tx.distribution_performance_snapshot.upsert({
           where: { activation_id_day: { activation_id: this.activationId, day } },
-          create: { activation_id: this.activationId, day, captured_at: capturedAt, metrics },
-          update: { captured_at: capturedAt, format_version: 1, metrics },
+          create: {
+            activation_id: this.activationId,
+            day,
+            captured_at: capturedAt,
+            format_version: finalize ? 2 : 1,
+            metrics,
+          },
+          update: { captured_at: capturedAt, format_version: finalize ? 2 : 1, metrics },
         });
+        if (finalize) await tx.distribution_video_exposure.deleteMany({ where });
+        return snapshot;
       },
-      { isolationLevel: "RepeatableRead", timeout: 30_000 },
+      { isolationLevel: "ReadCommitted", timeout: 30_000 },
     );
   }
 }

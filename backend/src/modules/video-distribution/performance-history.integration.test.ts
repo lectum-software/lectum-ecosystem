@@ -99,7 +99,7 @@ test("historical reader validates persisted coverage and never adds overlapping 
       const valid = await db.distribution_performance_snapshot.findUniqueOrThrow({ where });
       const rows = valid.metrics as unknown as { totals: Record<string, number> }[];
       try {
-        await db.distribution_performance_snapshot.update({ where, data: { format_version: 2 } });
+        await db.distribution_performance_snapshot.update({ where, data: { format_version: 99 } });
         await assert.rejects(read(), /Unsupported/);
         await db.distribution_performance_snapshot.update({
           where,

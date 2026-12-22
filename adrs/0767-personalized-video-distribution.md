@@ -1,5 +1,52 @@
 # ADR-0767 - Distribuicao por profissional e personalizacao contextual
 
+## Complemento TASK-485: fechamento atomico e retencao opt-in
+
+Snapshot v1 continua revisavel; v2 fecha um dia UTC com os resultados confirmados
+naquele instante. Gravar v2 e excluir suas exposicoes/acoes/entradas individuais
+ocorre na mesma transacao. Falha, contato confirmado ainda nao conciliado,
+versao desconhecida, mais de 100000 exposicoes ou 10000 grupos impede descarte.
+Dias vazios tambem recebem recibo, sem lacunas silenciosas no relatorio.
+
+Escritores retem lock compartilhado por ativacao/dia antes dos locks de titular
+e linha; captura/fechamento usam exclusivo. ReadCommitted no fechamento substitui
+o RepeatableRead da TASK-469 para enxergar escritores confirmados durante a espera.
+O relogio do banco e consultado apos os locks. Fechamento exige fim do dia mais
+90 dias completos: o evento mais antigo pode permanecer quase 91 dias. V2 nao
+e regravado e escritas atrasadas nao recriam detalhes de dias ja fechados.
+
+Historico e saldo vivo tem semanticas diferentes. O relatorio fechado conserva
+os numeros confirmados no fechamento; conciliacoes posteriores de identidade
+corrigem o ledger vitalicio da fila, nao reescrevem os dias fechados. Isso
+substitui a expectativa de preservar atribuicao individual para reescrever
+historico mencionada na TASK-484. Contatos e deduplicacao permanecem; suas FKs
+de exposicao ficam nulas. Nenhum novo identificador de paciente e retido nos
+resumos. Agregacao nao e promessa de anonimizacao irreversivel.
+
+Leitor historico valida v1/v2 e informa provisional=false somente para cobertura
+inteira fechada. Leitores brutos usam RepeatableRead e recusam janelas sobre dias
+fechados, em vez de retornar zero falso. Ranking corrente usa os ultimos 90 dias,
+sem sobrepor dias arquivados. A consulta bruta qualifiedCounts tambem recusa
+historico fechado; relatorios devem usar DistributionPerformanceHistory.
+Memoria minima, preferencias explicitas e ledger de resultados nao sao apagados.
+
+VIDEO_DISTRIBUTION_RETENTION_ENABLED e opcional, backend-only, default false,
+e exige VIDEO_DISTRIBUTION_RESULTS_ENABLED=true. Uma rodada a cada dez minutos
+fecha no maximo um dia, sem concorrencia local; multiplas instancias compartilham
+o lock de dia. Falha conserva o dia para nova tentativa, sem pular pendencias.
+Flags sao conferidas antes de inventariar e antes de fechar. Pausa nao interrompe
+uma transacao ja iniciada; shutdown aguarda sua conclusao.
+
+Antes de ativar: publicar todos os escritores/leitores novos, sem replicas antigas;
+executar o inventario somente leitura em backend:
+node --enable-source-maps dist/operations/video-distribution/inspect-retention.js.
+Revisar idade, volume e pendencias e so entao autorizar a flag. Ausencia da flag
+nao altera startup nem requer configuracao. Nenhuma migration ou dependencia nova.
+Rollback: desligar a flag e reiniciar/aguardar o job antes de reverter codigo.
+Detalhes ja removidos nao podem ser reconstruidos pelos resumos; nao voltar a
+leitores antigos de historico apos ativar descarte. Flags continuam desligadas
+e nenhum descarte produtivo foi executado nesta implementacao.
+
 ## Complemento TASK-484: validade de escrita antes da consolidacao
 
 Entrega admite novas medicoes por menos de 90 dias corridos desde issued_at.

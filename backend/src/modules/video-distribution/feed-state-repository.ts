@@ -12,6 +12,7 @@ import {
 import { exposureContextKey } from "./exposure-context";
 import { isExposureWritable } from "./exposure-retention-policy";
 import { exposureVideoKey } from "./exposure-video-identity";
+import { retainWritableExposure } from "./exposure-write-lock";
 import { feedCandidateKey } from "./feed-batch-service";
 import type { ObservedFeedMember } from "./observed-feed-batch-service";
 import { lockLearningOwners, rememberVideoEvidence } from "./video-memory-repository";
@@ -404,6 +405,7 @@ export class DistributionFeedStateRepository {
     )
       throw new Error("Invalid observation closure");
     return this.db.$transaction(async (tx) => {
+      const writableExposure = await retainWritableExposure(tx, exposureId, this.now);
       const owner = await this.owner(tx, viewer);
       if (!owner) return { status: "unavailable" };
       await lockLearningOwners(tx, [owner]);
@@ -431,7 +433,7 @@ export class DistributionFeedStateRepository {
             video_key: exposureVideoKey(member.candidate),
           },
         });
-        if (exposure && isExposureWritable(exposure.issued_at, this.now()))
+        if (writableExposure && exposure && isExposureWritable(exposure.issued_at, this.now()))
           await rememberVideoEvidence(tx, exposure, true);
       };
       // A retry may carry the pre-close revision, but cannot close a different delivery.

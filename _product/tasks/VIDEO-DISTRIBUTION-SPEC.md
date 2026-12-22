@@ -443,7 +443,8 @@ implementacao com numeros inventados:
   confirmar a consolidacao das estatisticas por video/profissional/periodo.
   Falha de consolidacao impede exclusao. Preservar analise historica consolidada,
   preferencias explicitas e deduplicacao de contatos em estruturas separadas.
-  Esta rotina ainda nao foi implementada. Expiracao de marcadores visto/pulado
+  TASK-485 implementa fechamento atomico local, desativado por padrao; ativacao
+  exige inventario e autorizacao operacional. Expiracao de marcadores visto/pulado
   NAO foi aprovada; nao inferir reset desses marcadores pelo prazo dos eventos.
 - Limites de sessao e comportamento entre dispositivos.
 - Intervalo da pergunta, distancia do carrossel e agendamento das dicas.

@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@/external/generated/prisma/client";
+import { assertRawPerformanceWindow } from "./raw-performance-window";
 import type { RetentionTier } from "./video-interest-policy";
 
 export type RetentionCohort = {
@@ -102,12 +103,14 @@ export class DistributionRetentionEvidence {
           select: { activated_at: true },
         });
         if (!activation) return null;
+        const from = new Date(Math.max(input.from.getTime(), activation.activated_at.getTime()));
+        await assertRawPerformanceWindow(tx, this.activationId, from, input.until);
         const where: Prisma.distribution_video_exposureWhereInput = {
           activation_id: this.activationId,
           context_key: input.contextKey,
           qualified: true,
           issued_at: {
-            gte: new Date(Math.max(input.from.getTime(), activation.activated_at.getTime())),
+            gte: from,
             lt: input.until,
           },
         };

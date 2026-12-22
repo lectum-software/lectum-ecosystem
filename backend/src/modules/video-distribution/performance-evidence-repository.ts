@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@/external/generated/prisma/client";
+import { assertRawPerformanceWindow } from "./raw-performance-window";
 import { smoothContextualConversion } from "./video-evidence-policy";
 import { auxiliaryInterestRate } from "./video-interest-policy";
 import type { VideoPerformanceEvidence } from "./video-ranking-policy";
@@ -112,6 +113,7 @@ export class DistributionPerformanceEvidence {
         });
         if (!activation) return null;
         const from = new Date(Math.max(input.from.getTime(), activation.activated_at.getTime()));
+        await assertRawPerformanceWindow(tx, this.activationId, from, input.until);
         const rows = await tx.$queryRaw<PerformanceAggregate[]>(Prisma.sql`
         WITH evidence AS (
           SELECT e.video_key, e.qualified, e.retention_tier,

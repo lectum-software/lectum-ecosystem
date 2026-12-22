@@ -3065,4 +3065,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 482 | [TASK-482 - Apresentacao no feed e reels](TASK-482-presentation-feed-ui.md) | Validada localmente; sem ativacao |
 | 483 | [TASK-483 - Medicao da apresentacao por superficie](TASK-483-presentation-surface-measurement.md) | Validada localmente; sem ativacao |
 | 484 | [TASK-484 - Fechamento da escrita de exposicoes antigas](TASK-484-exposure-retention-boundary.md) | Validada localmente; sem descarte ou ativacao |
-| 485 | [TASK-485 - Consolidacao definitiva antes da retencao](TASK-485-finalized-performance-history.md) | Planejada; sem ativacao |
+| 485 | [TASK-485 - Consolidacao definitiva antes da retencao](TASK-485-finalized-performance-history.md) | Validada localmente; sem ativacao |
+| 486 | [TASK-486 - Preferencias de conteudo no modo reels](TASK-486-reels-content-preferences.md) | Planejada; sem ativacao |

@@ -40,6 +40,10 @@ import {
   startDistributionResults,
   stopDistributionResults,
 } from "@/modules/video-distribution/contact-results-service";
+import {
+  startPerformanceRetention,
+  stopPerformanceRetention,
+} from "@/modules/video-distribution/performance-retention-scheduler";
 import { toSafeErrorLog } from "@/utils/safe-error-log";
 import app from "./app";
 import { env } from "./environment";
@@ -58,6 +62,7 @@ const server = app.listen(env.PORT, () => {
   startAttributionRetention();
   startMetaDeliveryScheduler();
   startDistributionResults();
+  startPerformanceRetention();
 });
 
 let shuttingDown = false;
@@ -78,6 +83,7 @@ const shutdown = async () => {
   await stopAttributionRetention();
   await stopMetaDeliveryScheduler();
   await stopDistributionResults();
+  await stopPerformanceRetention();
   soc?.disconnectSockets(true);
 
   const forceCloseTimer = setTimeout(() => {

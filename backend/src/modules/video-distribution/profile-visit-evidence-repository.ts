@@ -1,4 +1,5 @@
 import { Prisma, type PrismaClient } from "@/external/generated/prisma/client";
+import { assertRawPerformanceWindow } from "./raw-performance-window";
 
 export const MAX_PROFILE_VISIT_CANDIDATES = 10_000;
 export type ProfileVisitCohort = {
@@ -73,6 +74,7 @@ export class DistributionProfileVisitEvidence {
         });
         if (!activation) return null;
         const from = new Date(Math.max(input.from.getTime(), activation.activated_at.getTime()));
+        await assertRawPerformanceWindow(tx, this.activationId, from, input.until);
         // EXISTS gives one action per delivery, including distinct repeated entry
         // IDs. Server entry timestamps bound the evidence; replay cannot multiply it.
         const rows = await tx.$queryRaw<Aggregate[]>(Prisma.sql`
