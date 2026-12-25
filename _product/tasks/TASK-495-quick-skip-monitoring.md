@@ -44,7 +44,8 @@ vez, se ainda permitido. Sem nova permissao ou coleta fora do fluxo existente.
 - 407 testes de distribuicao PostgreSQL, sem skips ou falhas.
 - 38 testes HTTP adicionais apos a verificacao de compatibilidade do finish.
 - Check backend: 1818 aprovados, 103 opt-in ignorados, zero falhas.
-- Check frontend completo aprovado; check raiz integrado em andamento.
+- Check frontend completo aprovado; check raiz integrado concluido na TASK-496,
+  com frontend, backend, admin e video sem falhas.
 - Reproducao com Playwright disponivel: 47 testes aprovados, nenhum skip.
 - Builds backend/frontend aprovados; health/ready/ping 200 em 0.1.1039 antes do bump.
 - Nenhum endpoint produtivo, envio, push, deploy ou ativacao executado.

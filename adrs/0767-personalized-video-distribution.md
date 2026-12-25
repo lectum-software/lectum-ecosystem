@@ -2099,3 +2099,18 @@ Nao muda ranking, fila, ocultacoes, conteudo, notificacoes ou quarentena. Operac
 manual interna, sem nova UI ou endpoint de leitura publico. Flags atuais off.
 Migration expansiva antes do backend; clientes antigos seguem fechando recibos,
 mas sem contribuir para este diagnostico. Rollback conserva colunas opcionais.
+
+### TASK-496 - Inicializacao operacional explicita
+
+Inventario interno percorre profissionais verificados por keyset e reutiliza
+elegibilidade dos catalogos de apresentacao, original e resposta, incluindo
+paginas sem candidatos. Sem idade, volume de publicacao ou votos como vantagem.
+Consulta e padrao; CLI compilado exige apply, confirmacao global-v1 e quantidade
+positiva esperada para a primeira gravacao. Gates locais devem estar desligados.
+Nao existe endpoint publico, inicializacao no boot ou mudanca automatica de flags.
+Marco existente torna retries inofensivos, preservando sorteio e timestamp.
+Transacao existente serializa concorrentes. Identificador alternativo e apenas
+parametro interno para isolamento de testes; CLI permanece fixo em global-v1.
+Contagem nao detecta troca de identidades com igual total, nem flags em outras
+instancias. Operador verifica ambiente completo; entregas revalidam elegibilidade.
+Sequencia e rollback documentados em VIDEO-DISTRIBUTION-RELEASE.md.

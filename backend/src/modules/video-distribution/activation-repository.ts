@@ -16,11 +16,14 @@ export function shuffleInitialProfessionals(ids: readonly string[]): string[] {
 // Internal activation operation only. Caller must supply the server-validated
 // eligible snapshot. Never run automatically on boot or expose to public clients.
 export class DistributionActivationRepository {
-  constructor(private readonly database: PrismaClient) {}
+  constructor(
+    private readonly database: PrismaClient,
+    private readonly activationId = ACTIVATION_ID,
+  ) {}
 
   async read() {
     return this.database.distribution_activation.findUnique({
-      where: { id: ACTIVATION_ID },
+      where: { id: this.activationId },
       include: { positions: { orderBy: { position: "asc" } } },
     });
   }
@@ -34,7 +37,7 @@ export class DistributionActivationRepository {
       // The unique insert serializes competing activations. Positions and timestamp
       // become visible together; a failed position insert rolls everything back.
       const inserted = await transaction.distribution_activation.createMany({
-        data: [{ id: ACTIVATION_ID }],
+        data: [{ id: this.activationId }],
         skipDuplicates: true,
       });
       if (inserted.count === 1) {
@@ -42,13 +45,13 @@ export class DistributionActivationRepository {
         await transaction.distribution_initial_position.createMany({
           data: ids.map((professionalId, position) => ({
             professional_id: professionalId,
-            activation_id: ACTIVATION_ID,
+            activation_id: this.activationId,
             position,
           })),
         });
       }
       return transaction.distribution_activation.findUniqueOrThrow({
-        where: { id: ACTIVATION_ID },
+        where: { id: this.activationId },
         include: { positions: { orderBy: { position: "asc" } } },
       });
     });

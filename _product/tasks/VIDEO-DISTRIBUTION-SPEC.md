@@ -427,7 +427,7 @@ Proposta de arquitetura, nao schema ja implementado:
 - Falha de storage/rede nao impede navegacao nem provoca escrita em producao.
 - Revisar mobile 320/390px e desktop, teclado, leitor de tela e tema escuro.
 
-## 17. Decisoes ainda necessarias antes de ativar
+## 17. Decisoes de ativacao e limites consolidados
 
 Nao bloquear documentacao e auditoria por estes itens, mas nao ativar uma
 implementacao com numeros inventados:
@@ -458,8 +458,13 @@ implementacao com numeros inventados:
   TASK-485 implementa fechamento atomico local, desativado por padrao; ativacao
   exige inventario e autorizacao operacional. Expiracao de marcadores visto/pulado
   NAO foi aprovada; nao inferir reset desses marcadores pelo prazo dos eventos.
-- Limites de sessao e comportamento entre dispositivos.
-- Intervalo da pergunta, distancia do carrossel e agendamento das dicas.
+- Continuidade implementada nas TASK-476/478: retomar interesse do mesmo titular
+  e contexto, sem usar 30 minutos para esquecer videos. Vinculos entre dispositivos
+  exigem identidade comprovada; visitante anonimo desconhecido nao e unido.
+  Snapshots de fluxo possuem retencao de 90 dias, separada da memoria minima de
+  visto/pulado e das preferencias explicitas (TASK-471/492).
+- Intervalo da pergunta e distancia do carrossel aprovados na secao 11; a
+  documentacao antiga destes pontos como pendentes fica superada.
 - Privacidade da primeira versao aprovada: preservar o fluxo e os gates atuais
   para visitantes novos e antigos. Com permissao valida, aprendizado automatico
   sem novo botao; sem permissao, feed contextual e fila sem gravar historico

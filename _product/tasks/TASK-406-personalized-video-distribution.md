@@ -1,6 +1,6 @@
 # TASK-406 - Distribuicao de videos e personalizacao
 
-Status: integracao local em andamento, com HTTP, persistencia e telas; sem ativacao produtiva.
+Status: implementacao e validacao local concluidas; publicacao/ativacao pendem de autorizacao.
 Data: 2026-12-19.
 
 ## Escopo
@@ -14,15 +14,15 @@ Reutilizar a TASK-405 para confirmacao de WhatsApp, sem duplicar sua responsabil
 - [x] Consolidar regras finais, conflitos superados e referencias visuais.
 - [x] Separar decisoes aprovadas de parametros ainda nao fechados.
 - [x] Inventariar pontos iniciais reais de contato, retencao, feed e UI.
-- [ ] Concluir auditoria de identidade, privacidade e todas as entradas de contato.
-- [ ] Fechar os parametros pendentes antes da ativacao.
-- [ ] Implementar contratos/migracoes aditivos com validacao em banco local.
-- [ ] Implementar medicao e deduplicacao idempotentes.
-- [ ] Implementar fila global, lancamento e dobras adaptativas.
-- [ ] Integrar feed, reels, diretorio e persistencia por visitante.
-- [ ] Integrar interfaces aprovadas e apresentacao contextual.
-- [ ] Validar checks/builds, concorrencia, privacidade e browser real.
-- [ ] Registrar commits locais por etapa validada, sem push automatico.
+- [x] Concluir auditoria de identidade, privacidade e todas as entradas de contato.
+- [x] Fechar os parametros pendentes antes da ativacao.
+- [x] Implementar contratos/migracoes aditivos com validacao em banco local.
+- [x] Implementar medicao e deduplicacao idempotentes.
+- [x] Implementar fila global, lancamento e dobras adaptativas.
+- [x] Integrar feed, reels, diretorio e persistencia por visitante.
+- [x] Integrar interfaces aprovadas e apresentacao contextual.
+- [x] Validar checks/builds, concorrencia, privacidade e browser real.
+- [x] Registrar commits locais por etapa validada, sem push automatico.
 
 ## Riscos e operacao
 
@@ -466,3 +466,37 @@ Pendencias da auditoria global, sem declarar o conjunto concluido:
   profissional, sem atribuir a acao ao video original nem renovar dobras futuras.
 - Validacao integrada final, revisao de migracoes e plano de ativacao continuam
   obrigatorios. Todos os flags produtivos permanecem desligados.
+
+## Fechamento local - 2026-12-25
+
+Este fechamento supera pendencias historicas descritas nas etapas acima; nao
+afirma que o algoritmo esteja publicado nem comprova aumento de conversao.
+
+- Identidade/contato: TASK-405/411/432/433, testes de source/results/profile-entry.
+  Mesma identidade provada e deduplicada; anonimos entre dispositivos desconhecidos
+  nao podem ser reconhecidos com certeza. Nenhum contato real enviado nos testes.
+- Fila/dobras: queue/batch/exploration/observed-feed-batch, retomada apos contato,
+  continuidade entre telas/visitas e falta de medicao cobertas em PostgreSQL.
+- Elegibilidade: feed-candidates/publication-entry/directory/post/presentation,
+  originais, respostas e apresentacao independentes; assets indisponiveis excluidos.
+- Preferencias e privacidade: TASK-463/465/468/486/487/491, menus/pagina/reels,
+  gates existentes, reset sem apagar estatisticas ou liberar coleta indevida.
+- Historico: performance-finalization/history/video-memory/cleanup, consolidacao
+  antes do descarte e memoria minima separada. Migrations de distribuicao revistas:
+  nao apagam posts/videos. Operacao produtiva exige inspecao do estado destino.
+- Segmentos: TASK-494/495, acompanhamento interno somente leitura, sem penalidade.
+- Operacao: TASK-496 fecha inventario/largada unica com concorrencia testada;
+  roteiro VIDEO-DISTRIBUTION-RELEASE.md descreve gates, publicacao e rollback.
+
+Check raiz das quatro aplicacoes passou; builds backend/frontend passaram.
+412 testes PostgreSQL de distribuicao sem skips, 47 testes de playback com
+Playwright disponivel, health/ready/ping 200. Chrome real: seis cenarios de
+diretorio/perfil e feed/reels em 390/1440px passaram; capturas inspecionadas.
+Validacoes anteriores de controles incluem 320px, teclado/foco e tema escuro.
+Nao foi realizada nesta rodada uma auditoria manual completa com leitor de tela,
+teste de carga produtiva ou experimento de conversao. Testes de outros subsistemas
+mantem skips opt-in; nao sao evidencia de funcionamento de provedores externos.
+
+Proxima etapa exige autorizacao de publicacao, verificacao dos gatilhos remotos,
+PR revisado e conferencia de saude/flags no ambiente destino. Nenhum push, deploy,
+limpeza produtiva ou ativacao executado neste fechamento. Defaults seguem off.
