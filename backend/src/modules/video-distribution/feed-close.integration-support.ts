@@ -145,6 +145,20 @@ export async function testFeedClosure(
           body: { accepted: true },
         });
         assert.equal((await read()).skippedVideoKeys.size, 0, "no measurement is neutral");
+        assert.equal(
+          (await request({ ...payload, playback_reliable: "true" }, {}, "finish")).status,
+          400,
+        );
+        assert.deepEqual(await request({ ...payload, playback_reliable: true }, {}, "finish"), {
+          status: 200,
+          body: { accepted: true },
+        });
+        assert.equal(
+          (await db.distribution_video_exposure.findUniqueOrThrow({ where: { id } }))
+            .playback_reliable,
+          false,
+          "a retry must not upgrade a legacy closure into reliable evidence",
+        );
         for (const extra of [{ closed: true }, { skipped: true }, { stateId: randomUUID() }])
           assert.equal((await request({ ...payload, ...extra }, {}, "finish")).status, 400);
         for (const extra of [

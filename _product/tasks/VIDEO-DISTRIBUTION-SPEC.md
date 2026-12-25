@@ -258,6 +258,10 @@ consolidacao confiaveis continuam necessarias antes da ativacao publica.
   nem envio automatico de mensagens.
 - Identificar frequencia elevada de rejeicao local; fluxo de emails e orientacoes
   e fase futura, nao acionar mensagens automaticamente nesta entrega.
+- Regra inicial de pulos rapidos aprovada em 2026-12-22: ultimos 30 dias,
+  pelo menos 100 passagens mensuraveis de 30 visitantes distintos, taxa de
+  abandono antes de dois segundos pelo menos duas vezes a referencia do mesmo
+  contexto. Excluir falhas de reproducao. Apenas acompanhamento interno.
 - Aprendizado pode atualizar estimativas dentro dos limites definidos; nao pode
   alterar sozinho tres cliques por rodada, cinco iniciais, ocultacoes ou regras
   comerciais. Registrar versao e permitir rollback.

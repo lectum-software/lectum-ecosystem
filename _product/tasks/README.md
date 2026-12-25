@@ -3074,3 +3074,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 492 | [TASK-492 - Limpeza segura dos estados expirados](TASK-492-expired-feed-state-cleanup.md) | Validada localmente; sem ativacao |
 | 493 | [TASK-493 - Interesse entre telas na dobra carregada](TASK-493-cross-surface-interest.md) | Validada localmente; sem ativacao |
 | 494 | [TASK-494 - Acompanhamento interno de baixa conversao](TASK-494-low-conversion-monitoring.md) | Validada localmente; sem ativacao |
+| 495 | [TASK-495 - Acompanhamento de pulos rapidos](TASK-495-quick-skip-monitoring.md) | Validada localmente; sem ativacao |

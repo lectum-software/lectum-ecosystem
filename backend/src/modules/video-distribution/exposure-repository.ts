@@ -168,7 +168,7 @@ export class DistributionExposureRepository {
   }
 
   // Called only after current catalog/ownership validation by the tracking service.
-  async finish(viewer: DistributionViewer, exposureId: string) {
+  async finish(viewer: DistributionViewer, exposureId: string, playbackReliable?: boolean) {
     if (!viewer.measurementAllowed || (!viewer.userId && !viewer.visitorKey)) return false;
     return this.db.$transaction(async (tx) => {
       if (!(await retainWritableExposure(tx, exposureId, this.now))) return false;
@@ -197,6 +197,16 @@ export class DistributionExposureRepository {
         !isExposureWritable(row.issued_at, this.now())
       )
         return false;
+      await tx.distribution_video_exposure.update({
+        where: { id: row.id },
+        data: {
+          closed_at: row.closed_at ?? this.now(),
+          // Unknown/failed closure cannot be upgraded by a retry or old client.
+          playback_reliable: row.closed_at
+            ? row.playback_reliable === true && playbackReliable === true
+            : (playbackReliable ?? null),
+        },
+      });
       await rememberVideoEvidence(tx, row, true);
       return true;
     });

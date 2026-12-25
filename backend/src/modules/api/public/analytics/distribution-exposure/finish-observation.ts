@@ -20,6 +20,7 @@ const requestSchema = z
     session_id: trackingId,
     measurement_allowed: z.boolean(),
     exposureId: z.string().uuid(),
+    playback_reliable: z.boolean().optional(),
   })
   .strict();
 
@@ -71,6 +72,7 @@ export function distributionFinishObservationRoutes(db: PrismaClient, activation
         const accepted = await tracking.finish(
           { userId, visitorKey: data.visitor_id, measurementAllowed: true },
           data.exposureId,
+          data.playback_reliable,
         );
         res.json({ accepted });
       } catch {

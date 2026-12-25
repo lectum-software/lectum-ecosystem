@@ -15,6 +15,10 @@ import {
 } from "./distribution-playback";
 import { createPlaybackOwnership } from "./distribution-playback-ownership";
 import { protectDistributionPlayback } from "./distribution-playback-protection";
+import {
+  createPlaybackReliability,
+  sendCompatibleClosure,
+} from "./distribution-playback-reliability";
 import { getOrCreateAnalyticsIdentity } from "./storage";
 
 type Binding = {
@@ -97,35 +101,44 @@ export function bindDistributionExposure(
     // Saturation only disables further collection in this document, never playback.
     if (bindings.size >= 100) return () => {};
     const authenticated = Boolean(getToken());
+    const accumulator = new DistributionPlaybackAccumulator();
+    const reliability = createPlaybackReliability(() => accumulator.snapshot().length > 0);
     binding = {
       finalizer: createObservationFinalizer({
         permitted,
         settle: () => settleDistributionExposure(exposureId),
         send: (signal) => {
           const token = authenticated ? getBearerToken() : null;
-          return fetch(`${source.origin}/api/public/analytics/distribution-exposure/finish`, {
-            method: "POST",
-            signal,
-            credentials: authenticated ? "include" : "omit",
-            keepalive: true,
-            headers: {
-              "Content-Type": "application/json",
-              ...(authenticated ? USER_COOKIE_AUTH_HEADERS : {}),
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: JSON.stringify({
+          return sendCompatibleClosure(
+            (payload) =>
+              fetch(`${source.origin}/api/public/analytics/distribution-exposure/finish`, {
+                method: "POST",
+                signal,
+                credentials: authenticated ? "include" : "omit",
+                keepalive: true,
+                headers: {
+                  "Content-Type": "application/json",
+                  ...(authenticated ? USER_COOKIE_AUTH_HEADERS : {}),
+                  ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: JSON.stringify(payload),
+              }),
+            {
               exposureId,
               visitor_id: identity.visitorId,
               session_id: identity.sessionId,
               measurement_allowed: true,
-            }),
-          });
+            },
+            reliability.read(),
+            permitted,
+          );
         },
       }),
-      accumulator: new DistributionPlaybackAccumulator(),
+      accumulator,
       startedAt: win.performance.now(),
       ownership: createPlaybackOwnership<HTMLVideoElement>((target) => {
         const protection = protectDistributionPlayback(exposureId, target);
+        const detachReliability = reliability.bind(target);
         const stop = observeDistributionPlayback({
           video: target,
           accumulator: currentBinding.accumulator,
@@ -150,6 +163,7 @@ export function bindDistributionExposure(
         });
         return () => {
           stop();
+          detachReliability();
           protection.detach();
         };
       }),

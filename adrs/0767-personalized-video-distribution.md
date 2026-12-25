@@ -2072,3 +2072,30 @@ brutos ja arquivados como zeros. Retorno contem somente agregados, sem visitante
 Nao ha ajuste por posicao ou UTM nesta primeira versao; nao representa qualidade
 clinica nem estimativa garantida. Operador consulta um profissional por vez.
 Sem schema, endpoint publico, layout, scheduler, mensagem ou ativacao nova.
+
+### TASK-495 - Passagens confiaveis e pulos rapidos
+
+Diagnostico aprovado: 30 dias, 100 passagens mensuraveis e 30 visitantes distintos,
+taxa de pulos antes de dois segundos pelo menos duas vezes a referencia contextual.
+Referencia exclui o proprio profissional e exige os mesmos minimos; referencia
+zero e insuficiente para uma comparacao relativa, nao motivo para alerta.
+Compara somente superficie/comunidade; nao afirma ajuste por posicao ou campanha.
+
+Campos opcionais closed_at/playback_reliable no recibo existente, sem backfill.
+Encerramento validado por titular, consentimento, catalogo e barreiras de retencao.
+Heartbeat continua cumulativo; replay nao multiplica passagens. Falha ou fechamento
+legado nao pode ser promovido a confiavel por retry. Medicao desconhecida, incompleta
+ou zero nao participa. Video curto concluido nao e classificado como pulo.
+
+Browser sinaliza confiabilidade somente com reproducao medida, player pronto e
+sem erro ou interrupcao apos iniciar a medicao. E telemetria do cliente, nao prova
+antifraude; o servidor ainda exige evidencia valida. Nova propriedade opcional no
+finish; cliente tenta contrato anterior uma vez apenas em HTTP 400, revalidando
+permissao. Nao cria eventos sem consentimento nem bloqueia reproducao.
+
+Consulta RepeatableRead somente de agregados, vinculos comprovados unem aliases
+de visitante e conta sem fingerprint. Minimos usam apenas contextos comparaveis.
+Nao muda ranking, fila, ocultacoes, conteudo, notificacoes ou quarentena. Operacao
+manual interna, sem nova UI ou endpoint de leitura publico. Flags atuais off.
+Migration expansiva antes do backend; clientes antigos seguem fechando recibos,
+mas sem contribuir para este diagnostico. Rollback conserva colunas opcionais.

@@ -192,8 +192,8 @@ export class DistributionExposureTracking {
     );
   }
 
-  async finish(viewer: DistributionViewer, exposureId: string) {
+  async finish(viewer: DistributionViewer, exposureId: string, playbackReliable?: boolean) {
     const row = await this.currentExposure(viewer, exposureId);
-    return row ? this.exposures.finish(viewer, row.id) : false;
+    return row ? this.exposures.finish(viewer, row.id, playbackReliable) : false;
   }
 }
