@@ -46,6 +46,16 @@ na fila ou analytics da Lectum. Nao ha simulacao de posts/videos inexistentes.
 
 ## Limites
 
+### Acesso local para preferencias
+
+- /rehearsal/login oferece uma conta paciente exclusiva do banco local, com
+  sessao de oito horas vinculada ao dispositivo. Nenhuma credencial real.
+- Emissao exige POST da mesma origem e host 127.0.0.1:3195; GET nao autentica.
+- Somente os PUTs de preferencias de temas foram adicionados a lista permitida.
+- Validacao repetivel: scripts/distribution-rehearsal-login-smoke.cjs.
+- [x] Chrome confirmou login, leitura/salvamento local, bloqueio de origem externa
+  e de exclusao de conta. Tela conferida em 390px; sem overflow em 1440px.
+
 ### Correcao da abertura sem consentimento
 
 - [x] Feed publico carrega apos ler preferencias, mesmo com temas ainda nao escolhidos.

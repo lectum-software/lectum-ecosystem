@@ -126,6 +126,7 @@ app.get('/rehearsal/media/:id', async (req, res) => {
 // No billing, auth, uploads, publishing or administrative mutations in this harness.
 app.use((req, res, next) => {
   if (/\/api\/(admin|public\/(billing|google|auth))/.test(req.path)) return res.sendStatus(403);
+  if (req.method === 'PUT' && /^\/api\/private\/account\/content-preferences(?:\/(?:theme-selection|theme-interest))?$/.test(req.path)) return next();
   const allowed = /^\/api\/private\/(community\/feed\/(distribution|delivery|preferences)|community\/[^/]+\/posts\/preferences|directory\/psychologists\/[^/]+\/(contact|contact-click|presentation-delivery|profile-entry|view|search-impression|video-watch)|marketing\/consent\/(browser|touch)|account\/whatsapp-pricing|video-distribution|analytics|content-preferences|posts\/[^/]+\/(delivery|replies\/[^/]+\/delivery))/.test(req.path) || /^\/api\/public\/(analytics|privacy|contact|marketing\/attribution\/capture)/.test(req.path);
   if (!['GET', 'HEAD'].includes(req.method) && !allowed) return res.status(403).json({ error: 'Acao desabilitada no ensaio local' });
   next();
@@ -151,6 +152,54 @@ const csp = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'
 const guard = `<script>(()=>{const ok=u=>{try{return ['${WEB_LOCAL}','${API_LOCAL}'].includes(new URL(u,location.href).origin)}catch{return false}};const open=window.open;window.open=function(u,...a){return ok(u)?open.call(window,u,...a):null};document.addEventListener('click',e=>{const a=e.target.closest?.('a[href]');if(a&&!ok(a.href)){e.preventDefault();e.stopImmediatePropagation()}},true)})();</script>`;
 const web = http.createServer(async (req, res) => {
   const requested = new URL(req.url, WEB_LOCAL);
+  if (requested.pathname.startsWith('/rehearsal/login')) {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Security-Policy', csp);
+    if (req.headers.host !== '127.0.0.1:3195') { res.writeHead(403); res.end(); return; }
+    if (requested.pathname === '/rehearsal/login/device-runtime.js' && req.method === 'GET') {
+      res.setHeader('Content-Type', 'text/javascript');
+      res.end(fs.readFileSync(path.join(frontend, 'node_modules/@fingerprintjs/fingerprintjs/dist/fp.esm.js'))); return;
+    }
+    if (requested.pathname !== '/rehearsal/login') { res.writeHead(404); res.end(); return; }
+    if (req.method === 'POST') {
+      if (req.headers.origin !== WEB_LOCAL) { res.writeHead(403); res.end(); return; }
+      const device = req.headers['x-device'];
+      if (typeof device !== 'string' || !/^[a-zA-Z0-9-]{8,100}$/.test(device)) { res.writeHead(400); res.end(); return; }
+      try {
+        const id = 'rehearsal-preferences-tester';
+        const email = 'preferences@rehearsal.invalid';
+        await db.user.upsert({ where: { id }, update: {}, create: { id, email, name: 'Visitante de teste', role: 'paciente', confirmed: true, active: true } });
+        const token = require(path.join(backend, 'node_modules/jsonwebtoken')).sign(
+          { id, email, type: 'user', device_id: device }, process.env.JWT_SECRET_KEY,
+          { algorithm: 'HS256', expiresIn: '8h' });
+        await db.user_token.create({ data: { user_id: id, device_id: device, token } });
+        res.setHeader('Set-Cookie', `lectum.token=${token}; Path=/; SameSite=Strict; Max-Age=28800`);
+        res.writeHead(204); res.end();
+      } catch { res.writeHead(500); res.end('Nao foi possivel abrir o acesso local.'); }
+      return;
+    }
+    if (req.method !== 'GET') { res.writeHead(405); res.end(); return; }
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.end(`<title>Acesso local Lectum</title><h1>Acesso de teste</h1><p>Conta exclusiva deste computador. Nenhum dado de producao sera alterado.</p><button id="enter">Entrar nas preferencias</button><p id="status"></p><script type="module">
+      document.querySelector('#enter').onclick = async () => {
+        const button = document.querySelector('#enter'); button.disabled = true;
+        try {
+          let device;
+          try {
+            const { default: FingerprintJS } = await import('/rehearsal/login/device-runtime.js');
+            const result = await Promise.race([FingerprintJS.load().then(a => a.get()), new Promise((_, reject) => setTimeout(reject, 3000))]);
+            const keys = ['platform','deviceMemory','hardwareConcurrency','osCpu','cpuClass','vendor','vendorFlavors'];
+            device = FingerprintJS.hashComponents(Object.fromEntries(keys.filter(k => result.components[k]).map(k => [k,result.components[k]])));
+          } catch {
+            device = localStorage.getItem('lectum.device') || 'device-' + crypto.randomUUID(); localStorage.setItem('lectum.device', device);
+          }
+          const response = await fetch('/rehearsal/login', {method:'POST', headers:{'x-device':device}});
+          if (!response.ok) throw Error();
+          location.href = '/app/perfil/preferencias-de-conteudo';
+        } catch { document.querySelector('#status').textContent = 'Falha no acesso local. Tente novamente.'; button.disabled = false; }
+      };
+    </script>`); return;
+  }
   if (requested.pathname === '/_next/image') {
     const image = requested.searchParams.get('url') || '';
     if (image.startsWith(API_LOCAL + '/rehearsal/media/') && resources.has(image.split('/').pop())) {

@@ -2140,3 +2140,12 @@ Resolver preferencias salvas libera o feed publico inclusive quando a resposta e
 unselected. A escolha opcional de temas e a permissao de cookies nao sao gates
 de leitura do conteudo. A arbitragem de dicas permanece bloqueada enquanto a
 modal de temas estiver pendente; a medicao continua exigindo consentimento.
+
+## Acesso autenticado no ensaio local
+
+O launcher isolado oferece entrada explicita numa conta paciente de teste fixa,
+sem representar um profissional real. Emite JWT local de oito horas e registra
+user_token com o dispositivo do navegador, mantendo o middleware real. O host
+loopback e a origem do POST sao obrigatorios. A rota nao faz parte das aplicacoes
+publicadas. Somente preferencias podem ser editadas; demais mutacoes continuam
+bloqueadas. Consentimento nao e concedido pela entrada de teste.
