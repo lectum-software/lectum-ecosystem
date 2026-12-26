@@ -2114,3 +2114,23 @@ parametro interno para isolamento de testes; CLI permanece fixo em global-v1.
 Contagem nao detecta troca de identidades com igual total, nem flags em outras
 instancias. Operador verifica ambiente completo; entregas revalidam elegibilidade.
 Sequencia e rollback documentados em VIDEO-DISTRIBUTION-RELEASE.md.
+
+## TASK-497 - Ensaio com conteudo publico
+
+Pedido explicito autoriza amostra publica real em banco local dedicado, nunca
+dump privado nem conexao de escrita a producao. Importador usa GET limitado por
+host/rota, projeta campos publicos e omite contatos/credenciais. Servidor local
+inicia o app sem schedulers e remove variaveis herdadas; somente gateway fechado
+mantem acesso remoto GET para reproducao. Videos permanecem no CDN (consumo
+tecnico possivel), sem baixar arquivos de midia para o workspace.
+
+Consentimento, selecao, modal e registro do clique usam os fluxos reais locais.
+Destino de contato e substituido por pagina local. A excecao de URL exige
+development, flag opt-in e origem/caminho loopback exatos; builds production
+continuam rejeitando-a mesmo com flag ligada. Defaults nao exigem deploy.
+
+O ensaio encontrou que emptied inicial de HLS encerrava o coletor antes da
+reproducao. Esse primeiro preparo agora somente suspende a coleta; emptied
+apos inicio continua encerrando a exposicao anterior. Teste de regressao e
+smoke com HLS real confirmam oportunidade qualificada e resultado local.
+Nao representa validacao estatistica da conversao nem garantia de WhatsApp enviado.

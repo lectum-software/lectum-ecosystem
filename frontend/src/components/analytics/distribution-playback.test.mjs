@@ -208,6 +208,11 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
       callback();
     };
     intersection([{ target: video, isIntersecting: true, intersectionRatio: 0.8 }]);
+    video.readyState = 0;
+    video.dispatchEvent(new Event("emptied"));
+    assert.equal(cancelled, false, "initial HLS attachment must not retire measurement");
+    video.readyState = 4;
+    video.dispatchEvent(new Event("canplay"));
     for (let i = 0; i < 20; i++) tick();
     assert.equal(snapshots[0][0].endMs, 5000);
     const outside = (width, height) => [
@@ -281,6 +286,24 @@ test("DOM observer respects boundaries, consent revocation and teardown", () => 
     video.dispatchEvent(new Event("playing"));
     for (let i = 0; i < 20; i++) tick();
     assert.equal(snapshots.length, 5);
+    const sourceSnapshots = [];
+    const stopThirdPlayer = observeDistributionPlayback({
+      video,
+      permitted: () => true,
+      onSnapshot: (intervals) => sourceSnapshots.push(intervals),
+    });
+    intersection([{ target: video, isIntersecting: true, intersectionRatio: 0.8 }]);
+    for (let i = 0; i < 20; i++) tick();
+    video.dispatchEvent(new Event("emptied"));
+    const beforeReplacement = sourceSnapshots.length;
+    video.dispatchEvent(new Event("canplay"));
+    for (let i = 0; i < 20; i++) tick();
+    assert.equal(
+      sourceSnapshots.length,
+      beforeReplacement,
+      "later source replacement retires old collector",
+    );
+    stopThirdPlayer();
   } finally {
     if (originalObserver) globalThis.IntersectionObserver = originalObserver;
     else delete globalThis.IntersectionObserver;

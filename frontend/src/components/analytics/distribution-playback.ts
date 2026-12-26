@@ -148,6 +148,7 @@ export function observeDistributionPlayback({
   let entered = false;
   let passed = false;
   let lastEffectiveMs = 0;
+  let playbackStarted = false;
   const removers: (() => void)[] = [];
   const cleanup = () => {
     if (stopped) return;
@@ -165,6 +166,7 @@ export function observeDistributionPlayback({
   };
   const sample = (finishing = false) => {
     if (!allowed()) return;
+    if (video.currentTime > 0 && video.readyState >= 3) playbackStarted = true;
     accumulator.sample({
       elapsedMs: win.performance.now() - startedAt,
       mediaSeconds: video.currentTime,
@@ -269,7 +271,10 @@ export function observeDistributionPlayback({
   listen(video, "emptied", () => {
     boundary();
     flush();
-    cleanup();
+    // Initial HLS attachment empties the element before any playback exists.
+    // A later source replacement must still retire the old exposure collector.
+    if (playbackStarted) cleanup();
+    else buffering = true;
   });
   let ticks = 0;
   const timer = win.setInterval(() => {

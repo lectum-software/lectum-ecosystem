@@ -3076,3 +3076,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 494 | [TASK-494 - Acompanhamento interno de baixa conversao](TASK-494-low-conversion-monitoring.md) | Validada localmente; sem ativacao |
 | 495 | [TASK-495 - Acompanhamento de pulos rapidos](TASK-495-quick-skip-monitoring.md) | Validada localmente; sem ativacao |
 | 496 | [TASK-496 - Operacao segura de largada](TASK-496-distribution-activation-operation.md) | Validada localmente; sem ativacao |
+| 497 | [TASK-497 - Ensaio com videos publicos reais](TASK-497-production-content-local-rehearsal.md) | Validada localmente; sem publicacao |
