@@ -2134,3 +2134,9 @@ reproducao. Esse primeiro preparo agora somente suspende a coleta; emptied
 apos inicio continua encerrando a exposicao anterior. Teste de regressao e
 smoke com HLS real confirmam oportunidade qualificada e resultado local.
 Nao representa validacao estatistica da conversao nem garantia de WhatsApp enviado.
+# Abertura publica independente dos prompts (26/12/2026)
+
+Resolver preferencias salvas libera o feed publico inclusive quando a resposta e
+unselected. A escolha opcional de temas e a permissao de cookies nao sao gates
+de leitura do conteudo. A arbitragem de dicas permanece bloqueada enquanto a
+modal de temas estiver pendente; a medicao continua exigindo consentimento.

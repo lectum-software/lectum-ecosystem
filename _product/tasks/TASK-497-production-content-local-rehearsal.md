@@ -46,6 +46,14 @@ na fila ou analytics da Lectum. Nao ha simulacao de posts/videos inexistentes.
 
 ## Limites
 
+### Correcao da abertura sem consentimento
+
+- [x] Feed publico carrega apos ler preferencias, mesmo com temas ainda nao escolhidos.
+- [x] Modal opcional continua coordenada com cookies e outras dicas, sem bloquear dados.
+- [x] Smoke Chrome verifica videos antes de aceitar cookies e ausencia de chamada
+  personalizada; depois confirma reproducao HLS e contato somente local.
+- Testes de temas: 65 aprovados, seis verificacoes opt-in ignoradas.
+
 Historico comportamental de producao nao foi importado; ranking inicia sem esse
 historico. Cadastro, pagamentos, uploads e publicacao estao bloqueados. Elegibilidade
 financeira e contato sao substitutos exclusivos do ensaio, nao prova de cobranca

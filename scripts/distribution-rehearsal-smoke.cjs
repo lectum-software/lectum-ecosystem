@@ -21,6 +21,10 @@ const local = 'http://127.0.0.1:3195';
       if (response.url().includes('/analytics/distribution-exposure')) console.log('MEASUREMENT', response.status(), await response.json().catch(() => null));
     });
     await page.goto(local, { waitUntil: 'domcontentloaded', timeout: 120000 });
+    await page.locator('video').first().waitFor({ state: 'attached', timeout: 60000 });
+    assert.equal(await page.getByText('Carregando feed da comunidade', { exact: true }).count(), 0,
+      'Public feed loads before answering cookies or optional themes');
+    assert.equal(flows.length, 0, 'No personalized feed request before consent');
     await page.getByRole('button', { name: 'ACEITAR COOKIES', exact: true }).click();
     await page.getByRole('button', { name: 'Pular', exact: true }).click();
     await page.waitForTimeout(4000);

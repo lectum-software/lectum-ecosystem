@@ -29,10 +29,12 @@ export function useHomeThemeOnboarding(enabled: boolean, sessionUserId: string |
   );
   const resolved = owner !== null && resolution?.owner === owner;
   const preferences = resolved ? resolution.preferences : null;
-  const ready = !enabled || (resolved && preferences?.action !== "unselected");
+  // Resolving saved preferences must not require answering an optional prompt.
+  const ready = !enabled || resolved;
+  const promptPending = enabled && (!resolved || preferences?.action === "unselected");
   useEffect(() => {
-    if (enabled && !ready) return registerNavigationPromptGuard(() => false);
-  }, [enabled, ready]);
+    if (promptPending) return registerNavigationPromptGuard(() => false);
+  }, [promptPending]);
   return {
     ready,
     communityIds: preferences?.action === "select" ? preferences.communityIds : empty,
