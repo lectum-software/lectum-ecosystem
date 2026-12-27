@@ -41,6 +41,7 @@ import {
   toCommunityResponse,
 } from "../support/community-ranking";
 import { postSearchWhere, toPostResponse } from "../support/community-response";
+import { orderContextualPosts } from "../support/contextual-feed";
 import { orderByExplicitThemes } from "../support/explicit-theme-order";
 import { withoutHiddenFeedProfessionals } from "../support/hidden-feed-professionals";
 import { getOtherProfessionalReplyAuthors } from "../support/other-professional-replies";
@@ -400,7 +401,7 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
     const sortMetricsByPostId = await getCommunityPostSortMetrics(allPostIds);
     const videoPostIds =
       sort === "featured" ? await loadOriginalVideoPostIds(eligibleItems) : new Set<string>();
-    const rankedItems =
+    const legacyRankedItems =
       sort === "featured"
         ? sortMixedFeedPosts(
             eligibleItems,
@@ -410,6 +411,12 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
             data.q.seed,
           )
         : sortCommunityPostResults(eligibleItems, sort, period, sortMetricsByPostId);
+    const rankedItems = await orderContextualPosts(legacyRankedItems, {
+      enabled: sort === "featured" && !search && scope === "all",
+      communitySlug,
+      hiddenProfessionalIds,
+      preferredCommunityIds: data.explicitThemeCommunityIds,
+    });
     const orderedItems =
       sort === "featured" &&
       !communitySlug &&

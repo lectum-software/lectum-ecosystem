@@ -25,6 +25,9 @@ const local = 'http://127.0.0.1:3195';
     assert.equal(await page.getByText('Carregando feed da comunidade', { exact: true }).count(), 0,
       'Public feed loads before answering cookies or optional themes');
     assert.equal(flows.length, 0, 'No personalized feed request before consent');
+    const unmeasured = await (await context.request.get('http://127.0.0.1:3350/rehearsal/status')).json();
+    assert.equal(unmeasured.exposures, before.exposures, 'Contextual feed does not register exposures without consent');
+    assert.equal(unmeasured.results, before.results, 'Contextual feed does not register contact results without consent');
     await page.getByRole('button', { name: 'ACEITAR COOKIES', exact: true }).click();
     await page.getByRole('button', { name: 'Pular', exact: true }).click();
     await page.waitForTimeout(4000);

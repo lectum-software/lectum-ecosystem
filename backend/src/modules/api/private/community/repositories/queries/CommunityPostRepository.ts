@@ -32,6 +32,7 @@ import {
   toCommunityResponse,
 } from "../support/community-ranking";
 import { postSearchWhere, toPostResponse } from "../support/community-response";
+import { orderContextualPosts } from "../support/contextual-feed";
 import { withoutHiddenFeedProfessionals } from "../support/hidden-feed-professionals";
 import { getOtherProfessionalReplyAuthors } from "../support/other-professional-replies";
 
@@ -79,10 +80,15 @@ export class CommunityPostRepository extends CommunityRepositoryContext {
     const availableItems = await loadAvailableProfessionalReplies(filteredItems);
     const allPostIds = availableItems.map((item) => item.id);
     const sortMetricsByPostId = await getCommunityPostSortMetrics(allPostIds);
-    const items = sortCommunityPostResults(availableItems, sort, period, sortMetricsByPostId).slice(
-      pagination.skip,
-      pagination.skip + pagination.limit,
+    const orderedItems = await orderContextualPosts(
+      sortCommunityPostResults(availableItems, sort, period, sortMetricsByPostId),
+      {
+        enabled: sort === "featured" && !search,
+        communitySlug: community.slug,
+        hiddenProfessionalIds,
+      },
     );
+    const items = orderedItems.slice(pagination.skip, pagination.skip + pagination.limit);
     const highlightedRepliesByPostId = await selectHighlightedProfessionalReplies(items);
     const postIds = items.map((item) => item.id);
     const replyIds = [...highlightedRepliesByPostId.values()].map((reply) => reply.id);

@@ -45,6 +45,86 @@ type PendingCandidate = FeedVideoCandidate & { parentId: string | null };
 export class DistributionFeedCandidatesRepository {
   constructor(private readonly db: PrismaClient) {}
 
+  // Read-only catalog for an already scoped feed. Includes nested video replies.
+  async forPosts(postIds: readonly string[]): Promise<FeedVideoCandidate[]> {
+    const candidates: FeedVideoCandidate[] = [];
+    const professional: Prisma.userWhereInput = {
+      active: true,
+      deleted: false,
+      role: "psicologo",
+      psychologist_profile: { is: { deleted: false, ...verifiedProfessionalProfileWhere() } },
+    };
+    for (let offset = 0; offset < postIds.length; offset += 500) {
+      const post: Prisma.community_postWhereInput = {
+        id: { in: postIds.slice(offset, offset + 500) },
+        deleted: false,
+        status: "publicado",
+        author: { active: true, deleted: false },
+        community: { active: true, deleted: false },
+      };
+      const originals = await this.db.community_post.findMany({
+        where: { ...post, author: professional },
+        orderBy: { id: "asc" },
+        select: {
+          id: true,
+          author_id: true,
+          media_url: true,
+          media_type: true,
+          community: { select: { slug: true } },
+          media_items: {
+            where: { deleted: false },
+            orderBy: [{ position: "asc" }, { id: "asc" }],
+            select: { id: true, media_url: true, media_type: true },
+          },
+        },
+      });
+      const replies = await this.db.post_reply.findMany({
+        where: { post, deleted: false, media_type: "video", author: professional },
+        orderBy: { id: "asc" },
+        select: {
+          id: true,
+          post_id: true,
+          author_id: true,
+          parent_reply_id: true,
+          media_url: true,
+          post: { select: { community: { select: { slug: true } } } },
+        },
+      });
+      const pending: PendingCandidate[] = [];
+      for (const row of originals) {
+        const stored = row.media_items.filter((item) => item.media_url && item.media_type);
+        for (const media of stored.length ? stored : [{ ...row, id: null }]) {
+          if (media.media_type !== "video" || !media.media_url) continue;
+          pending.push({
+            professionalId: row.author_id,
+            postId: row.id,
+            replyId: null,
+            mediaId: media.id,
+            mediaUrl: media.media_url,
+            communitySlug: row.community.slug,
+            kind: "original",
+            parentId: null,
+          });
+        }
+      }
+      for (const row of replies) {
+        if (!row.media_url) continue;
+        pending.push({
+          professionalId: row.author_id,
+          postId: row.post_id,
+          replyId: row.id,
+          mediaId: null,
+          mediaUrl: row.media_url,
+          communitySlug: row.post.community.slug,
+          kind: "response",
+          parentId: row.parent_reply_id,
+        });
+      }
+      candidates.push(...(await this.available(pending)));
+    }
+    return candidates;
+  }
+
   async presentation(
     professionalId: string,
     profileId?: string,

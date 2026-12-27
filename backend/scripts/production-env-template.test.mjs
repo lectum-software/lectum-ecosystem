@@ -160,6 +160,8 @@ test("todas as envs canonicas estao cobertas ou excluidas com justificativa expl
     "NAVIGATION_CONSENT_DB_TEST",
     "PRICING_NOTICE_DB_TEST",
     "THEME_PREFERENCES_DB_TEST",
+    // Read-only rehearsal uses the public-video snapshot on the local database only.
+    "CONTEXTUAL_FEED_REHEARSAL_TEST",
     "DISTRIBUTION_RESULTS_DB_TEST",
     // Optional frontend/backend contract test against the isolated local database.
     "FRONTEND_FEED_FLOW_TEST",
