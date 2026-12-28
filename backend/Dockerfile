@@ -40,6 +40,9 @@ COPY src ./src
 # O typecheck também cobre testes que importam os catálogos reais de tradução.
 # Manter os mesmos recursos na compilação isolada e na imagem final.
 COPY locales ./locales
+# The cross-app test helper is needed for TypeScript resolution only.
+# Keep it in the builder; it is not part of the running API.
+COPY scripts/feed-flow-client-check.cjs scripts/feed-flow-client-check.d.cts ./scripts/
 
 RUN pnpm build
 

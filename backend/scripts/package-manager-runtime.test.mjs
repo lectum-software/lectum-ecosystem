@@ -5,6 +5,26 @@ import { describe, it } from "node:test";
 const read = (relative) => readFile(new URL(`../${relative}`, import.meta.url), "utf8");
 
 describe("backend container package manager", () => {
+  it("inclui o auxiliar tipado de contrato somente no builder", async () => {
+    const dockerfile = await read("Dockerfile");
+    const builder = dockerfile
+      .split("FROM deps AS builder")[1]
+      .split("FROM deps AS production-deps")[0];
+    const copy =
+      "COPY scripts/feed-flow-client-check.cjs scripts/feed-flow-client-check.d.cts ./scripts/";
+    assert.ok(builder.includes(copy));
+    assert.ok(builder.indexOf(copy) < builder.indexOf("RUN pnpm build"));
+    assert.doesNotMatch(dockerfile.split("FROM base AS runner")[1], /feed-flow-client-check/);
+    assert.match(
+      await read("scripts/feed-flow-client-check.d.cts"),
+      /export function checkFrontendFeedFlow/,
+    );
+    assert.match(
+      await read("scripts/feed-flow-client-check.cjs"),
+      /module.exports = \{ checkFrontendFeedFlow \}/,
+    );
+  });
+
   it("mantém o pnpm do manifesto alinhado ao Corepack da imagem", async () => {
     const [manifestSource, dockerfile] = await Promise.all([
       read("package.json"),
