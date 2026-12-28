@@ -856,3 +856,4 @@ Formato recomendado:
 - [ADR-0767 — Distribuicao por profissional e personalizacao contextual](0767-personalized-video-distribution.md)
 - [ADR-0768 — Ordenacao contextual independente de medicao](0768-contextual-feed-without-measurement.md)
 - [ADR-0769 — Shell unico durante validacao de acesso](0769-registration-loading-shell.md)
+- [ADR-0770 — Auxiliar de contrato no builder backend](0770-backend-builder-contract-helper.md)
