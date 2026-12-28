@@ -17,7 +17,11 @@ import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { usePresentationDelivery } from "@/components/analytics/use-presentation-delivery";
 import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
 import { resolvePublicMediaUrl } from "@/utils/media";
-import { rememberPsychologistsFeedReturnPosition } from "@/utils/psychologists-feed-return-memory";
+import {
+  readPsychologistsFeedReturnSnapshot,
+  rememberPsychologistsFeedReturnPosition,
+  shouldRestorePsychologistsFeedReturnSnapshot,
+} from "@/utils/psychologists-feed-return-memory";
 import { currentAnalyticsPath, getDisplayMode } from "../modules/directory-url";
 import { getPsychologistFeedRealIndex } from "../modules/feed-loop";
 import {
@@ -56,6 +60,11 @@ export const usePsychologistsDirectory = () => {
     setIsFilterSheetOpen,
     setIsFiltersOpen,
   } = setup;
+
+  const returnSnapshot = useMemo(() => {
+    const snapshot = readPsychologistsFeedReturnSnapshot(setup.currentUserId ?? null);
+    return snapshot && shouldRestorePsychologistsFeedReturnSnapshot(snapshot) ? snapshot : null;
+  }, [setup.currentUserId]);
 
   const deferredFilterModalSearchDraft = useDeferredValue(filterModalSearchDraft);
 
@@ -158,7 +167,15 @@ export const usePsychologistsDirectory = () => {
 
   const backgroundVideoSrc = resolvePublicMediaUrl(featuredPsychologist?.video_url);
 
-  const shouldShowVideo = Boolean(backgroundVideoSrc) && !isVideoPlaybackFailed;
+  const shouldLoadReturnPages = Boolean(
+    returnSnapshot &&
+      shouldRestorePsychologistsFeedReturnSnapshot(returnSnapshot) &&
+      hasNextPage &&
+      !directory.isError &&
+      !psychologists.some((item) => item.id === returnSnapshot.psychologistId),
+  );
+  const shouldShowVideo =
+    Boolean(backgroundVideoSrc) && !isVideoPlaybackFailed && !shouldLoadReturnPages;
 
   const isMobileSearchFocusMode = isSearchFocused && !metrics.isDesktopLayout;
 
@@ -236,6 +253,7 @@ export const usePsychologistsDirectory = () => {
   const handleFilterSuggestionSelect = useCallback(
     (psychologist: DirectoryPsychologist) => {
       rememberPsychologistsFeedReturnPosition({
+        userId: setup.currentUserId ?? null,
         activeIndex: activePsychologistIndex,
         feedLoopCycleCount,
         psychologistId: psychologist.id,
@@ -248,6 +266,7 @@ export const usePsychologistsDirectory = () => {
     [
       activePsychologistIndex,
       closeFilterDialogWithMotion,
+      setup.currentUserId,
       feedContainerRef,
       feedLoopCycleCount,
       router,
@@ -407,7 +426,10 @@ export const usePsychologistsDirectory = () => {
     [filterValues, response?.filters],
   );
 
-  const showInitialLoading = isDirectoryLoading && !response;
+  const showInitialLoading = (isDirectoryLoading && !response) || shouldLoadReturnPages;
+  useEffect(() => {
+    if (shouldLoadReturnPages && !isFetchingNextPage) void fetchNextPage().catch(() => undefined);
+  }, [fetchNextPage, isFetchingNextPage, shouldLoadReturnPages]);
 
   useEffect(() => {
     if (showInitialLoading || isFetchingNextPage || !hasNextPage || psychologists.length === 0) {
@@ -486,6 +508,9 @@ export const usePsychologistsDirectory = () => {
 
   return {
     presentationDelivery,
+    fetchNextPage,
+    hasMorePsychologistPages,
+    isFetchingNextPage,
     activeFilterChips,
     activeVideoResetKey,
     activeVideoSource,

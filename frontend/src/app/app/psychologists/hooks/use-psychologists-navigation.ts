@@ -76,13 +76,14 @@ export const usePsychologistsNavigation = ({
   const rememberCurrentFeedReturn = useCallback(
     (psychologistId: string) => {
       rememberPsychologistsFeedReturnPosition({
+        userId: setup.currentUserId ?? null,
         activeIndex: activePsychologistIndex,
         feedLoopCycleCount,
         psychologistId,
         scrollTop: feedContainerRef.current?.scrollTop ?? 0,
       });
     },
-    [activePsychologistIndex, feedContainerRef, feedLoopCycleCount],
+    [activePsychologistIndex, feedContainerRef, feedLoopCycleCount, setup.currentUserId],
   );
 
   const updateDesktopFilterChipScrollState = useCallback(() => {

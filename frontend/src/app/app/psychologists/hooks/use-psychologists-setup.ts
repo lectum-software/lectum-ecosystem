@@ -45,10 +45,10 @@ export const usePsychologistsSetup = () => {
   const currentPage = useMemo(() => getPageFromParams(params), [params]);
 
   const initialFeedReturnSnapshot = useMemo(() => {
-    const snapshot = readPsychologistsFeedReturnSnapshot();
+    const snapshot = readPsychologistsFeedReturnSnapshot(currentUserId ?? null);
 
     return snapshot && shouldRestorePsychologistsFeedReturnSnapshot(snapshot) ? snapshot : null;
-  }, []);
+  }, [currentUserId]);
 
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 

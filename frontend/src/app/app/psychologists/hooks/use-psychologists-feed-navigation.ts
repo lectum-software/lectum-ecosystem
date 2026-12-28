@@ -6,34 +6,23 @@ import {
   type UIEvent,
   useCallback,
   useEffect,
-  useLayoutEffect,
-  useRef,
 } from "react";
 
 import { documentHasUserAttention } from "@/components/analytics/attention";
 import { playVideoWithActiveDocument, playVideoWithSound } from "@/lib/video-playback";
 import { setVideoSoundEnabledByUser } from "@/lib/video-sound-preference";
-import {
-  clearPsychologistsFeedReturnSnapshot,
-  getCurrentInternalHref,
-  isPsychologistsFeedHref,
-  readPsychologistsFeedReturnSnapshot,
-  resolvePsychologistsFeedReturnIndex,
-  shouldRestorePsychologistsFeedReturnSnapshot,
-} from "@/utils/psychologists-feed-return-memory";
 import { useDirectoryPlayerPoolEnabled } from "../modules/directory-player-mode";
 import {
   clampPsychologistFeedSlideIndex,
   getPsychologistsFeedCycleCountForIndex,
-  getPsychologistsFeedSlideCount,
 } from "../modules/feed-loop";
-import { restorePsychologistsFeedScrollInstantly } from "../modules/feed-restore-scroll";
 import {
   isPsychologistsScrollLockTarget,
   PSYCHOLOGISTS_BACKGROUND_VIDEO_SELECTOR,
 } from "../modules/onboarding";
 import { usePsychologistsSetupContext } from "./setup-context";
 import type { PsychologistsDirectory } from "./use-psychologists-directory";
+import { usePsychologistsFeedReturn } from "./use-psychologists-feed-return";
 import type { PsychologistsNavigation } from "./use-psychologists-navigation";
 import type { PsychologistsOnboarding } from "./use-psychologists-onboarding";
 
@@ -79,7 +68,24 @@ export const usePsychologistsFeedNavigation = ({
 
   const { cancelPendingVideoGestureTimers, exitSearchMode, handleFiltersClose } = navigation;
 
-  const hasRestoredFeedReturnRef = useRef(false);
+  usePsychologistsFeedReturn({
+    userId: setup.currentUserId ?? null,
+    psychologists,
+    activeIndex: activePsychologistIndex,
+    cycleCount: feedLoopCycleCount,
+    canLoop: canLoopPsychologistsFeed,
+    containerRef: feedContainerRef,
+    pooled: pooledPlayback,
+    setIndex: setActivePsychologistIndex,
+    hasNextPage: directory.hasMorePsychologistPages,
+    fetching: directory.isFetchingNextPage,
+    fetchNextPage: directory.fetchNextPage,
+    suspended:
+      isSearchFocused ||
+      isFiltersOpen ||
+      directory.showInitialLoading ||
+      Boolean(directory.errorMessage),
+  });
 
   const extendFeedLoopThroughIndex = useCallback(
     (index: number) => {
@@ -119,66 +125,6 @@ export const usePsychologistsFeedNavigation = ({
     },
     [feedContainerRef, feedVideoScrollRef, pooledPlayback],
   );
-
-  useLayoutEffect(() => {
-    if (hasRestoredFeedReturnRef.current || isSearchFocused || psychologists.length === 0) return;
-
-    const snapshot = readPsychologistsFeedReturnSnapshot();
-    if (!snapshot) return;
-
-    if (!shouldRestorePsychologistsFeedReturnSnapshot(snapshot)) {
-      if (isPsychologistsFeedHref(getCurrentInternalHref())) {
-        clearPsychologistsFeedReturnSnapshot();
-      }
-      return;
-    }
-
-    const renderedSlideCount = getPsychologistsFeedSlideCount(
-      psychologists.length,
-      feedLoopCycleCount,
-      canLoopPsychologistsFeed,
-    );
-    const restoreIndex = resolvePsychologistsFeedReturnIndex(
-      snapshot,
-      psychologists.map((psychologist) => psychologist.id),
-      renderedSlideCount,
-    );
-
-    if (restoreIndex === null) {
-      clearPsychologistsFeedReturnSnapshot();
-      return;
-    }
-
-    hasRestoredFeedReturnRef.current = true;
-    setActivePsychologistIndex(restoreIndex);
-    if (pooledPlayback) {
-      clearPsychologistsFeedReturnSnapshot();
-      return;
-    }
-
-    const container = feedContainerRef.current;
-    if (!container) {
-      clearPsychologistsFeedReturnSnapshot();
-      return;
-    }
-
-    const restoreStyles = restorePsychologistsFeedScrollInstantly(
-      container,
-      restoreIndex,
-      snapshot.scrollTop,
-    );
-    clearPsychologistsFeedReturnSnapshot();
-
-    return restoreStyles;
-  }, [
-    canLoopPsychologistsFeed,
-    feedContainerRef,
-    feedLoopCycleCount,
-    isSearchFocused,
-    psychologists,
-    setActivePsychologistIndex,
-    pooledPlayback,
-  ]);
 
   const pauseVideoPlayback = useCallback(() => {
     if (pooledPlayback) {
