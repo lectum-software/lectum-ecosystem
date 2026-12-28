@@ -1176,6 +1176,7 @@ model distribution_video_exposure {
   activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
   professional user @relation("exposure_professional", fields: [professional_id], references: [id], onDelete: Cascade)
   actor user? @relation("exposure_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  muse_delivery muse_video_delivery?
   profile_entries distribution_profile_entry[]
   video_actions distribution_video_action[]
   attributed_contacts contact_request[] @relation("contact_video_exposure")
@@ -1222,6 +1223,7 @@ model distribution_initial_position {
 }
 
 model contact_request {
+  muse_snapshot ai_contact_snapshot?
   id              String    @id @default(cuid())
   deleted         Boolean   @default(false)
   deletedAt       DateTime? @map("deleted_at")
@@ -2641,4 +2643,104 @@ model editorial_schedule {
 
   @@index([status, scheduled_at])
   @@map("editorial_schedules")
+}
+
+model ai_read_access {
+  id String @id
+  credential_id String
+  domain String
+  route String
+  status Int @default(0)
+  row_count Int @default(0)
+  elapsed_ms Int @default(0)
+  reason String?
+  created_at DateTime @default(now()) @db.Timestamptz
+  lease_until DateTime @db.Timestamptz
+  @@index([credential_id, created_at], map: "ai_read_access_budget_idx")
+  @@index([created_at], map: "ai_read_access_retention_idx")
+}
+model ai_read_cursors {
+  id String @id
+  credential_id String
+  state Json
+  expires_at DateTime @db.Timestamptz
+  @@index([expires_at], map: "ai_read_cursor_expiry_idx")
+}
+model ai_read_state {
+  id Int @id
+  revision BigInt @default(0)
+}
+model ai_content_catalog {
+  asset_id String @id
+  eligible Boolean
+  changed_at DateTime @default(now()) @db.Timestamptz
+  @@index([changed_at, asset_id], map: "ai_content_catalog_changes_idx")
+}
+model ai_content_downloads {
+  asset_id String @id
+  provider_uid String
+  state String @default("unavailable")
+  observed_at DateTime? @db.Timestamptz
+  lease_until DateTime? @db.Timestamptz
+  attempts Int @default(0)
+  reason String?
+}
+
+
+model ai_contact_snapshot {
+ contact_id String @id
+ event_key String @unique
+ professional_id String
+ session_key String
+ visitor_key String
+ page String?
+ attribution Json
+ click_ids Json
+ context String?
+ device_type String @default("unknown")
+ traffic String
+ consent_version String?
+ consent_coverage String
+ received_at DateTime @default(now()) @db.Timestamptz
+ contact contact_request @relation(fields:[contact_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ @@index([received_at,contact_id],map:"ai_contact_snapshot_time_idx")
+ @@index([professional_id,session_key,received_at],map:"ai_contact_snapshot_unique_idx")
+}
+
+model muse_video_delivery {
+  exposure_id String @id
+  professional_id String
+  video_key String
+  video_asset_id String?
+  community_slug String?
+  surface String
+  flow_ref String?
+  position Int?
+  fold Int?
+  reason String?
+  algorithm_version String
+  policy_version String
+  delivered_at DateTime @default(now())
+  expires_at DateTime
+  exposure distribution_video_exposure @relation(fields: [exposure_id], references: [id], onDelete: Cascade)
+  measurements muse_video_measurement[]
+  @@index([delivered_at, professional_id])
+  @@index([expires_at])
+  @@map("muse_video_deliveries")
+}
+
+model muse_video_measurement {
+  id String @id
+  exposure_id String
+  session_ref String
+  revision Int
+  payload_hash String
+  snapshot Json
+  metrics Json
+  first_received_at DateTime @default(now())
+  received_at DateTime @default(now())
+  delivery muse_video_delivery @relation(fields: [exposure_id], references: [exposure_id], onDelete: Cascade)
+  @@index([exposure_id])
+  @@index([session_ref])
+  @@map("muse_video_measurements")
 }

@@ -47,6 +47,7 @@ import privateAuth, { authenticateUserSession } from "@/modules/api/middlewares/
 import optionalAuth from "@/modules/api/middlewares/optional-auth";
 import { requireRole } from "@/modules/api/middlewares/require-role";
 import apiPrivateAccount from "@/modules/api/private/account";
+import museRead from "@/modules/api/private/ai-read/v1";
 import apiPrivateAuthCode from "@/modules/api/private/auth/code";
 import apiPrivateAuthConfirm from "@/modules/api/private/auth/confirm";
 import apiPrivateAuthHidrate from "@/modules/api/private/auth/hidrate";
@@ -367,6 +368,8 @@ mountRoute("/api/private/notification_preference/show", apiPrivateNotificationPr
 mountRoute("/api/private/notification_preference/update", apiPrivateNotificationPreferenceUpdate);
 mountRoute("/api/private/notification_subscription/key", apiPrivateNotificationSubscriptionKey);
 mountRoute("/api/private/notification_subscription/store", apiPrivateNotificationSubscriptionStore);
+
+mountRoute("/api/private/ai-read/v1", museRead);
 
 assertPrivateRoleGuards();
 

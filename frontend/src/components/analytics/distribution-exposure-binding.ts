@@ -19,6 +19,7 @@ import {
   createPlaybackReliability,
   sendCompatibleClosure,
 } from "./distribution-playback-reliability";
+import { bindMuseVideoMeasurement } from "./muse-video-binding";
 import { getOrCreateAnalyticsIdentity } from "./storage";
 
 type Binding = {
@@ -138,6 +139,7 @@ export function bindDistributionExposure(
       startedAt: win.performance.now(),
       ownership: createPlaybackOwnership<HTMLVideoElement>((target) => {
         const protection = protectDistributionPlayback(exposureId, target);
+        const stopMuse = bindMuseVideoMeasurement(target, exposureId, identity, permitted);
         const detachReliability = reliability.bind(target);
         const stop = observeDistributionPlayback({
           video: target,
@@ -163,6 +165,7 @@ export function bindDistributionExposure(
         });
         return () => {
           stop();
+          stopMuse();
           detachReliability();
           protection.detach();
         };

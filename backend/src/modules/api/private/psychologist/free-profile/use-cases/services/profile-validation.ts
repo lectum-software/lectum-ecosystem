@@ -178,7 +178,21 @@ export const updateSchema = z.object({
 export const hasPresentationVideo = (value?: string | null) => Boolean(value?.trim());
 
 export const hasRequiredPublishingFields = (
-  body: Required<FreeProfessionalProfileUpdateBody>,
+  body: Pick<
+    Required<FreeProfessionalProfileUpdateBody>,
+    | "name"
+    | "modality"
+    | "specialty_ids"
+    | "service_ids"
+    | "approach_ids"
+    | "target_audience"
+    | "gender"
+    | "cpf"
+    | "birthdate"
+    | "crp_region"
+    | "crp_number"
+    | "address"
+  >,
   profile: { video_url?: string | null },
 ) => {
   return Boolean(

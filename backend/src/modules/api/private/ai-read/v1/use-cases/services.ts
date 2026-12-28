@@ -1,0 +1,71 @@
+import prisma from "@/modules/muse-capture/database";
+import type { Principal } from "../DTOs";
+export async function meta(principal: Principal) {
+  const [dates] = await prisma.$queryRaw<
+    Array<{ first_contact: Date | null; inventory_observed: Date | null }>
+  >`
+ SELECT (SELECT min(received_at) FROM ai_contact_snapshot) AS first_contact,
+ (SELECT min(changed_at) FROM ai_content_catalog) AS inventory_observed`;
+  return {
+    rows: 0,
+    data: {
+      schema_version: "1.0",
+      timezone: "America/Sao_Paulo",
+      scopes: [`${principal.domain}:read`],
+      limits: {
+        per_minute: 30,
+        per_day: 1000,
+        concurrency: 2,
+        download_per_minute: 10,
+        content_page_max: 100,
+        monitoring_page_max: 25,
+        monitoring_period_days: [7, 30, 90],
+        analytics_page_max: 500,
+        analytics_interval_days: 31,
+        content_updated_since_days: 90,
+        cursor_ttl_seconds: 86400,
+        download_ttl_seconds: 1800,
+        readiness_max_age_seconds: 86400,
+      },
+      definitions: {
+        whatsapp_click: "Registro de contato; não comprova mensagem, conversa ou lead qualificado.",
+        canonical_unique:
+          "Sessão pseudonimizada + psicólogo + dia civil; fontes legadas nunca são somadas.",
+        content_access: "Seleção interna; publicação exige aprovação do proprietário.",
+        snapshot:
+          "Conteúdo/analytics: revisão da origem, alteração invalida o cursor com 410. Monitoring: leitura consistente por página, estado atual entre páginas; refresh completo.",
+        null: "Desconhecido/indisponível; diferente de zero observado.",
+        timestamps: "ISO 8601; eventos em America/Sao_Paulo, cortes técnicos em UTC.",
+      },
+      coverage: {
+        collection_started_at: null,
+        first_canonical_observed_at: dates.first_contact?.toISOString() ?? null,
+        inventory_observed_at: dates.inventory_observed?.toISOString() ?? null,
+        historical_status: "awaiting_sanitized_export",
+        reference_day: "2026-12-18",
+        fields: {
+          attribution:
+            "Somente entrada observada da sessão e valores permitidos pelo catálogo vigente; sem reconstrução.",
+          click_ids:
+            "Quatro booleanos observados após permissão; null quando entrada não foi capturada.",
+          publication_timestamp: "Não registrado; null.",
+          transcript: "Legendas existentes, prontas e habilitadas; nenhum processamento no GET.",
+          download: "Somente evidência persistida de original disponível, válida por 24h.",
+          reuse_authorization:
+            "null até a tarefa de coleta autoritativa; false impede conteúdo e download.",
+          feed: "Fora desta entrega.",
+          monitoring:
+            "Fatos atuais; refresh completo; consistência por página; períodos civis fechados; cobertura observada, sem inferência de renovação.",
+        },
+      },
+      enabled_endpoints:
+        principal.domain === "content"
+          ? ["meta", "content/videos", "content/videos/{id}"]
+          : principal.domain === "analytics"
+            ? ["meta", "analytics/whatsapp-clicks"]
+            : principal.domain === "monitoring"
+              ? ["meta", "psychologists/monitoring", "psychologists/{psychologist_code}/summary"]
+              : ["meta"],
+    },
+  };
+}

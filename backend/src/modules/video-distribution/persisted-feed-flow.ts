@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@/external/generated/prisma/client";
+import { videoAssetIdFromReference } from "@/infra/video-stream/reference";
+import { recordMeasurementDelivery } from "@/modules/video-measurement/delivery";
 import {
   ContactedProfessionalsRepository,
   type DistributionViewer,
@@ -41,6 +43,12 @@ export class DistributionPersistedFeedFlow {
     private readonly contacts: ContactedProfessionalsRepository,
     private readonly professionals: DistributionFeedProfessionalsRepository,
     private readonly context: FeedStateContext,
+    private readonly measure: (
+      selection: Extract<FeedBatchSelection, { status: "ready" }>,
+      members: ObservedFeedMember[],
+      state: State,
+      offset: number,
+    ) => void = () => {},
   ) {
     this.context = { ...context };
   }
@@ -86,6 +94,7 @@ export class DistributionPersistedFeedFlow {
         issuedAt: new Date(),
         expectedMediaUrl: member.candidate.mediaUrl,
         surface: this.context.surface,
+        deferMeasurement: true,
       });
       if (!issued) return null;
       members.push({ ...member, ...issued, closed: false });
@@ -134,6 +143,13 @@ export class DistributionPersistedFeedFlow {
       if (await this.states.read(viewer, this.context, requestedId))
         return this.current(viewer, requestedId, input);
       if (previous) return { status: "conflict" };
+    }
+    if (state) {
+      try {
+        this.measure(selection, members, state, 0);
+      } catch {
+        /* Measurement is not a distribution dependency. */
+      }
     }
     return state
       ? {
@@ -233,6 +249,13 @@ export class DistributionPersistedFeedFlow {
         : { status: "conflict" };
     }
     // A losing request never returns its unused exposure IDs to the browser.
+    if (state) {
+      try {
+        this.measure(selection, members, state, before.history.deliveredVideoIds.length);
+      } catch {
+        /* Measurement is not a distribution dependency. */
+      }
+    }
     return state
       ? {
           status: members.length ? "ready" : "exhausted",
@@ -256,5 +279,20 @@ export function createPersistedFeedFlow(
     new ContactedProfessionalsRepository(db, activationId),
     new DistributionFeedProfessionalsRepository(db, activationId),
     context,
+    (selection, members, state, offset) => {
+      members.forEach((member, index) => {
+        recordMeasurementDelivery(db, {
+          exposureId: member.exposureId,
+          videoAssetId: videoAssetIdFromReference(member.candidate.mediaUrl),
+          communitySlug:
+            member.candidate.kind === "presentation" ? null : member.candidate.communitySlug,
+          surface: context.surface,
+          flowId: state.id,
+          position: offset + index + 1,
+          fold: state.batchNumber ?? undefined,
+          reason: selection.members[index].reason,
+        });
+      });
+    },
   );
 }

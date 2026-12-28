@@ -7,6 +7,7 @@ import { sanitizeSensitiveData } from "@/utils/sanitize-sensitive";
 import { applyUserAuthCookie } from "@/utils/user-auth-cookie";
 
 export type Resolve = {
+  schema_version?: string;
   allowBillingIntentSecret?: boolean;
   allowAuthTokens?: boolean;
   allowSignedMediaUrls?: boolean;
@@ -22,7 +23,10 @@ export type Resolve = {
 };
 
 export const send = (res: Response, resolve: Resolve) => {
-  const cookieAwareResolve = applyUserAuthCookie(res.req, res, resolve);
+  const versionedResolve = res.req.originalUrl?.startsWith("/api/private/ai-read/v1/")
+    ? { ...resolve, schema_version: "1.0" }
+    : resolve;
+  const cookieAwareResolve = applyUserAuthCookie(res.req, res, versionedResolve);
   const {
     allowBillingIntentSecret = false,
     allowAuthTokens = false,
@@ -61,6 +65,7 @@ export const send = (res: Response, resolve: Resolve) => {
   const objectError: Resolve = {
     status: sanitizedResolve.status,
     success: false,
+    ...(publicResolve.schema_version === "1.0" ? { schema_version: "1.0" } : {}),
   };
 
   if (sanitizedResolve.message) {

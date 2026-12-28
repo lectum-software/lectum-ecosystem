@@ -16,6 +16,7 @@ import { isAdminViewAsActive } from "@/utils/admin-view-as";
 import { ANALYTICS_ATTRIBUTION_KEY, ANALYTICS_REFERRER_SENT_KEY } from "@/utils/analytics-session";
 import { getBrowserStorage } from "@/utils/browser-storage";
 import { documentHasUserAttention } from "./attention";
+import { observeMuseEntry } from "./muse-entry";
 import { getOrCreateAnalyticsIdentity, safeGetItem, safeSetItem } from "./storage";
 
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
@@ -226,6 +227,16 @@ export const PageViewTracker = () => {
     const identity = getOrCreateAnalyticsIdentity();
     if (!identity) return;
 
+    if (process.env.NEXT_PUBLIC_MUSE_CONTACT_CAPTURE_ENABLED === "true") {
+      const storage = getBrowserStorage("sessionStorage");
+      observeMuseEntry(
+        storage,
+        identity.sessionId,
+        search,
+        safeGetItem(storage, ANALYTICS_REFERRER_SENT_KEY) !== "true",
+        hasLocalCampaignConsent(store.getState().user?.id || null),
+      );
+    }
     const attribution = resolveAttribution(new URLSearchParams(search));
     const startedAt = Date.now();
     const requestKey = trackingKey;
