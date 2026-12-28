@@ -11,6 +11,7 @@ datasource db {
 }
 
 model user {
+  muse_history muse_history_event[]
   distribution_results distribution_contact_result[] @relation("distribution_professional")
   distribution_actor_results distribution_contact_result[] @relation("distribution_actor")
   distribution_visitor_claims distribution_visitor_claim[]
@@ -2730,6 +2731,9 @@ model muse_video_delivery {
   measurements muse_video_measurement[]
   @@index([delivered_at, professional_id])
   @@index([expires_at])
+  @@index([video_asset_id, delivered_at], map: "muse_delivery_video_time_idx")
+  @@index([professional_id, delivered_at], map: "muse_delivery_professional_time_idx")
+  @@index([surface, community_slug, delivered_at], map: "muse_delivery_surface_community_time_idx")
   @@map("muse_video_deliveries")
 }
 
@@ -2747,4 +2751,28 @@ model muse_video_measurement {
   @@index([exposure_id])
   @@index([session_ref])
   @@map("muse_video_measurements")
+}
+
+model muse_history_event {
+ id BigInt @id @default(autoincrement())
+ event_key String @unique
+ professional_id String
+ kind String
+ entity_id String?
+ occurred_at DateTime? @db.Timestamptz
+ observed_at DateTime @default(dbgenerated("clock_timestamp()")) @db.Timestamptz
+ time_basis String
+ facts Json @default("{}")
+ professional user @relation(fields: [professional_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+ @@index([professional_id, observed_at, id], map: "muse_history_professional_time_idx")
+ @@index([entity_id, kind, observed_at], map: "muse_history_entity_kind_idx")
+ @@index([observed_at], map: "muse_history_retention_idx")
+ @@map("muse_history_events")
+}
+model muse_history_coverage {
+ id Int @id
+ enabled Boolean @default(false)
+ enabled_since DateTime? @db.Timestamptz
+ changed_at DateTime @default(now()) @db.Timestamptz
+ activation_count Int @default(0)
 }

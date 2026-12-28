@@ -60,6 +60,10 @@ test("Muse foundation uses dedicated PostgreSQL, HTTP scope isolation, durable l
     await assert.rejects(repo.page({ ...principal, binding: "rotated" }, "filters", cursor));
     await db.$executeRaw`UPDATE ai_read_state SET revision=revision+1 WHERE id=1`;
     await assert.rejects(repo.page(principal, "filters", cursor));
+    const expiring = await repo.next(principal, await repo.page(principal, "expiry"));
+    await db.$executeRaw`UPDATE ai_read_cursors SET expires_at=now()-interval '1 second' WHERE id=${expiring}`;
+    await assert.rejects(repo.page(principal, "expiry", expiring));
+    await assert.rejects(repo.page(principal, "expiry", randomUUID()));
     const a = await repo.begin(principal, "test.lease");
     const b = await repo.begin(principal, "test.lease");
     await assert.rejects(repo.begin(principal, "test.lease"));
@@ -77,6 +81,27 @@ test("Muse foundation uses dedicated PostgreSQL, HTTP scope isolation, durable l
     assert.equal(unavailable.status, 503);
     assert.equal(((await unavailable.json()) as { data?: unknown }).data, undefined);
     failure.mock.restore();
+    const replacement = "replacement-test-only-not-a-real-credential";
+    process.env.MUSE_CONTENT_TOKEN_HASH = createHash("sha256").update(replacement).digest("hex");
+    assert.equal((await fetch(`${root}/ok`, { headers })).status, 401);
+    assert.equal(
+      (await fetch(`${root}/ok`, { headers: { Authorization: `Bearer ${replacement}` } })).status,
+      200,
+    );
+    const quota = { id: `content:quota-${key}`, domain: "content" as const };
+    for (let n = 0; n < 30; n++)
+      await repo.finish(await repo.begin(quota, "test.quota"), 200, 0, 1);
+    await assert.rejects(
+      repo.begin(quota, "test.quota"),
+      (e) => (e as { status: number }).status === 429,
+    );
+    const storedLogs = await db.$queryRaw<
+      Array<Record<string, unknown>>
+    >`SELECT * FROM ai_read_access WHERE credential_id=${principal.id}`;
+    const serializedLogs = JSON.stringify(storedLogs);
+    for (const forbidden of [sample, replacement, "127.0.0.1", "user-agent", "Authorization"])
+      assert.equal(serializedLogs.includes(forbidden), false);
+    await db.$executeRaw`DELETE FROM ai_read_access WHERE credential_id=${quota.id}`;
     delete process.env.MUSE_CONTENT_TOKEN_HASH;
     assert.equal((await fetch(`${root}/ok`, { headers })).status, 401);
   } finally {

@@ -104,6 +104,66 @@
             "const": "future_publications_only_no_automatic_removal"
           }
         }
+      },
+      "FeedMetric": {
+        "type": "object",
+        "required": [
+          "value",
+          "numerator",
+          "denominator",
+          "coverage",
+          "sample_size",
+          "unavailable_reason"
+        ],
+        "properties": {
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "numerator": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "denominator": {
+            "type": "integer"
+          },
+          "sample_size": {
+            "type": "integer"
+          },
+          "denominator_definition": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "coverage": {
+            "type": "object",
+            "properties": {
+              "observed": {
+                "type": "integer"
+              },
+              "eligible": {
+                "type": "integer"
+              },
+              "rate": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            }
+          },
+          "unavailable_reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
       }
     }
   },
@@ -672,6 +732,63 @@
               "type": "string"
             },
             "name": "cursor"
+          },
+          {
+            "name": "include_today",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false"
+            },
+            "description": "Dia corrente parcial, corte explícito no instante inicial da consulta."
+          },
+          {
+            "name": "plan",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "incomplete_profile",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "without_public_video",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "activity_since",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "canonical_clicks_min",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000000
+            }
           }
         ],
         "security": [
@@ -682,7 +799,7 @@
         "tags": [
           "monitoring:read"
         ],
-        "description": "Refresh completo de psicólogos. Snapshot por página; estado atual entre páginas. updated_since é rejeitado. Ausências só reconciliadas após varredura completa. Inclui social_sharing (schema SocialSharing) para perfis disponíveis; conteúdo recusado vira tombstone, sem transcrição/download. Revalidar antes de publicar. A ficha monitoring conserva a escolha mesmo sem perfil público, sob escopo privado monitoring.",
+        "description": "Refresh completo de psicólogos. Snapshot por página; estado atual entre páginas. updated_since é rejeitado. Ausências só reconciliadas após varredura completa. Inclui social_sharing (schema SocialSharing) para perfis disponíveis; conteúdo recusado vira tombstone, sem transcrição/download. Revalidar antes de publicar. A ficha monitoring conserva a escolha mesmo sem perfil público, sob escopo privado monitoring. Filtros aplicados aos candidatos da página: páginas vazias podem possuir cursor; seguir até null. Com filtros, ausência não comprova exclusão de conta.",
         "operationId": "museMonitoringList",
         "responses": {
           "200": {
@@ -803,6 +920,19 @@
             },
             "name": "psychologist_code",
             "required": true
+          },
+          {
+            "name": "include_today",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "default": "false"
+            },
+            "description": "Dia corrente parcial, corte explícito no instante inicial da consulta."
           }
         ],
         "security": [
@@ -905,6 +1035,328 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/private/ai-read/v1/feed/videos": {
+      "get": {
+        "operationId": "museFeedVideo",
+        "tags": [
+          "feed:read"
+        ],
+        "description": "Resumo de coorte de entregas. Evidências atuais por página; sem IDs de sessão. Até 5000 entregas e 10000 observações por página; excesso retorna 422 sem totais truncados. Período [from,to) civil, até 31 dias. Retenção limita disponibilidade. Campos position/fold/theme podem ser null.",
+        "security": [
+          {
+            "MuseDomainBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true
+          },
+          {
+            "name": "surface",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "community",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtros inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial inválida/revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Domínio não autorizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Desativado ou não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Somente GET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Cursor expirado ou origem alterada; reiniciar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atingido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência/auditoria indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "muse_reduce_period_or_page; nenhum resultado parcial devolvido"
+          }
+        }
+      }
+    },
+    "/api/private/ai-read/v1/feed/psychologists": {
+      "get": {
+        "operationId": "museFeedPsychologist",
+        "tags": [
+          "feed:read"
+        ],
+        "description": "Resumo de coorte de entregas. Evidências atuais por página; sem IDs de sessão. Até 5000 entregas e 10000 observações por página; excesso retorna 422 sem totais truncados. Período [from,to) civil, até 31 dias. Retenção limita disponibilidade. Campos position/fold/theme podem ser null.",
+        "security": [
+          {
+            "MuseDomainBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": true
+          },
+          {
+            "name": "surface",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "community",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10,
+              "default": 5
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Consulta concluída",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Filtros inválidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Credencial inválida/revogada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Domínio não autorizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Desativado ou não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "405": {
+            "description": "Somente GET",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Cursor expirado ou origem alterada; reiniciar",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Limite atingido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Dependência/auditoria indisponível",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "muse_reduce_period_or_page; nenhum resultado parcial devolvido"
           }
         }
       }

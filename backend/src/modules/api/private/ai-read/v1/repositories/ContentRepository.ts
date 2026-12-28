@@ -4,6 +4,7 @@ import { readCaptions } from "@/modules/video-assets/captions/service";
 import { VideoAssetRepository } from "@/modules/video-assets/repository";
 import type { PageState } from "../DTOs";
 import { MuseError } from "../DTOs";
+import { localTimestamp } from "../use-cases/analytics";
 import { reuseAuthorization, socialSharing } from "./social-sharing";
 
 export const contentPermitted = (eligible: boolean, reuse: boolean | null) =>
@@ -140,6 +141,8 @@ export class ContentRepository {
               })
             )?.post
           : null;
+    const [publication] = await prisma.$queryRaw<Array<{ at: Date | null }>>`
+      SELECT min(occurred_at) AS at FROM muse_history_events WHERE entity_id=${id} AND kind='video_published'`;
     const base = {
       video_code: id,
       psychologist_code: asset.owner_id,
@@ -154,8 +157,10 @@ export class ContentRepository {
       theme: post?.community.slug ?? null,
       title: post?.title ?? null,
       title_visibility: post?.title ? "public" : "unavailable",
-      published_at: null,
-      published_at_reason: "publication_timestamp_not_recorded",
+      published_at: publication?.at ? localTimestamp(publication.at) : null,
+      published_at_reason: publication?.at ? null : "no_authoritative_transition_recorded",
+      published_at_definition:
+        "first_recorded_public_eligibility_transition_not_necessarily_first_ever",
       duration_seconds: asset.duration_seconds,
       width: asset.width,
       height: asset.height,

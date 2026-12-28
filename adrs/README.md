@@ -862,3 +862,5 @@ Formato recomendado:
 - [ADR-0773 — Medição independente por entrega](0773-muse-video-measurement.md)
 
 - [ADR-0774 — Preferência social autoritativa na leitura Muse](0774-muse-social-sharing.md)
+
+- [ADR-0775 — Projeções de observabilidade do Muse](0775-muse-observability-read.md)

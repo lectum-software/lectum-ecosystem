@@ -18,6 +18,7 @@ type TestPeriod = {
   public_text_posts_created: number;
 };
 type TestItem = {
+  profile: { profile_complete: boolean };
   social_sharing: {
     state: string;
     authorized: boolean | null;
@@ -42,7 +43,7 @@ type TestBody = {
   data: {
     item: TestItem;
     items: TestItem[];
-    periods: unknown;
+    periods: ReturnType<typeof monitoringPeriods>;
     page: { next_cursor: string | null };
   };
 };
@@ -287,6 +288,13 @@ test("monitoring HTTP reads real isolated facts, protects private data and refre
         .status,
       400,
     );
+    const partial = await request(
+      "/psychologists/monitoring?include_today=true&incomplete_profile=true&without_public_video=true&limit=1",
+    );
+    assert.equal(partial.response.status, 200);
+    assert.equal(partial.body.data.periods.complete_civil_days, false);
+    assert.equal(partial.body.data.periods.includes_current_partial_day, true);
+    for (const item of partial.body.data.items) assert.equal(item.profile.profile_complete, false);
     const first = await request("/psychologists/monitoring?period_days=7&limit=1");
     assert.equal(first.response.status, 200);
     assert.equal(first.body.data.items[0].psychologist_code, id);

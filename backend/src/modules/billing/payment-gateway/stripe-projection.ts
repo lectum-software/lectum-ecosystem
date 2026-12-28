@@ -202,6 +202,7 @@ export const projectStripeSubscription = (
     trialEnd: stripeDate(subscription.trial_end),
     defaultPaymentMethodId: stripeId(subscription.default_payment_method, "pm"),
     latestInvoiceId: stripeId(subscription.latest_invoice, "in"),
+    latestInvoiceBillingReason: invoice?.billing_reason ?? null,
     latestInvoicePaid: paid,
     latestInvoiceAmountPaid: Number.isSafeInteger(invoice?.amount_paid) ? invoice!.amount_paid : 0,
     latestInvoicePaidAt: invoicePaidAt,

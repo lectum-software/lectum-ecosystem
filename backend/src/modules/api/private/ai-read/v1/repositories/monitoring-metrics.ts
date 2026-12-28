@@ -12,7 +12,7 @@ export async function monitoringMetrics(
     VALUES ('current',${periods.current.from}::date,${periods.current.to}::date),
            ('previous',${periods.previous.from}::date,${periods.previous.to}::date)
   ), bounds AS (SELECT label, (lo::timestamp AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'UTC' AS lo,
-    (hi::timestamp AT TIME ZONE 'America/Sao_Paulo') AT TIME ZONE 'UTC' AS hi FROM periods),
+    least(hi::timestamp AT TIME ZONE 'America/Sao_Paulo', ${periods.cutoff}::timestamptz) AT TIME ZONE 'UTC' AS hi FROM periods),
   posts AS (SELECT p.id,p.created_at,p.community_id, (p.media_type IS DISTINCT FROM 'video' AND NOT EXISTS(SELECT 1 FROM community_post_media m WHERE m.post_id=p.id AND NOT m.deleted AND m.media_type='video')) AS text_only FROM community_posts p JOIN communities c ON c.id=p.community_id
     WHERE p.author_id=${id} AND NOT p.deleted AND p.status='publicado' AND c.active AND NOT c.deleted),
   replies AS (SELECT r.id,r.created_at,p.community_id, (r.media_type IS DISTINCT FROM 'video') AS text_only FROM post_replies r JOIN community_posts p ON p.id=r.post_id

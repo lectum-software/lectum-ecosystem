@@ -1,5 +1,6 @@
 import { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/modules/muse-capture/database";
+import { MuseError } from "../DTOs";
 
 type Series = "canonical" | "legacy_contacts" | "legacy_analytics";
 export class AnalyticsRepository {
@@ -29,7 +30,7 @@ export class AnalyticsRepository {
     s.page,s.attribution,s.click_ids,s.device_type,s.consent_coverage,
     'canonical'::text AS series
    FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
-   WHERE NOT c.deleted AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')
+   WHERE NOT c.deleted AND c.user_id IS DISTINCT FROM s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')
    UNION ALL
    SELECT c.id,c.psychologist_id,c.created_at AT TIME ZONE 'UTC',NULL,NULL,NULL,NULL,NULL,'legacy_contacts'
    FROM contact_requests c CROSS JOIN b WHERE NOT c.deleted AND c.channel='whatsapp'
@@ -61,7 +62,19 @@ export class AnalyticsRepository {
     'unique_session_professional_day',count(DISTINCT (s.session_key,s.professional_id,(s.received_at AT TIME ZONE 'America/Sao_Paulo')::date)),
     'unclassified_traffic',count(*) FILTER(WHERE s.traffic='unclassified'))
     FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
-    WHERE NOT c.deleted AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')),
+    WHERE NOT c.deleted AND c.user_id IS DISTINCT FROM s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')),
+   'canonical_by_campaign',COALESCE((SELECT jsonb_agg(g) FROM (
+      SELECT s.attribution->>'utm_source' AS utm_source,s.attribution->>'utm_medium' AS utm_medium,
+        s.attribution->>'utm_campaign' AS utm_campaign,s.attribution->>'campaign_review' AS campaign_review,
+        count(*) AS total_clicks,
+        count(DISTINCT(s.session_key,s.professional_id,(s.received_at AT TIME ZONE 'America/Sao_Paulo')::date)) AS unique_session_professional_day
+      FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
+      WHERE NOT c.deleted AND c.user_id IS DISTINCT FROM s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi
+        AND s.traffic NOT IN('internal','known_bot','test')
+      GROUP BY 1,2,3,4 ORDER BY 1,2,3,4 LIMIT 1001
+    ) g),'[]'::jsonb),
+   'canonical_self_contacts',(SELECT count(*) FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
+     WHERE NOT c.deleted AND c.user_id=s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi),
    'canonical_excluded',(SELECT count(*) FROM ai_contact_snapshot s CROSS JOIN b WHERE s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic IN('internal','known_bot','test')),
    'contacts_total',(SELECT count(*) FROM contact_requests c CROSS JOIN b WHERE NOT c.deleted AND c.channel='whatsapp'
     AND c.created_at>=b.lo AT TIME ZONE 'UTC' AND c.created_at<b.hi AT TIME ZONE 'UTC'),
@@ -76,6 +89,9 @@ export class AnalyticsRepository {
    'unique_visitor_professional_30d',NULL,'visitor_30d_coverage','pending_privacy_retention_decision',
    'first_canonical_observed_at',(SELECT min(received_at) FROM ai_contact_snapshot)
    ) AS value`;
+    const value = summary.value as Prisma.JsonObject;
+    if (Array.isArray(value.canonical_by_campaign) && value.canonical_by_campaign.length > 1000)
+      throw new MuseError(422, "muse_reduce_period_or_page");
     return { rows, summary: summary.value };
   }
 }

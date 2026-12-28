@@ -3085,3 +3085,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 502 | [TASK-502 - Medição independente por vídeo](TASK-502-muse-video-measurement.md) | Implementada localmente; ativação pendente |
 
 | 503 | [TASK-503 - Preferências sociais no Muse](TASK-503-muse-social-sharing.md) | Implementada localmente; ativação pendente |
+
+| 504 | [TASK-504 - Bloqueadores de publicação do Muse](TASK-504-muse-publication-blockers.md) | Implementada localmente; aceite externo pendente |

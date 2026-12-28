@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { test } from "node:test";
 import express from "express";
 import { videoAssetPlaybackReference } from "@/infra/video-stream/reference";
@@ -31,6 +31,8 @@ test("real PostgreSQL and HTTP: gated ledger, ownership, monotonic retries, priv
   const app = express();
   app.use(express.json({ limit: "256kb" }));
   app.use(videoMeasurementRoutes(db, activation));
+  const { default: museRoutes } = await import("@/modules/api/private/ai-read/v1");
+  app.use("/muse", museRoutes);
   const server = app.listen(0, "127.0.0.1");
   await new Promise<void>((r) => server.once("listening", r));
   const address = server.address();
@@ -212,6 +214,50 @@ test("real PostgreSQL and HTTP: gated ledger, ownership, monotonic retries, priv
     assert.equal(p.attributed_results.save, 1);
     assert.equal(p.attributed_results.profile, 1);
     assert.equal(JSON.stringify(report).includes("PRIVATE"), false);
+    const sample = "feed-read-test-only-no-real-credential";
+    process.env.MUSE_READ_ENABLED = "true";
+    process.env.MUSE_FEED_KEY_ID = pro;
+    process.env.MUSE_FEED_TOKEN_HASH = createHash("sha256").update(sample).digest("hex");
+    const { localTimestamp } = await import("@/modules/api/private/ai-read/v1/use-cases/analytics");
+    const today = localTimestamp(new Date()).slice(0, 10);
+    const tomorrow = new Date(Date.parse(`${today}T12:00:00Z`) + 86400000)
+      .toISOString()
+      .slice(0, 10);
+    for (const route of ["videos", "psychologists"]) {
+      const response = await fetch(
+        `http://127.0.0.1:${address.port}/muse/feed/${route}?from=${today}&to=${tomorrow}&surface=directory`,
+        {
+          headers: { Authorization: `Bearer ${sample}` },
+        },
+      );
+      assert.equal(response.status, 200);
+      const body = (await response.json()) as {
+        data: {
+          period_complete: boolean;
+          items: Array<{ id: string; metrics: Record<string, { value: number }> }>;
+        };
+      };
+      assert.equal(body.data.period_complete, false);
+      const item = body.data.items.find((i) => i.id === (route === "videos" ? asset.id : pro))!;
+      assert.ok(item);
+      assert.equal(item.metrics.deliveries.value, 1);
+      assert.equal(item.metrics.effective_time_ms.value, 10000);
+      const text = JSON.stringify(body);
+      for (const secret of [
+        visitor,
+        session,
+        "PRIVATE_NAME",
+        "PRIVATE_PATIENT",
+        "@example.invalid",
+        receipt,
+      ])
+        assert.equal(text.includes(secret), false);
+    }
+    const cross = await fetch(`http://127.0.0.1:${address.port}/muse/content/videos`, {
+      headers: { Authorization: `Bearer ${sample}` },
+    });
+    assert.equal(cross.status, 403);
+    await db.$executeRaw`DELETE FROM ai_read_access WHERE credential_id=${`feed:${pro}`}`;
     await db.muse_video_delivery.update({
       where: { exposure_id: receipt },
       data: { expires_at: new Date(0) },

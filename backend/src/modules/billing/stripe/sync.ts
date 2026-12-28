@@ -1,4 +1,5 @@
 import prisma from "@/infra/database/prisma";
+import { captureStripeHistory } from "@/modules/muse-history/stripe";
 import { getStripeGateway } from "../payment-gateway";
 import type { StripeCanonicalSubscription, StripeIdentity } from "../payment-gateway/stripe-types";
 import { readReferralEntitlement } from "../referrals/entitlement";
@@ -133,24 +134,28 @@ export const syncStripeSubscription = async (
     (!paidState.currentPeriodEnd || referralState.currentPeriodEnd > paidState.currentPeriodEnd)
       ? referralState
       : paidState;
-  const applied = await prisma.professional_subscription.updateMany({
-    where: {
-      id: local.id,
-      updatedAt: local.updatedAt,
-      status: local.status,
-      current_period_end: local.current_period_end,
-      gateway_subscription_id: local.gateway_subscription_id,
-      ...identityWhere(identity),
-    },
-    data: {
-      gateway_subscription_id: remoteId,
-      status: state.status,
-      current_period_end: state.currentPeriodEnd,
-      billing_grace_ends_at: null,
-      billing_issue_started_at: null,
-      billing_downgraded_at: null,
-      billing_last_notice_key: null,
-    },
+  const applied = await prisma.$transaction(async (tx) => {
+    const result = await tx.professional_subscription.updateMany({
+      where: {
+        id: local.id,
+        updatedAt: local.updatedAt,
+        status: local.status,
+        current_period_end: local.current_period_end,
+        gateway_subscription_id: local.gateway_subscription_id,
+        ...identityWhere(identity),
+      },
+      data: {
+        gateway_subscription_id: remoteId,
+        status: state.status,
+        current_period_end: state.currentPeriodEnd,
+        billing_grace_ends_at: null,
+        billing_issue_started_at: null,
+        billing_downgraded_at: null,
+        billing_last_notice_key: null,
+      },
+    });
+    if (result.count) await captureStripeHistory(tx, profile!.user_id, local!.id, remote);
+    return result;
   });
   if (!applied.count) throw new StripeBillingError("billing_operation_pending");
   const currentPaidCheckout = isCurrentOriginalCheckoutPaymentComplete(

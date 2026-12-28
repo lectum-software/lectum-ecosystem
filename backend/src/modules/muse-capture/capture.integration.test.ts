@@ -97,6 +97,12 @@ test("Muse canonical capture: consent, off switch, concurrent idempotency and ci
         occurred_at: new Date("2026-12-18T15:00:00Z"),
       },
     });
+    const self = await run(true, JSON.stringify({ ...JSON.parse(raw), event_id: randomUUID() }));
+    await db.contact_request.update({ where: { id: self.id }, data: { user_id: id } });
+    await db.ai_contact_snapshot.update({
+      where: { contact_id: self.id },
+      data: { received_at: new Date("2026-12-18T15:00:00Z") },
+    });
     const repo = new AnalyticsRepository();
     const day = await repo.read(
       "2026-12-18",
@@ -124,6 +130,7 @@ test("Muse canonical capture: consent, off switch, concurrent idempotency and ci
       canonical: { total_clicks: number; unique_session_professional_day: number };
     };
     assert.equal(summary.canonical.total_clicks, 2);
+    assert.equal((day.summary as { canonical_self_contacts: number }).canonical_self_contacts, 1);
     assert.equal(summary.canonical.unique_session_professional_day, 1);
     const first = await repo.read(
       "2026-12-18",
@@ -156,7 +163,63 @@ test("Muse canonical capture: consent, off switch, concurrent idempotency and ci
       "legacy_analytics",
     );
     assert.equal(JSON.stringify(legacy.rows).includes(patientId), false);
+    for (const origin of [
+      {
+        utm_source: "meta",
+        utm_medium: "paid_social",
+        utm_campaign: "teste_psicologos_video_sp",
+        expected: "teste_psicologos_video_sp",
+      },
+      {
+        utm_source: "instagram",
+        utm_medium: "organic_social",
+        utm_campaign: "bio_profile",
+        expected: "bio_profile",
+      },
+      { utm_source: null, utm_medium: null, utm_campaign: null, expected: null },
+    ]) {
+      const sessionId = randomUUID();
+      await db.page_view_event.create({
+        data: {
+          visitor_id: visitor,
+          session_id: sessionId,
+          path: "/",
+          normalized_path: "/",
+          entry_path: "/",
+          is_entry: true,
+          utm_source: origin.utm_source,
+          utm_medium: origin.utm_medium,
+          utm_campaign: origin.utm_campaign,
+          utm_content: "modelo1_conheca_video",
+          utm_term: "PRIVATE_TERM",
+        },
+      });
+      const clickIds = {
+        gclid: origin.utm_source === null,
+        gbraid: false,
+        wbraid: false,
+        fbclid: origin.utm_source === "meta",
+      };
+      const input = JSON.stringify({
+        ...JSON.parse(raw),
+        event_id: randomUUID(),
+        session_id: sessionId,
+        click_ids: clickIds,
+      });
+      const click = await run(true, input);
+      assert.equal((await run(true, input)).id, click.id);
+      const stored = await db.ai_contact_snapshot.findUniqueOrThrow({
+        where: { contact_id: click.id },
+      });
+      assert.equal(
+        (stored.attribution as { utm_campaign: string | null }).utm_campaign,
+        origin.expected,
+      );
+      assert.equal(JSON.stringify(stored.attribution).includes("PRIVATE_TERM"), false);
+      assert.deepEqual(stored.click_ids, clickIds);
+    }
   } finally {
+    await db.page_view_event.deleteMany({ where: { visitor_id: visitor } });
     await db.contact_request.deleteMany({ where: { psychologist_id: id } });
     await db.important_action_event.deleteMany({ where: { visitor_id: visitor } });
     await db.user.deleteMany({ where: { id: { in: [id, patientId] } } });

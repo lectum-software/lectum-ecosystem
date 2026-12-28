@@ -1,6 +1,6 @@
 import { Prisma } from "@/external/generated/prisma/client";
 
-import { permittedCampaign } from "./campaigns";
+import { campaignAttribution } from "./campaign-attribution";
 import { captureEnabled, pseudonym, readCapture, safePath, type Traffic } from "./policy";
 
 type Contact = { id: string };
@@ -56,17 +56,7 @@ export async function canonicalContact(
     },
     select: { device_type: true },
   });
-  const campaigns: Record<string, string | null> = {};
-  for (const k of [
-    "utm_source",
-    "utm_medium",
-    "utm_campaign",
-    "utm_content",
-    "utm_term",
-  ] as const) {
-    const v = entry?.[k];
-    campaigns[k] = permittedCampaign(k, v);
-  }
+  const campaigns = campaignAttribution(entry);
   const contactOrigin = await tx.contact_request.findUnique({
     where: { id: contact.id },
     select: { distribution_exposure_id: true },
@@ -74,9 +64,16 @@ export async function canonicalContact(
   const exposure = contactOrigin?.distribution_exposure_id
     ? await tx.distribution_video_exposure.findUnique({
         where: { id: contactOrigin.distribution_exposure_id },
-        select: { context_key: true },
+        select: { context_key: true, professional_id: true, id: true },
       })
     : null;
+  const delivery =
+    exposure?.professional_id === context.professionalId
+      ? await tx.muse_video_delivery.findUnique({
+          where: { exposure_id: exposure.id },
+          select: { video_asset_id: true, community_slug: true, surface: true },
+        })
+      : null;
   const consent = context.actorId
     ? await tx.marketing_consent.findUnique({
         where: { user_id: context.actorId },
@@ -93,6 +90,15 @@ export async function canonicalContact(
       page: safePath(input.path),
       attribution: {
         ...campaigns,
+        delivery_context: delivery
+          ? {
+              video_code: delivery.video_asset_id,
+              community: delivery.community_slug,
+              surface: delivery.surface,
+              theme: null,
+              source: "persisted_delivery_exposure_link",
+            }
+          : null,
         entry_path: safePath(entry?.entry_path),
         referrer_host:
           entry?.referrer_host &&
