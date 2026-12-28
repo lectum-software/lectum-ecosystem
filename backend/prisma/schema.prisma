@@ -11,6 +11,7 @@ datasource db {
 }
 
 model user {
+  muse_daily_rollups muse_daily_rollup[]
   muse_history muse_history_event[]
   distribution_results distribution_contact_result[] @relation("distribution_professional")
   distribution_actor_results distribution_contact_result[] @relation("distribution_actor")
@@ -2775,4 +2776,34 @@ model muse_history_coverage {
  enabled_since DateTime? @db.Timestamptz
  changed_at DateTime @default(now()) @db.Timestamptz
  activation_count Int @default(0)
+}
+
+model muse_daily_run {
+ day String @id
+ revision String
+ observed_at DateTime @db.Timestamptz
+ expires_at DateTime @db.Timestamptz
+ groups Int
+ deliveries Int
+ definition String
+ rollups muse_daily_rollup[]
+ @@index([expires_at], map: "muse_daily_runs_expiry_idx")
+ @@map("muse_daily_runs")
+}
+model muse_daily_rollup {
+ id String @id
+ day String
+ video_code String
+ professional_id String
+ surface String
+ community String?
+ policy_version String
+ algorithm_version String
+ summary Json
+ run muse_daily_run @relation(fields:[day],references:[day],onDelete:Cascade)
+ professional user @relation(fields:[professional_id],references:[id],onDelete:Cascade,onUpdate:NoAction)
+ @@index([day,id], map: "muse_daily_rollups_day_id_idx")
+ @@index([professional_id,day], map: "muse_daily_rollups_professional_day_idx")
+ @@index([video_code,day], map: "muse_daily_rollups_video_day_idx")
+ @@map("muse_daily_rollups")
 }

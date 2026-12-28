@@ -3,11 +3,13 @@ import { MuseError } from "./DTOs";
 import { whatsappClicks } from "./use-cases/analytics";
 import { detailContent, listContent } from "./use-cases/content";
 import { endpoint } from "./use-cases/controller";
+import { dailySummary } from "./use-cases/daily";
 import { feedSummary } from "./use-cases/feed";
 import { detailMonitoring, listMonitoring } from "./use-cases/monitoring";
 import { meta } from "./use-cases/services";
 
 const routes = Router();
+routes.get("/feed/daily", endpoint("feed.daily", "feed", dailySummary));
 routes.get("/feed/videos", endpoint("feed.videos", "feed", feedSummary("video")));
 routes.get(
   "/feed/psychologists",

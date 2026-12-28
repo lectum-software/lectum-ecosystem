@@ -567,7 +567,7 @@ Regras obrigatórias:
 - Arquivos temporários de processamento FFmpeg continuam no volume do serviço dedicado, sem
   converter esse volume em bucket público nem introduzir upload de vídeo R2.
 
-### Integração externa Muse (TASK-490 / ADR-0772)
+### Integração externa Muse (TASK-490 / ADR-0776)
 
 API somente leitura por domínio em /api/private/ai-read/v1, com credenciais
 independentes e projeções explícitas. Cursores/revisões e auditoria em PostgreSQL;

@@ -9,6 +9,7 @@ import {
 } from "@/modules/marketing/internal-measurement";
 import { DistributionExposureTracking } from "@/modules/video-distribution/exposure-tracking-service";
 import { measurementEnabled } from "@/modules/video-measurement/config";
+import { recordMuseSignal } from "@/modules/video-measurement/operational-signals";
 import { snapshotSchema } from "@/modules/video-measurement/policy";
 import { VideoMeasurementRepository } from "@/modules/video-measurement/repository";
 
@@ -45,6 +46,7 @@ export function videoMeasurementRoutes(db: PrismaClient, activationId: string) {
     async (req, res) => {
       const parsed = requestSchema.safeParse(req.body);
       if (!parsed.success) {
+        recordMuseSignal("measurement_rejected");
         res.status(400).json({ accepted: false });
         return;
       }
@@ -79,6 +81,8 @@ export function videoMeasurementRoutes(db: PrismaClient, activationId: string) {
           return;
         }
         const status = await repository.record(snapshot, session.id);
+        if (!["accepted", "stale", "disabled"].includes(status))
+          recordMuseSignal("measurement_rejected");
         res
           .status(
             status === "pending"
@@ -93,6 +97,7 @@ export function videoMeasurementRoutes(db: PrismaClient, activationId: string) {
           )
           .json({ accepted: status === "accepted" || status === "stale" });
       } catch {
+        recordMuseSignal("measurement_failed");
         res.status(503).json({ accepted: false });
       }
     },

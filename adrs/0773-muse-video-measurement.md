@@ -2,7 +2,7 @@
 
 - Status: aceita para implementação local; ativação pendente
 - Data: 2026-12-28
-- Task: TASK-502
+- Task: TASK-505
 
 ## Contexto
 Exposições existentes têm duração efetiva e retenção, mas a emissão de um ID não

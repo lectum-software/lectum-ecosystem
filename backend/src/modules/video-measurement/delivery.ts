@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { measurementEnabled, measurementRef } from "./config";
+import { recordMuseSignal } from "./operational-signals";
 import { MEASUREMENT_POLICY, RETENTION_MS } from "./policy";
 
 export type DeliveryMetadata = {
@@ -26,6 +27,7 @@ export function recordMeasurementDelivery(db: PrismaClient, metadata: DeliveryMe
   if (!measurementEnabled()) return;
   if (pending.size >= 32) {
     dropped += 1;
+    recordMuseSignal("delivery_dropped");
     return;
   }
   // Independent bounded side effect: no await in selection, player or navigation.
@@ -38,7 +40,11 @@ export function recordMeasurementDelivery(db: PrismaClient, metadata: DeliveryMe
             where: { id: metadata.exposureId },
             select: { professional_id: true, video_key: true, issued_at: true },
           });
-          if (!exposure) return;
+          if (!exposure) {
+            dropped += 1;
+            recordMuseSignal("delivery_dropped");
+            return;
+          }
           const now = new Date();
           await tx.muse_video_delivery.createMany({
             data: {
@@ -71,6 +77,7 @@ export function recordMeasurementDelivery(db: PrismaClient, metadata: DeliveryMe
       );
     } catch {
       failed += 1;
+      recordMuseSignal("delivery_failed");
     }
   })();
   pending.add(task);

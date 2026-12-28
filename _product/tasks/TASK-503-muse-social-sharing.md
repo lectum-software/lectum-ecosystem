@@ -30,3 +30,7 @@ Migration original SHA256 B59FDA963AA8B35489C5E950BC5BE3172E65BB18E93C9268202A1D
 Aplicada sem reset; implantação futura requer essa migration antes do backend Muse.
 Sem UI ou algoritmo alterados; sem push, merge, deploy, token ou ativação.
 Backend check final: 1.838 aprovados, 110 condicionais ignorados, zero falhas (1.948 testes; 218 s). Os três testes direcionados de preferência/HTTP/PG rodaram explicitamente, sem skips. Versão local 0.1.1050; bump único.
+
+Reconciliação local em TASK-506: medição Muse movida para TASK-505 e API Muse
+para ADR-0776, preservando TASK-502/ADR-0772 da frente social. Versão local
+passa a 0.1.1052 no próximo commit; nenhum merge realizado.

@@ -3,7 +3,7 @@
 | Campo | Valor |
 | --- | --- |
 | Status | Implementada localmente; aceite externo pendente |
-| ADR | ADR-0772 |
+| ADR | ADR-0776 |
 | Base | homolog local 48d4d473f412a06c6ce43b7f500749ce336d4c97, sem remoto |
 
 ## Escopo autorizado

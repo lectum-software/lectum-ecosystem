@@ -1,6 +1,6 @@
 # Medição por vídeo — revisão local para ativação futura
 
-28/12/2026. TASK-502 / ADR-0773. **Coleta nova desligada. Endpoints Muse do feed adiados.**
+28/12/2026. TASK-505 / ADR-0773. **Coleta nova desligada. Endpoints Muse do feed adiados.**
 
 ## Base e isolamento
 

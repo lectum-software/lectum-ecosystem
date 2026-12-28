@@ -858,9 +858,11 @@ Formato recomendado:
 - [ADR-0769 — Shell unico durante validacao de acesso](0769-registration-loading-shell.md)
 - [ADR-0770 — Auxiliar de contrato no builder backend](0770-backend-builder-contract-helper.md)
 - [ADR-0771 — Retorno ao diretório](0771-psychologists-navigation-return.md)
-- [ADR-0772 — API de leitura Muse](0772-muse-read-api.md)
+- [ADR-0776 — API de leitura Muse](0776-muse-read-api.md)
 - [ADR-0773 — Medição independente por entrega](0773-muse-video-measurement.md)
 
 - [ADR-0774 — Preferência social autoritativa na leitura Muse](0774-muse-social-sharing.md)
 
 - [ADR-0775 — Projeções de observabilidade do Muse](0775-muse-observability-read.md)
+
+- [ADR-0777 — Agregados diários e operação Muse](0777-muse-daily-operations.md)

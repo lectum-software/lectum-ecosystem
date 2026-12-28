@@ -5,7 +5,7 @@
 Base local homolog 48d4d473f412a06c6ce43b7f500749ce336d4c97 (v0.1.1023).
 Clone independente, sem remote. Nada publicado ou ativado.
 Banco próprio em loopback 55472; nunca usar o banco do outro chat.
-TASK-490 e ADR-0772.
+TASK-490 e ADR-0776.
 
 ## API
 

@@ -1,3 +1,5 @@
+> Atualização local 0.1.1052: consulte [resumo diário e operação](MUSE-DAILY-OPERATIONS.md). Este documento preserva a entrega 0.1.1051.
+
 # Lectum → Muse — bloqueadores de publicação e acesso preparado
 
 Revisão local de 28/12/2026. **Não publicado e não ativado.** Este relatório substitui, para o estado atual do código, os relatórios anteriores de acesso. As regras de aceite/recusa, colaboração e Instagram permaneceram intactas.

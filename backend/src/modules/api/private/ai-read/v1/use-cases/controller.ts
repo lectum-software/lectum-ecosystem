@@ -1,5 +1,6 @@
 import type { Request, RequestHandler, Response } from "express";
 import { send } from "@/helpers/return";
+import { recordMuseSignal } from "@/modules/video-measurement/operational-signals";
 import { authenticate, requireDomain } from "../auth";
 import { type Domain, MuseError, type MuseResult, type Principal, SCHEMA_VERSION } from "../DTOs";
 import { AccessRepository } from "../repositories/AccessRepository";
@@ -52,6 +53,8 @@ export function endpoint(
           failure = new MuseError(503, "muse_audit_unavailable");
         }
       }
+      if ([422, 429, 503].includes(failure.status))
+        recordMuseSignal(`http_${failure.status as 422 | 429 | 503}`);
       if (failure.status === 429) res.setHeader("Retry-After", "60");
       if (failure.status === 405) res.setHeader("Allow", "GET");
       send(res, {

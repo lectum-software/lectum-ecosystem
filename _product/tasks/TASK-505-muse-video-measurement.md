@@ -1,4 +1,4 @@
-# TASK-502 — Medição por entrega, sem alterar distribuição
+# TASK-505 — Medição por entrega, sem alterar distribuição
 
 Autorização de 28/12/2026. Base 95c02e51460e92f5fe823281b3594059a34883dd,
 0.1.1048, incorporada por cópia do delta local e avanço da referência, sem merge.

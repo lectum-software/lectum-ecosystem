@@ -24,6 +24,8 @@ export async function meta(principal: Principal) {
         download_per_minute: 10,
         feed_page_max: 10,
         feed_interval_days: 31,
+        feed_daily_interval_days: 366,
+        feed_daily_page_max: 100,
         feed_deliveries_per_page_max: 5000,
         feed_observations_per_page_max: 10000,
         content_page_max: 100,
@@ -92,7 +94,7 @@ export async function meta(principal: Principal) {
             : principal.domain === "monitoring"
               ? ["meta", "psychologists/monitoring", "psychologists/{psychologist_code}/summary"]
               : principal.domain === "feed"
-                ? ["meta", "feed/videos", "feed/psychologists"]
+                ? ["meta", "feed/videos", "feed/psychologists", "feed/daily"]
                 : ["meta"],
     },
   };
