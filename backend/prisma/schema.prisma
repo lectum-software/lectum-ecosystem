@@ -460,6 +460,10 @@ model patient_profile {
 }
 
 model psychologist_profile {
+  social_sharing_authorized         Boolean @default(false)
+  instagram_collaboration_requested Boolean @default(false)
+  instagram_username               String?
+  social_sharing_confirmed_at       DateTime?
   id                              String                        @id @default(cuid())
   deleted                         Boolean                       @default(false)
   deletedAt                       DateTime?                     @map("deleted_at")

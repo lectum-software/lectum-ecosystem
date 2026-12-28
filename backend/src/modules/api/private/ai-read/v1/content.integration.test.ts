@@ -155,6 +155,55 @@ test("Muse content: real catalog, complete captions, pagination and withdrawal w
     assert.equal(download.original, true);
     const ttl = Date.parse(download.expires_at) - Date.now();
     assert.ok(ttl > 1790000 && ttl <= 1800000);
+    assert.equal((detail.body.data.item.social_sharing as { state: string }).state, "not_answered");
+    await db.psychologist_profile.update({
+      where: { user_id: owner },
+      data: {
+        social_sharing_authorized: true,
+        instagram_collaboration_requested: true,
+        instagram_username: "psi.exemplo",
+        social_sharing_confirmed_at: new Date(),
+      },
+    });
+    const accepted = await get(`/content/videos/${ids[1]}`);
+    assert.equal(accepted.body.data.item.reuse_authorization, true);
+    assert.equal(accepted.body.data.item.instagram, "psi.exemplo");
+    const permittedList = await get("/content/videos?limit=1");
+    await db.psychologist_profile.update({
+      where: { user_id: owner },
+      data: {
+        social_sharing_authorized: false,
+        instagram_collaboration_requested: false,
+        instagram_username: null,
+        social_sharing_confirmed_at: new Date(),
+      },
+    });
+    const refused = await get(`/content/videos/${ids[1]}`);
+    assert.equal(refused.body.data.item.reuse_authorization, false);
+    assert.equal(refused.body.data.item.unavailable, true);
+    assert.equal(refused.body.data.item.reason, "social_sharing_refused");
+    assert.equal(refused.body.data.item.download, undefined);
+    assert.equal(refused.body.data.item.transcript, undefined);
+    assert.equal(
+      (await get(`/content/videos?limit=1&cursor=${permittedList.body.data.page.next_cursor}`))
+        .response.status,
+      410,
+    );
+    const refusalList = await get("/content/videos?limit=100");
+    assert.equal(
+      refusalList.body.data.items.find((i) => i.video_code === ids[1])?.reuse_authorization,
+      false,
+    );
+    await db.psychologist_profile.update({
+      where: { user_id: owner },
+      data: {
+        social_sharing_authorized: true,
+        social_sharing_confirmed_at: new Date(),
+      },
+    });
+    const restored = await get(`/content/videos/${ids[1]}`);
+    assert.equal(restored.body.data.item.reuse_authorization, true);
+    assert.equal(restored.body.data.item.instagram, null);
     await db.ai_content_downloads.update({
       where: { asset_id: ids[1] },
       data: { observed_at: new Date(Date.now() - 90000000) },

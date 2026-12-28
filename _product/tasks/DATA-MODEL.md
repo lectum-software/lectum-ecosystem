@@ -1545,3 +1545,10 @@ classificação sem IP/UA. Não reconstituir histórico anterior à instrumenta�
 
 ## TASK-502: medição por entrega
 Tabelas aditivas muse_video_deliveries e muse_video_measurements. Ledger vinculado por exposure_id; snapshots validados por observação/revisão, sessão diária pseudonimizada. Sem identidade de paciente, IP, UA ou texto. Ver ADR-0773.
+
+
+### Preferência social no Muse
+A leitura Muse reutiliza psychologist_profiles.social_sharing_authorized,
+instagram_collaboration_requested, instagram_username e social_sharing_confirmed_at.
+Campos e migration pertencem à implementação de perfil (c22cefa4d); sem cópia
+de decisões em tabela Muse. Confirmação nula não é recusa. TASK-503 / ADR-0774.

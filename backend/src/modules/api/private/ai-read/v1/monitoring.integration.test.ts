@@ -18,6 +18,12 @@ type TestPeriod = {
   public_text_posts_created: number;
 };
 type TestItem = {
+  social_sharing: {
+    state: string;
+    authorized: boolean | null;
+    instagram_username: string | null;
+    confirmed_at: string | null;
+  };
   psychologist_code: string;
   public_name: string | null;
   subscription: {
@@ -227,6 +233,36 @@ test("monitoring HTTP reads real isolated facts, protects private data and refre
     assert.equal(item.last_observed_activity.at, `${periods.current.from}T00:00:00-03:00`);
     assert.equal(item.publications.last_video_published_at, null);
     assert.equal(item.coverage.conversion, null);
+    assert.equal(item.social_sharing.state, "not_answered");
+    assert.equal(item.social_sharing.authorized, null);
+    await db.psychologist_profile.update({
+      where: { user_id: id },
+      data: {
+        social_sharing_authorized: true,
+        instagram_collaboration_requested: true,
+        instagram_username: "psi.exemplo",
+        social_sharing_confirmed_at: new Date("2026-12-28T15:00:00Z"),
+      },
+    });
+    const authorized = await request(`/psychologists/${id}/summary`);
+    assert.equal(authorized.body.data.item.social_sharing.state, "authorized");
+    assert.equal(authorized.body.data.item.social_sharing.instagram_username, "psi.exemplo");
+    assert.equal(
+      authorized.body.data.item.social_sharing.confirmed_at,
+      "2026-12-28T12:00:00-03:00",
+    );
+    await db.psychologist_profile.update({
+      where: { user_id: id },
+      data: {
+        social_sharing_authorized: false,
+        instagram_collaboration_requested: false,
+        instagram_username: null,
+        social_sharing_confirmed_at: new Date(),
+      },
+    });
+    const refusal = await request(`/psychologists/${id}/summary`);
+    assert.equal(refusal.body.data.item.social_sharing.state, "refused");
+    assert.equal(refusal.body.data.item.social_sharing.instagram_username, null);
     const text = JSON.stringify(detail.body);
     assert.equal(text.includes("PRIVATE_"), false);
     assert.equal(text.includes(patient), false);
@@ -254,6 +290,7 @@ test("monitoring HTTP reads real isolated facts, protects private data and refre
     const first = await request("/psychologists/monitoring?period_days=7&limit=1");
     assert.equal(first.response.status, 200);
     assert.equal(first.body.data.items[0].psychologist_code, id);
+    assert.equal(first.body.data.items[0].social_sharing.state, "refused");
     const cursor = first.body.data.page.next_cursor;
     assert.ok(cursor);
     assert.equal(

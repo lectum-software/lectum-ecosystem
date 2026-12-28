@@ -860,3 +860,5 @@ Formato recomendado:
 - [ADR-0771 — Retorno ao diretório](0771-psychologists-navigation-return.md)
 - [ADR-0772 — API de leitura Muse](0772-muse-read-api.md)
 - [ADR-0773 — Medição independente por entrega](0773-muse-video-measurement.md)
+
+- [ADR-0774 — Preferência social autoritativa na leitura Muse](0774-muse-social-sharing.md)

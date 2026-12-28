@@ -52,7 +52,9 @@ export async function meta(principal: Principal) {
           transcript: "Legendas existentes, prontas e habilitadas; nenhum processamento no GET.",
           download: "Somente evidência persistida de original disponível, válida por 24h.",
           reuse_authorization:
-            "null até a tarefa de coleta autoritativa; false impede conteúdo e download.",
+            "Preferência confirmada no perfil; sem confirmação=null. Recusa do perfil ou vídeo bloqueia conteúdo/download.",
+          social_sharing:
+            "Estado atual: not_answered, authorized ou refused; confirmação não é histórico, @ não comprova titularidade.",
           feed: "Fora desta entrega.",
           monitoring:
             "Fatos atuais; refresh completo; consistência por página; períodos civis fechados; cobertura observada, sem inferência de renovação.",

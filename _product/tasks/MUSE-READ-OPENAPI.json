@@ -46,6 +46,64 @@
             "type": "string"
           }
         }
+      },
+      "SocialSharing": {
+        "type": "object",
+        "description": "Preferência atual confirmada no perfil. Sem confirmação é desconhecido; @ não comprova titularidade.",
+        "properties": {
+          "state": {
+            "enum": [
+              "not_answered",
+              "authorized",
+              "refused"
+            ]
+          },
+          "authorized": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "instagram_collaboration_requested": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "instagram_username": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Somente se autorizado e colaboração solicitada; identificador declarado."
+          },
+          "confirmed_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Última confirmação registrada, não histórico de decisões."
+          },
+          "source": {
+            "const": "psychologist_profile"
+          },
+          "scope": {
+            "const": "lectum_social_networks"
+          },
+          "instagram_ownership_verified": {
+            "const": false
+          },
+          "consent_document_version": {
+            "type": "null"
+          },
+          "history_available": {
+            "const": false
+          },
+          "withdrawal_effect": {
+            "const": "future_publications_only_no_automatic_removal"
+          }
+        }
       }
     }
   },
@@ -163,7 +221,7 @@
         "tags": [
           "content:read"
         ],
-        "description": "Catálogo público elegível e tombstones. Lista nunca fornece download. updated_since até 90 dias; sobreposição inclusiva. Mudanças invalidam cursor.",
+        "description": "Catálogo público elegível e tombstones. Lista nunca fornece download. updated_since até 90 dias; sobreposição inclusiva. Mudanças invalidam cursor. Inclui social_sharing (schema SocialSharing) para perfis disponíveis; conteúdo recusado vira tombstone, sem transcrição/download. Revalidar antes de publicar. A ficha monitoring conserva a escolha mesmo sem perfil público, sob escopo privado monitoring.",
         "security": [
           {
             "MuseDomainBearer": []
@@ -309,7 +367,7 @@
         "tags": [
           "content:read"
         ],
-        "description": "Detalhe com transcript.cues completas quando existentes. download.download_url somente com readiness observada recente; expira em 1800s. GET não chama provider. reuse_authorization desconhecida=null; false/ineligível devolve tombstone.",
+        "description": "Detalhe com transcript.cues completas quando existentes. download.download_url somente com readiness observada recente; expira em 1800s. GET não chama provider. reuse_authorization desconhecida=null; false/ineligível devolve tombstone. Inclui social_sharing (schema SocialSharing) para perfis disponíveis; conteúdo recusado vira tombstone, sem transcrição/download. Revalidar antes de publicar. A ficha monitoring conserva a escolha mesmo sem perfil público, sob escopo privado monitoring.",
         "security": [
           {
             "MuseDomainBearer": []
@@ -624,7 +682,7 @@
         "tags": [
           "monitoring:read"
         ],
-        "description": "Refresh completo de psicólogos. Snapshot por página; estado atual entre páginas. updated_since é rejeitado. Ausências só reconciliadas após varredura completa.",
+        "description": "Refresh completo de psicólogos. Snapshot por página; estado atual entre páginas. updated_since é rejeitado. Ausências só reconciliadas após varredura completa. Inclui social_sharing (schema SocialSharing) para perfis disponíveis; conteúdo recusado vira tombstone, sem transcrição/download. Revalidar antes de publicar. A ficha monitoring conserva a escolha mesmo sem perfil público, sob escopo privado monitoring.",
         "operationId": "museMonitoringList",
         "responses": {
           "200": {
@@ -755,7 +813,7 @@
         "tags": [
           "monitoring:read"
         ],
-        "description": "Identidade pública, perfil, plano, atividade observada, inventário público e cliques por fonte. Sem renovação inferida, sem dados privados ou feed.",
+        "description": "Identidade pública, perfil, plano, atividade observada, inventário público e cliques por fonte. Sem renovação inferida, sem dados privados ou feed. Inclui social_sharing (schema SocialSharing) para perfis disponíveis; conteúdo recusado vira tombstone, sem transcrição/download. Revalidar antes de publicar. A ficha monitoring conserva a escolha mesmo sem perfil público, sob escopo privado monitoring.",
         "operationId": "museMonitoringSummary",
         "responses": {
           "200": {

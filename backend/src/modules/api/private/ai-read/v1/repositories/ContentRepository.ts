@@ -4,6 +4,7 @@ import { readCaptions } from "@/modules/video-assets/captions/service";
 import { VideoAssetRepository } from "@/modules/video-assets/repository";
 import type { PageState } from "../DTOs";
 import { MuseError } from "../DTOs";
+import { reuseAuthorization, socialSharing } from "./social-sharing";
 
 export const contentPermitted = (eligible: boolean, reuse: boolean | null) =>
   eligible && reuse !== false;
@@ -53,6 +54,10 @@ export class ContentRepository {
                 professional_first_name: true,
                 professional_last_name: true,
                 crp: true,
+                social_sharing_authorized: true,
+                instagram_collaboration_requested: true,
+                instagram_username: true,
+                social_sharing_confirmed_at: true,
               },
             },
           },
@@ -64,7 +69,8 @@ export class ContentRepository {
    SELECT CASE WHEN jsonb_typeof(to_jsonb(a)->'reuse_authorization')='boolean'
    THEN (to_jsonb(a)->>'reuse_authorization')::boolean ELSE NULL END AS reuse
    FROM video_assets a WHERE id=${id}`;
-    const reuse = authorization?.reuse ?? null;
+    const sharing = socialSharing(asset?.owner.psychologist_profile);
+    const reuse = reuseAuthorization(sharing, authorization?.reuse ?? null);
     const tombstone = {
       video_code: id,
       unavailable: true,
@@ -75,7 +81,7 @@ export class ContentRepository {
     const profile = asset?.owner.psychologist_profile;
     if (
       !asset ||
-      !contentPermitted(catalog.eligible, reuse) ||
+      !catalog.eligible ||
       asset.deleted ||
       asset.status !== "ready" ||
       !asset.owner.active ||
@@ -88,6 +94,12 @@ export class ContentRepository {
     const source = await prisma.video_asset.findUnique({ where: { id } });
     if (!source || !(await new VideoAssetRepository().isPlaybackAuthorized(source, null)))
       return tombstone;
+    if (!contentPermitted(true, reuse))
+      return {
+        ...tombstone,
+        social_sharing: sharing,
+        reason: sharing.authorized === false ? "social_sharing_refused" : "video_reuse_refused",
+      };
     const reference = `/api/private/video-assets/${id}/playback`;
     const post =
       asset.purpose === "community_post"
@@ -136,7 +148,8 @@ export class ContentRepository {
           .filter(Boolean)
           .join(" ") || asset.owner.name,
       public_crp: profile.crp,
-      instagram: null,
+      instagram: sharing.instagram_username,
+      social_sharing: sharing,
       community_code: post?.community.id ?? null,
       theme: post?.community.slug ?? null,
       title: post?.title ?? null,

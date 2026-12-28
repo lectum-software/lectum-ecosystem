@@ -34,9 +34,9 @@ inclusiva e deduplicar por video_code, aplicando tombstones.
 
 Conteúdo: profissional público, CRP público, título público sem autor da pergunta,
 duração/dimensões quando existentes. published_at=null porque não há timestamp
-autoritativo. Instagram/coleta de autorização/novas métricas de feed fora.
-reuse_authorization=null não concede permissão de publicação; false/ineligível
-retorna tombstone. Campo autoritativo de reuso será ligado na tarefa própria.
+autoritativo. Escolhas sociais e @ declarados integrados pela TASK-503; novas métricas de feed fora.
+reuse_authorization vem da escolha confirmada no perfil, respeitando recusa por vídeo.
+Sem confirmação=null, sem permissão de publicação; false/ineligível retorna tombstone.
 
 Legendas: somente registros existentes ready habilitados pela política de captions.
 Completude, revisão e número de cues declarados. GET não gera transcrição.
@@ -171,3 +171,27 @@ após marcar URLs de exemplo como código. Aceite externo continua pendente.
 Build do backend aprovado. Smoke do artefato compilado: /health e /ready 200;
 monitoring desligado 404, sem credencial 401 e schema_version preservado.
 Sem push, merge, deploy, token real ou ativação. Piloto real segue pendente.
+
+
+## Escolhas sociais e Instagram — 28/12/2026
+
+social_sharing integra catálogo/detalhe de conteúdo elegível e lista/ficha monitoring.
+state: not_answered, authorized ou refused; authorized e
+instagram_collaboration_requested são null antes de confirmação.
+confirmed_at é a última confirmação armazenada (São Paulo), sem histórico.
+instagram_username só aparece com autorização e colaboração confirmadas; no
+conteúdo, instagram é um alias desse valor. Não há verificação de titularidade,
+versão de documento de consentimento nem inferência de revogação histórica.
+
+Recusa confirmada no perfil bloqueia conteúdo, legendas e novo download. O catálogo
+entrega tombstone com reason=social_sharing_refused; a atualização do perfil já
+invalida cursores pela fundação existente. Aceite do perfil não supera recusa
+específica do vídeo. Não respondido preserva seleção interna, nunca autoriza postagem.
+Nenhum novo endpoint; somente campos aditivos no esquema 1.0. Reconsultar o detalhe
+antes de uso editorial. Links já assinados podem funcionar até expirar (30 min).
+Retirada vale para novas publicações, sem remover automaticamente posts externos.
+A escolha social não autoriza analytics, não verifica o @ e não envia convite.
+
+Dependência: migration original 20261228210000_profile_social_sharing, copiada
+intacta de c22cefa4d/4a7d938d5 e aplicada apenas ao PostgreSQL Muse exclusivo.
+Não duplica coleta de preferência; UI e escrita continuam pertencendo à outra frente.

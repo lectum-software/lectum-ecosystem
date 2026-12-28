@@ -3083,3 +3083,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 490 | [TASK-490 - Leitura Muse e acompanhamento](TASK-490-muse-read.md) | Implementada localmente; aceite externo pendente |
 | 501 | [TASK-501 - Retorno ao diretório](TASK-501-psychologists-navigation-return.md) | Validada e publicada pela outra frente |
 | 502 | [TASK-502 - Medição independente por vídeo](TASK-502-muse-video-measurement.md) | Implementada localmente; ativação pendente |
+
+| 503 | [TASK-503 - Preferências sociais no Muse](TASK-503-muse-social-sharing.md) | Implementada localmente; ativação pendente |

@@ -7,10 +7,15 @@ import { activeSubscriptionPeriodWhere } from "@/utils/subscription-entitlement"
 import { localTimestamp } from "../use-cases/analytics";
 import type { monitoringPeriods } from "../validator/monitoring";
 import { monitoringMetrics } from "./monitoring-metrics";
+import { socialSharing } from "./social-sharing";
 
 type Periods = ReturnType<typeof monitoringPeriods>;
 const timestamp = (date: Date | null) => (date ? localTimestamp(date) : null);
 const profileSelect = {
+  social_sharing_authorized: true,
+  instagram_collaboration_requested: true,
+  instagram_username: true,
+  social_sharing_confirmed_at: true,
   deleted: true,
   published: true,
   professional_first_name: true,
@@ -200,6 +205,7 @@ export class MonitoringRepository {
             public_crp: p?.published ? p.crp : null,
             account_created_at: timestamp(u.createdAt),
             registry_verified_at: timestamp(p?.cfp_verified_at ?? null),
+            social_sharing: socialSharing(p),
             profile,
             subscription: subscription
               ? {
