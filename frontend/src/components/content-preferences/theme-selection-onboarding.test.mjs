@@ -234,7 +234,11 @@ test("onboarding uses account-scoped persistence, waits for identity and never r
   assert.deepEqual(await page.evaluate(() => window.calls), []);
   await page.evaluate(() => window.setReady(true));
   await page.getByRole("button", { name: "Ansiedade", exact: true }).waitFor();
-  assert.equal(await page.evaluate(() => window.feedReady), false);
+  assert.equal(
+    await page.evaluate(() => window.feedReady),
+    true,
+    "Resolved preferences allow the feed while the optional theme prompt remains open",
+  );
   await page.getByRole("button", { name: "Ansiedade", exact: true }).click();
   await page.getByRole("button", { name: "Continuar", exact: true }).click();
   await page.waitForFunction(() => window.moves.length === 1);

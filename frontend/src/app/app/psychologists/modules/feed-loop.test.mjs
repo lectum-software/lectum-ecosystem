@@ -151,3 +151,5 @@ test("slide de psicologos remove prefixo profissional do nome exibido", () => {
   assert.match(slideModelSource, /const slideNameParts = splitNameForBadge\(psychologist\.name\)/);
 });
 import "./directory-player-pool.test.mjs";
+
+import "./feed-return.test.mjs";

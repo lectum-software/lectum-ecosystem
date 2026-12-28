@@ -3080,3 +3080,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 498 | [TASK-498 - Fila contextual sem medicao](TASK-498-contextual-feed-without-measurement.md) | Validada localmente; sem publicacao |
 | 499 | [TASK-499 - Espera estavel de sessao e cadastro](TASK-499-registration-loading-shell.md) | Validada localmente; sem publicacao |
 | 500 | [TASK-500 - Auxiliar de contrato no builder](TASK-500-backend-builder-contract-helper.md) | Validada localmente; correcao de deploy |
+
+| 501 | [TASK-501 - Retorno a listagem de psicologos](TASK-501-psychologists-navigation-return.md) | Validada localmente; publicacao autorizada |

@@ -14,6 +14,7 @@ const PSYCHOLOGISTS_FEED_RETURN_MAX_INDEX = 100_000;
 const PSYCHOLOGISTS_FEED_PATH_PATTERN = /^\/(?:app\/)?(?:psicologos|psychologists)\/?$/;
 
 export type PsychologistsFeedReturnSnapshot = {
+  userId?: string | null;
   activeIndex: number;
   createdAt: number;
   feedLoopCycleCount: number;
@@ -23,6 +24,7 @@ export type PsychologistsFeedReturnSnapshot = {
 };
 
 export type RememberPsychologistsFeedReturnPositionInput = {
+  userId?: string | null;
   activeIndex: number;
   feedLoopCycleCount: number;
   psychologistId: string | null | undefined;
@@ -96,6 +98,7 @@ const parsePsychologistsFeedReturnSnapshot = (
     }
 
     return {
+      userId: typeof parsed.userId === "string" ? parsed.userId : null,
       activeIndex,
       createdAt: parsed.createdAt,
       feedLoopCycleCount: Math.max(1, feedLoopCycleCount),
@@ -112,13 +115,14 @@ export const clearPsychologistsFeedReturnSnapshot = () => {
   removeStorageItem(getBrowserStorage("sessionStorage"), PSYCHOLOGISTS_FEED_RETURN_MEMORY_KEY);
 };
 
-export const readPsychologistsFeedReturnSnapshot = () => {
+export const readPsychologistsFeedReturnSnapshot = (userId?: string | null) => {
   const storage = getBrowserStorage("sessionStorage");
   const snapshot = parsePsychologistsFeedReturnSnapshot(
     readStorageItem(storage, PSYCHOLOGISTS_FEED_RETURN_MEMORY_KEY),
   );
 
   if (!snapshot) return null;
+  if (userId !== undefined && (snapshot.userId ?? null) !== userId) return null;
 
   if (Date.now() - snapshot.createdAt > PSYCHOLOGISTS_FEED_RETURN_MAX_AGE_MS) {
     clearPsychologistsFeedReturnSnapshot();
@@ -135,6 +139,7 @@ export const shouldRestorePsychologistsFeedReturnSnapshot = (
   Boolean(currentHref && normalizeSafeInternalRedirect(currentHref, null) === snapshot.sourceHref);
 
 export const rememberPsychologistsFeedReturnPosition = ({
+  userId = null,
   activeIndex,
   feedLoopCycleCount,
   psychologistId,
@@ -159,6 +164,7 @@ export const rememberPsychologistsFeedReturnPosition = ({
   }
 
   const snapshot: PsychologistsFeedReturnSnapshot = {
+    userId,
     activeIndex: normalizedActiveIndex,
     createdAt: Date.now(),
     feedLoopCycleCount: Math.max(1, normalizedLoopCycleCount),

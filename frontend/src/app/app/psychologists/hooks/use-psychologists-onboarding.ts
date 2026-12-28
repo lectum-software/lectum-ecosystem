@@ -399,11 +399,7 @@ export const usePsychologistsOnboarding = ({
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
-      if (psychologists.length === 0) {
-        setFeedLoopCycleCount(PSYCHOLOGISTS_FEED_INITIAL_LOOP_CYCLES);
-        setActivePsychologistIndex(0);
-        return;
-      }
+      if (psychologists.length === 0) return;
 
       const slideCount = getPsychologistsFeedSlideCount(psychologists.length, feedLoopCycleCount);
 
