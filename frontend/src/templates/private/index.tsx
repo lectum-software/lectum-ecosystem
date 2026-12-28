@@ -521,7 +521,15 @@ const PrivateTemplateContent = ({
     </>
   ) : null;
 
-  if (isSessionLoading) {
+  // Session and registration resolve in sequence on a cold start. Keep one shell
+  // until both are ready, without mounting protected content before validation.
+  const isRegistrationLoading =
+    registrationBlocksPage &&
+    !addressCheck.isError &&
+    !shouldShowSessionError &&
+    !shouldRedirectToNeedReset;
+
+  if (isSessionLoading || isRegistrationLoading) {
     return (
       <>
         <NotificationManager />
@@ -604,8 +612,15 @@ const PrivateTemplateContent = ({
 
   if (registrationBlocksPage) {
     return (
-      <PageShell contentClassName="grid min-h-[55vh] place-items-center">
-        {addressCheck.isError ? (
+      <>
+        <NotificationManager />
+        <PageShell
+          contentClassName={cn(
+            "grid min-h-[55vh] place-items-center",
+            navigationAwarePageShellClassName,
+          )}
+          style={pageShellStyle}
+        >
           <InlineAlert title="Não foi possível conferir seu cadastro" variant="error">
             <button
               className="mt-3 text-primary underline"
@@ -618,10 +633,9 @@ const PrivateTemplateContent = ({
               Minha assinatura
             </Link>
           </InlineAlert>
-        ) : (
-          <LoadingState label="Verificando a próxima etapa do cadastro" />
-        )}
-      </PageShell>
+        </PageShell>
+        {navigationMarkup}
+      </>
     );
   }
 
