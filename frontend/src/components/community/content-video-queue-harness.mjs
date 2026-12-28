@@ -13,6 +13,16 @@ const modules = {
   "react-dom/client": productionModule("react-dom", "react-dom-client.production.js"),
   scheduler: productionModule("scheduler", "scheduler.production.js", domRequire),
   "@/api/req/posts": "exports.getPostContentVideos = (...args) => window.requestVideos(...args);",
+  "./use-adaptive-community-feed":
+    "exports.useAdaptiveCommunityFeed = (enabled,slug) => { window.adaptiveArgs={enabled,slug};return window.adaptive; };",
+  "@/components/content-preferences/use-content-exclusions":
+    "exports.useContentExclusions = () => ({ professionalIds: [], communityIds: [] });",
+  "@/components/analytics/distribution-observation-events":
+    "exports.markDistributionObservationFinished = id => window.passed.push(id);",
+  "./use-discussion-video-source": ts.transpileModule(
+    readFileSync(new URL("./use-discussion-video-source.ts", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText,
   "@/api/req/community": `
     exports.getCommunities = (...args) => window.requestCommunities(...args);
     exports.getCommunityPosts = (...args) => window.requestCommunityPosts(...args);
@@ -23,6 +33,14 @@ const modules = {
   ).outputText,
   "./content-video-queue-interactions": ts.transpileModule(
     readFileSync(new URL("./content-video-queue-interactions.ts", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText,
+  "./content-video-feed-selection": ts.transpileModule(
+    readFileSync(new URL("./content-video-feed-selection.ts", import.meta.url), "utf8"),
+    { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
+  ).outputText,
+  "./presentation-content-video": ts.transpileModule(
+    readFileSync(new URL("./presentation-content-video.ts", import.meta.url), "utf8"),
     { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } },
   ).outputText,
   "@/api/errors": ts.transpileModule(
@@ -57,6 +75,8 @@ export const harness = `
   const { createRoot } = require('react-dom/client');
   const { flushSync } = require('react-dom');
   const { useContentVideoQueue, contentVideoKey } = require('queue');
+  window.feedEntries = require('./content-video-feed-selection').feedVideoEntries;
+  window.discussionSource = require('./use-discussion-video-source').useDiscussionVideoSource;
   let root;
   let initial;
   let watchedVideoKeys;

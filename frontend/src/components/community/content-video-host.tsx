@@ -2,7 +2,8 @@
 
 import dynamic from "next/dynamic";
 import { usePathname, useRouter } from "next/navigation";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { useLearningGeneration } from "@/components/content-preferences/use-learning-generation";
 import { useAppSelector } from "@/hooks/redux";
 import { prepareReelsSoundOnOpen } from "@/lib/video-sound-preference";
 import {
@@ -41,25 +42,44 @@ export const ContentVideoHost = ({
   const router = useRouter();
   const scope = useContentVideoSource()?.mode ?? "root";
   const userId = useAppSelector((state) => state.user?.id) ?? "guest";
+  const generation = useLearningGeneration();
+  const previousGeneration = useRef(generation);
+  useEffect(() => {
+    const previous = previousGeneration.current;
+    previousGeneration.current = generation;
+    if (previous === "loading" || generation === "loading" || previous === generation) return;
+    if (JSON.parse(previous)[1] === JSON.parse(generation)[1]) return;
+    clearContentVideoHistory();
+    window.history.replaceState(
+      window.history.state,
+      "",
+      withoutContentVideoLink(window.location.href),
+    );
+    setRequest(null);
+  }, [generation]);
   useEffect(() => {
     void pathname;
-    const restore = () => {
+    const restore = (preserveOpen = false) => {
       const initial = readContentVideoLink(window.location.href);
       const owner = window.history.state?.lectumReelScope ?? "root";
-      setRequest(
-        initial
-          ? directLink || owner === scope
-            ? { initial }
-            : null
-          : readContentVideoHistory(scope, userId),
+      setRequest((current) =>
+        preserveOpen && current
+          ? current
+          : initial
+            ? directLink || owner === scope
+              ? { initial }
+              : null
+            : readContentVideoHistory(scope, userId),
       );
     };
+    const restoreHistory = () => restore();
+    const restoreVisiblePage = () => restore(true);
     restore();
-    window.addEventListener("popstate", restore);
-    window.addEventListener("pageshow", restore);
+    window.addEventListener("popstate", restoreHistory);
+    window.addEventListener("pageshow", restoreVisiblePage);
     return () => {
-      window.removeEventListener("popstate", restore);
-      window.removeEventListener("pageshow", restore);
+      window.removeEventListener("popstate", restoreHistory);
+      window.removeEventListener("pageshow", restoreVisiblePage);
     };
   }, [pathname, scope, userId, directLink]);
   return (

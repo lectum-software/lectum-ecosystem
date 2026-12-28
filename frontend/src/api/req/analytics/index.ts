@@ -1,6 +1,7 @@
 import { USER_COOKIE_AUTH_HEADERS } from "@/api/auth-cookie";
 import { callEndpoint } from "@/api/generator";
 import { handleReq } from "@/api/handle";
+import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
 import { getBearerToken } from "@/hooks/cookies/token";
 import { getPublicApiSource } from "@/utils/public-asset-sources";
 
@@ -164,6 +165,9 @@ export const updatePageViewDuration = async (id: string, body: PageViewDurationR
 };
 
 export const trackImportantAction = async (body: ImportantActionTrackingRequest) => {
+  if (body.measurement_allowed !== true || !hasInternalMeasurementConsent()) {
+    return { tracked: false } satisfies ImportantActionTrackingResponse;
+  }
   const handle = callEndpoint({
     route: "/api/public/analytics/action",
     method: "POST",

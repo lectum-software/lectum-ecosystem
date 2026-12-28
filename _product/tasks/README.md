@@ -2984,3 +2984,98 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 401 | [TASK-401 - Assinatura do usuario no teste gratis](TASK-401-user-referral-subscription.md) | Validada localmente; incidente de ativacao produtiva aberto |
 | 402 | [TASK-402 - Motivo explicito de autoindicacao no admin](TASK-402-admin-referral-cpf-conflict.md) | Validado localmente; publicacao pendente |
 | 403 | [TASK-403 - Verificacao de cadastro sem piscar](TASK-403-registration-navigation-cache.md) | Validada localmente; sem publicacao |
+| 404 | [TASK-404 - Cor do aviso de inelegibilidade](TASK-404-referral-warning-color.md) | Validada automaticamente; sem publicacao |
+| 405 | [TASK-405 - Confirmacao no primeiro contato pelo WhatsApp](TASK-405-first-whatsapp-confirmation.md) | Validada localmente; sem publicacao |
+| 406 | [TASK-406 - Distribuicao de videos e personalizacao](TASK-406-personalized-video-distribution.md) | Implementacao parcial local; integracao pendente |
+| 407 | [TASK-407 - Nucleo e largada persistente da distribuicao](TASK-407-distribution-initial-activation.md) | Validada localmente; sem ativacao |
+| 408 | [TASK-408 - Retencao e atribuicao pelo perfil](TASK-408-distribution-retention-attribution.md) | Validada localmente; integracao pendente |
+| 409 | [TASK-409 - Modal inicial e persistencia de temas](TASK-409-initial-theme-selection.md) | Integrada e validada localmente; release global pendente |
+| 410 | [TASK-410 - Evidencia minima de videos](TASK-410-video-evidence-policy.md) | Implementada localmente; integracao pendente |
+| 411 | [TASK-411 - Resultados confirmados persistentes](TASK-411-confirmed-distribution-results.md) | Concluida localmente, sem ativacao |
+| 412 | [TASK-412 - Peso inicial aprovado da suavizacao](TASK-412-approved-conversion-prior.md) | Validada localmente; integracao pendente |
+| 413 | [TASK-413 - Consumidor da fila no diretorio](TASK-413-directory-distribution.md) | Validada localmente; sem ativacao |
+| 414 | [TASK-414 - Ingresso persistente posterior a largada](TASK-414-distribution-newcomer-enrollment.md) | Validada localmente; sem ativacao |
+| 415 | [TASK-415 - Ingresso por publicacao e retomada](TASK-415-distribution-publication-entry.md) | Validada localmente; sem ativacao |
+| 416 | [TASK-416 - Retomada apos contato confirmado](TASK-416-distribution-contact-resume.md) | Validada localmente; consumidor de feed pendente |
+| 417 | [TASK-417 - Sequencia de destaques do feed nos reels](TASK-417-featured-feed-reels.md) | Validada localmente; sem publicacao |
+| 418 | [TASK-418 - Ordem da fila na discussao](TASK-418-discussion-queue-order.md) | Validada localmente; sem publicacao |
+| 419 | [TASK-419 - Candidatos do feed por profissional](TASK-419-feed-professional-candidates.md) | Validada localmente; consumidor adaptativo pendente |
+| 420 | [TASK-420 - Composicao da dobra com catalogo e fila](TASK-420-feed-batch-composition.md) | Validada localmente; integracao publica pendente |
+| 421 | [TASK-421 - Hierarquia de conversao na classificacao](TASK-421-conversion-ranking-hierarchy.md) | Validada localmente; integracao pendente |
+| 422 | [TASK-422 - Persistencia de exposicoes qualificadas](TASK-422-qualified-exposure-storage.md) | Validada localmente; coleta publica pendente |
+| 423 | [TASK-423 - Emissao e admissao de exposicoes](TASK-423-exposure-issuance-admission.md) | Validada localmente; integracao publica pendente |
+| 424 | [TASK-424 - Coletor de reproducao qualificada](TASK-424-browser-qualified-playback.md) | Validada localmente; conexao ao feed pendente |
+| 425 | [TASK-425 - Admissao HTTP de exposicoes](TASK-425-exposure-http-admission.md) | Validada localmente; desativada |
+| 426 | [TASK-426 - Transporte de exposicoes no navegador](TASK-426-exposure-browser-transport.md) | Validada localmente; emissor pendente |
+| 427 | [TASK-427 - Emissao de exposicoes nas entregas do feed](TASK-427-feed-exposure-emission.md) | Validada localmente; desativada |
+| 428 | [TASK-428 - Pesos aprovados dos sinais de video](TASK-428-approved-video-signal-weights.md) | Validada localmente; integracao pendente |
+| 429 | [TASK-429 - Retencao persistente por exposicao](TASK-429-retention-heartbeat-storage.md) | Validada localmente; desativada |
+| 430 | [TASK-430 - Retencao medida no navegador](TASK-430-browser-retention-evidence.md) | Validada localmente; desativada |
+| 431 | [TASK-431 - Consulta de evidencias reais de retencao](TASK-431-retention-evidence-cohorts.md) | Validada localmente; desativada |
+| 432 | [TASK-432 - Origem consistente do resultado unico](TASK-432-contact-result-source-consistency.md) | Validada localmente; desativada |
+| 433 | [TASK-433 - Atribuicao backend de video, perfil e contato](TASK-433-video-profile-contact-attribution.md) | Validada localmente; desativada |
+| 434 | [TASK-434 - Conexao frontend da origem de contatos por video](TASK-434-frontend-video-contact-attribution.md) | Validada localmente; desativada |
+| 435 | [TASK-435 - Consulta de conversao por video e contexto](TASK-435-conversion-evidence-cohorts.md) | Validada localmente; sem ativacao |
+| 436 | [TASK-436 - Conversao real na composicao interna do feed](TASK-436-feed-conversion-ranking.md) | Validada localmente; sem ativacao |
+| 437 | [TASK-437 - Evidencia de visitas ao perfil por video](TASK-437-profile-visit-evidence.md) | Validada localmente; sem ativacao |
+| 438 | [TASK-438 - Atribuicao confiavel das acoes auxiliares](TASK-438-video-action-attribution.md) | Validada localmente; sem ativacao |
+| 439 | [TASK-439 - Transporte das acoes auxiliares no frontend](TASK-439-video-action-frontend.md) | Validada localmente; sem ativacao |
+| 440 | [TASK-440 - Coorte conjunta de performance dos videos](TASK-440-video-performance-evidence.md) | Validada localmente; sem ativacao |
+| 441 | [TASK-441 - Interesse individual por entrega da dobra](TASK-441-batch-interest-evidence.md) | Validada localmente; sem ativacao |
+| 442 | [TASK-442 - Dobras internas com observacoes persistidas](TASK-442-observed-feed-batches.md) | Validada localmente; sem ativacao |
+| 443 | [TASK-443 - Estado persistido da dobra](TASK-443-persisted-feed-batch-state.md) | Validada localmente; sem ativacao |
+| 444 | [TASK-444 - Avanco interno da dobra persistida](TASK-444-persisted-feed-advance.md) | Validada localmente; sem ativacao |
+| 445 | [TASK-445 - Encerramento validado da observacao](TASK-445-feed-observation-close.md) | Validada localmente; sem ativacao |
+| 446 | [TASK-446 - Profissionais do feed resolvidos no servidor](TASK-446-server-feed-professionals.md) | Validada localmente; sem ativacao |
+| 447 | [TASK-447 - Transporte das dobras persistidas](TASK-447-feed-flow-transport.md) | Validada localmente; sem ativacao |
+| 448 | [TASK-448 - Preferencia persistida de profissional oculto](TASK-448-hidden-professional-preferences.md) | Validada localmente; sem ativacao |
+| 449 | [TASK-449 - Estado compartilhado de profissionais ocultos](TASK-449-hidden-professional-client.md) | Validada localmente; sem ativacao |
+| 450 | [TASK-450 - Conteudo publico das dobras adaptativas](TASK-450-feed-flow-presentation.md) | Validada localmente; sem ativacao |
+| 451 | [TASK-451 - Cliente do ciclo adaptativo](TASK-451-feed-flow-client.md) | Validada localmente; sem ativacao |
+| 452 | [TASK-452 - Controlador compartilhavel da dobra](TASK-452-feed-flow-controller.md) | Validada localmente; sem ativacao |
+| 453 | [TASK-453 - Integracao do ciclo adaptativo no frontend](TASK-453-adaptive-feed-integration.md) | Validada localmente; sem ativacao |
+| 454 | [TASK-454 - Continuacao adaptativa dos reels apos o post](TASK-454-post-reels-adaptive-continuation.md) | Validada localmente; sem ativacao |
+| 455 | [TASK-455 - Pergunta contextual de temas](TASK-455-contextual-theme-question.md) | Card integrado e validado localmente; sem ativacao, dependencias globais preservadas |
+| 456 | [TASK-456 - Temas explicitos da conta na selecao do feed](TASK-456-account-theme-feed-selection.md) | Validada localmente; sem ativacao |
+| 457 | [TASK-457 - Temas ocultados nas recomendacoes](TASK-457-hidden-theme-preferences.md) | Backend validado localmente; controles pendentes, sem ativacao |
+| 458 | [TASK-458 - Cliente de temas ocultados](TASK-458-hidden-theme-client.md) | Validada localmente; controles pendentes, sem ativacao |
+| 459 | [TASK-459 - Ocultacao de profissionais no fallback](TASK-459-hidden-professional-fallback.md) | Validada localmente; sem ativacao |
+| 460 | [TASK-460 - Preferencias de ocultacao do visitante](TASK-460-guest-content-exclusions.md) | Validada localmente; sem ativacao |
+| 461 | [TASK-461 - Aplicacao imediata das preferencias no feed](TASK-461-live-content-exclusions.md) | Validada localmente; sem ativacao |
+| 462 | [TASK-462 - Preferencias na consulta tradicional da comunidade](TASK-462-community-post-exclusions.md) | Validada localmente; sem ativacao |
+| 463 | [TASK-463 - Acoes de preferencia nos menus de conteudo](TASK-463-content-preference-menu-actions.md) | Validada localmente; sem ativacao |
+| 464 | [TASK-464 - Edicao explicita dos temas preferidos](TASK-464-edit-content-theme-preferences.md) | Validada localmente; sem ativacao |
+| 465 | [TASK-465 - Pagina de escolhas explicitas de conteudo](TASK-465-content-preferences-page.md) | Validada localmente; historico aprendido separado, sem ativacao |
+| 466 | [TASK-466 - Reinicio do aprendizado do funil](TASK-466-reset-personalized-feed-learning.md) | Backend validado localmente; interface pendente, sem ativacao |
+| 467 | [TASK-467 - Invalidacao de entregas encerradas](TASK-467-expired-feed-delivery.md) | Validada localmente; sem ativacao |
+| 468 | [TASK-468 - Limpeza do aprendizado pela interface](TASK-468-learning-reset-interface.md) | Validada localmente; sem ativacao |
+| 469 | [TASK-469 - Consolidacao diaria de desempenho](TASK-469-performance-history-snapshots.md) | Validada localmente; sem descarte ou ativacao |
+| 470 | [TASK-470 - Leitura historica sem dupla contagem](TASK-470-performance-history-reader.md) | Validada localmente; sem descarte ou ativacao |
+| 471 | [TASK-471 - Memoria minima de videos vistos e pulados](TASK-471-durable-video-memory.md) | Validada localmente; sem descarte ou ativacao |
+| 472 | [TASK-472 - Ordem pessoal sem excluir videos do catalogo](TASK-472-video-memory-ordering.md) | Validada localmente; sem ativacao |
+| 473 | [TASK-473 - Memoria entre superficies durante a rolagem](TASK-473-current-flow-video-memory.md) | Validada localmente; sem ativacao |
+| 474 | [TASK-474 - Fechamento de observacoes entre superficies](TASK-474-cross-surface-observation-close.md) | Validada localmente; sem ativacao |
+| 475 | [TASK-475 - Medicoes pendentes antes da selecao](TASK-475-feed-observation-barrier.md) | Validada localmente; sem ativacao |
+| 476 | [TASK-476 - Recarregamento com continuidade de interesse](TASK-476-feed-reload-continuity.md) | Validada localmente; sem ativacao |
+| 477 | [TASK-477 - Exploracao por escolhas persistidas](TASK-477-feed-exploration-selections.md) | Validada localmente; sem ativacao |
+| 478 | [TASK-478 - Continuidade entre visitas](TASK-478-feed-visit-continuity.md) | Validada localmente; sem ativacao |
+| 479 | [TASK-479 - Medicao da apresentacao](TASK-479-presentation-measurement.md) | Validada localmente; sem ativacao |
+| 480 | [TASK-480 - Selecao da apresentacao](TASK-480-presentation-feed-selection.md) | Validada localmente; sem ativacao |
+| 481 | [TASK-481 - Contrato da apresentacao](TASK-481-presentation-feed-contract.md) | Validada localmente; sem ativacao |
+| 482 | [TASK-482 - Apresentacao no feed e reels](TASK-482-presentation-feed-ui.md) | Validada localmente; sem ativacao |
+| 483 | [TASK-483 - Medicao da apresentacao por superficie](TASK-483-presentation-surface-measurement.md) | Validada localmente; sem ativacao |
+| 484 | [TASK-484 - Fechamento da escrita de exposicoes antigas](TASK-484-exposure-retention-boundary.md) | Validada localmente; sem descarte ou ativacao |
+| 485 | [TASK-485 - Consolidacao definitiva antes da retencao](TASK-485-finalized-performance-history.md) | Validada localmente; sem ativacao |
+| 486 | [TASK-486 - Preferencias de conteudo no modo reels](TASK-486-reels-content-preferences.md) | Validada localmente; sem ativacao |
+| 487 | [TASK-487 - Consentimento nas acoes de navegacao](TASK-487-navigation-measurement-consent.md) | Validada localmente; sem ativacao |
+| 488 | [TASK-488 - Medicao de videos dentro do post](TASK-488-post-video-measurement.md) | Validada localmente; sem ativacao |
+| 489 | [TASK-489 - Memoria na retomada da dobra carregada](TASK-489-loaded-feed-video-memory.md) | Validada localmente; sem ativacao |
+| 491 | [TASK-491 - Vaga limitada para tema aprendido](TASK-491-learned-theme-slot.md) | Validada localmente; sem ativacao |
+| 492 | [TASK-492 - Limpeza segura dos estados expirados](TASK-492-expired-feed-state-cleanup.md) | Validada localmente; sem ativacao |
+| 493 | [TASK-493 - Interesse entre telas na dobra carregada](TASK-493-cross-surface-interest.md) | Validada localmente; sem ativacao |
+| 494 | [TASK-494 - Acompanhamento interno de baixa conversao](TASK-494-low-conversion-monitoring.md) | Validada localmente; sem ativacao |
+| 495 | [TASK-495 - Acompanhamento de pulos rapidos](TASK-495-quick-skip-monitoring.md) | Validada localmente; sem ativacao |
+| 496 | [TASK-496 - Operacao segura de largada](TASK-496-distribution-activation-operation.md) | Validada localmente; sem ativacao |
+| 497 | [TASK-497 - Ensaio com videos publicos reais](TASK-497-production-content-local-rehearsal.md) | Validada localmente; sem publicacao |
+| 498 | [TASK-498 - Fila contextual sem medicao](TASK-498-contextual-feed-without-measurement.md) | Validada localmente; sem publicacao |
+| 499 | [TASK-499 - Espera estavel de sessao e cadastro](TASK-499-registration-loading-shell.md) | Validada localmente; sem publicacao |

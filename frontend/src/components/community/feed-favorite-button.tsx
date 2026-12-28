@@ -9,6 +9,7 @@ import { usePatient } from "@/api/callers/patient";
 import { loadFavoriteIds } from "@/api/callers/patient/favorite-ids";
 import type { CommunityAuthor } from "@/api/generator/types/community";
 import { captureFavoriteAction, getFavoritePsychologists } from "@/api/req/patient";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { FavoriteHeart } from "@/components/ui/favorite-heart";
 import { RelationshipButton } from "@/components/ui/relationship-button";
@@ -18,9 +19,11 @@ import { getCommunityAuthorDisplayName } from "@/utils/community-display";
 export const FeedFavoriteButton = ({
   author,
   heartClassName,
+  distributionExposureId,
 }: {
   author: CommunityAuthor;
   heartClassName?: string;
+  distributionExposureId?: string;
 }) => {
   const { id } = author;
   const name = getCommunityAuthorDisplayName(author);
@@ -65,8 +68,13 @@ export const FeedFavoriteButton = ({
       });
       return;
     }
+    const confirmAction = prepareDistributionVideoAction(
+      distributionExposureId,
+      "favoriteProfessional",
+    );
     favoritePsychologist.mutate(captureFavoriteAction(id), {
       onSuccess: (data) => {
+        void confirmAction(data.favorited === true);
         if (data.favorited) setConfirmation(confirmationKey);
       },
       onError: () => toast.error("Não foi possível favoritar. Tente novamente."),
@@ -74,6 +82,7 @@ export const FeedFavoriteButton = ({
   }, [
     author.favorite_available,
     author.read_only,
+    distributionExposureId,
     conversion,
     confirmationKey,
     confirming,

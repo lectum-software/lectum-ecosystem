@@ -1,4 +1,5 @@
-import type { ContentVideoSourceEntry } from "./content-video-context";
+import type { ContentVideoSourceEntry, PostContentVideoSourceEntry } from "./content-video-context";
+import type { PresentationVideoSourceEntry } from "./presentation-content-video";
 
 const validId = (value: string | null): value is string =>
   Boolean(value && value.length <= 250 && /^[a-zA-Z0-9:_-]+$/.test(value));
@@ -8,6 +9,7 @@ export function contentVideoHref(
   entry: ContentVideoSourceEntry & { videoId: string },
 ) {
   const url = new URL(href, "https://lectum.invalid");
+  if (entry.postId === null) return withoutContentVideoLink(href);
   if (entry.communitySlug && /^\/comunidades\/[^/]+\/publicacao\//.test(url.pathname))
     url.pathname = `/comunidades/${encodeURIComponent(entry.communitySlug)}/publicacao/${encodeURIComponent(entry.postId)}`;
   url.searchParams.set("reel", entry.videoId);
@@ -19,8 +21,12 @@ export function contentVideoHref(
 }
 
 export function contentVideoShareHref(
-  entry: ContentVideoSourceEntry & { videoId: string; communitySlug: string },
+  entry:
+    | (PostContentVideoSourceEntry & { videoId: string; communitySlug: string })
+    | (PresentationVideoSourceEntry & { videoId: string }),
 ) {
+  if (entry.postId === null)
+    return `/psicologos/${encodeURIComponent(entry.presentation.author.id)}`;
   return contentVideoHref(
     `/comunidades/${encodeURIComponent(entry.communitySlug)}/publicacao/${encodeURIComponent(entry.postId)}`,
     entry,

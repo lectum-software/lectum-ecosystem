@@ -16,13 +16,28 @@ import {
 } from "react";
 import { useFeedCommunityOptions, useInfiniteCommunityFeedPosts } from "@/api/callers/community";
 import type { CommunityFeedScope, CommunityPost } from "@/api/generator/types/community";
+import { markDistributionObservationFinished } from "@/components/analytics/distribution-observation-events";
 import {
   COMMUNITIES_PER_CAROUSEL,
   communityCarouselOffset,
 } from "@/components/community/community-recommendations";
 import { CommunityRecommendationsCarousel } from "@/components/community/community-recommendations-carousel";
+import {
+  feedDeliveryEntries,
+  feedVideoEntries,
+} from "@/components/community/content-video-feed-selection";
 import { ContentVideoScope } from "@/components/community/content-video-host";
+import { feedContentRows } from "@/components/community/feed-content-rows";
+import { FeedObservationBoundary } from "@/components/community/feed-observation-boundary";
+import { PresentationFeedCard } from "@/components/community/presentation-feed-card";
+import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
+import { filterContentPosts } from "@/components/content-preferences/content-exclusion-filter";
+import { ContextualThemeQuestion } from "@/components/content-preferences/contextual-theme-question";
+import { ThemeSelectionOnboarding } from "@/components/content-preferences/theme-selection-onboarding";
+import { useContentExclusions } from "@/components/content-preferences/use-content-exclusions";
+import { useHomeThemeOnboarding } from "@/components/content-preferences/use-home-theme-onboarding";
+import { useHomeThemeQuestion } from "@/components/content-preferences/use-home-theme-question";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -135,7 +150,27 @@ export const CommunityFeedLogic = ({
     [deferredSearch, scope, selectedCommunitySlug, variationSeed, sort, period],
   );
   const communitiesQuery = useFeedCommunityOptions();
-  const feed = useInfiniteCommunityFeedPosts(query, variationSeed > 0);
+  const themeOnboarding = useHomeThemeOnboarding(
+    pathname === "/" && !selectedCommunitySlug && !isPsychologistUser && !suppressPublishOnboarding,
+    currentUser?.id ?? null,
+  );
+  const exclusions = useContentExclusions(
+    sort === "featured" && scope === "all" && !deferredSearch,
+  );
+  const adaptive = useAdaptiveCommunityFeed(
+    themeOnboarding.ready &&
+      variationSeed > 0 &&
+      sort === "featured" &&
+      scope === "all" &&
+      !deferredSearch,
+    selectedCommunitySlug,
+    exclusions,
+  );
+  const feed = useInfiniteCommunityFeedPosts(
+    query,
+    themeOnboarding.ready && variationSeed > 0 && !adaptive.probing && !adaptive.active,
+    themeOnboarding.communityIds,
+  );
   const { shareLectumTarget } = useLectumShareDialog({
     onShared: (target) => {
       setShareFeedback(target.replyId ?? target.postId);
@@ -143,39 +178,84 @@ export const CommunityFeedLogic = ({
     },
   });
   const loadedPosts = useMemo(
-    () => flattenCommunityPostPages(feed.data?.pages),
-    [feed.data?.pages],
+    () =>
+      adaptive.active
+        ? adaptive.videos.flatMap((video) => (video.kind === "presentation" ? [] : [video.post]))
+        : filterContentPosts(
+            flattenCommunityPostPages(feed.data?.pages),
+            exclusions,
+            !selectedCommunitySlug,
+          ),
+    [adaptive.active, adaptive.videos, feed.data?.pages, exclusions, selectedCommunitySlug],
   );
   const replyTip = usePsychologistReplyTip(loadedPosts, JSON.stringify(query));
   const posts = loadedPosts;
-  const errorMessage = feed.isError ? resolveFeedError(feed.error) : null;
+  const rows = feedContentRows(posts, adaptive.active ? adaptive.videos : undefined);
+  const errorMessage = adaptive.active
+    ? adaptive.error
+      ? "Não foi possível carregar os próximos vídeos."
+      : null
+    : feed.isError
+      ? resolveFeedError(feed.error)
+      : null;
   const firstFeedPage = feed.data?.pages[0];
   const hasNoFollowedCommunities =
     scope === "following" && (firstFeedPage?.following_count ?? 0) === 0;
   const isInitialFeedLoading =
-    ((feed.isLoading || feed.isPending) && posts.length === 0) || replyTip.isPreparing;
+    !themeOnboarding.ready ||
+    adaptive.probing ||
+    (!adaptive.active && (feed.isLoading || feed.isPending) && posts.length === 0) ||
+    replyTip.isPreparing;
   const showRecommendations =
-    feed.isSuccess &&
+    (adaptive.active || feed.isSuccess) &&
     !isInitialFeedLoading &&
     !search.trim() &&
     !deferredSearch &&
     !selectedCommunitySlug;
   const recommendations = useCommunityRecommendations(showRecommendations);
-  const {
-    fetchNextPage: fetchNextFeedPage,
-    hasNextPage: hasNextFeedPage,
-    isFetching: isFetchingFeed,
-    isFetchingNextPage: isFetchingNextFeedPage,
-  } = feed;
+  const fetchNextFeedPage = adaptive.active ? adaptive.loadMore : feed.fetchNextPage;
+  const hasNextFeedPage = adaptive.active ? adaptive.hasNext : feed.hasNextPage;
+  const carouselPositions = useMemo(() => {
+    if (!showRecommendations || !recommendations.length) return [];
+    // Include the next known carousel even before its contents have been loaded.
+    return Array.from({ length: rows.length + (hasNextFeedPage ? 5 : 0) }, (_, index) => index)
+      .filter(
+        (index) => communityCarouselOffset(index, rows.length, hasNextFeedPage === false) !== null,
+      )
+      .map((index) => index + 1);
+  }, [showRecommendations, recommendations.length, rows.length, hasNextFeedPage]);
+  const { containerRef: themeQuestionContainerRef, question: themeQuestion } = useHomeThemeQuestion(
+    {
+      enabled:
+        pathname === "/" &&
+        adaptive.active &&
+        !isInitialFeedLoading &&
+        !selectedCommunitySlug &&
+        !isPsychologistUser &&
+        !suppressPublishOnboarding,
+      videos: adaptive.videos,
+      carouselPositions,
+    },
+  );
+  const isFetchingFeed = adaptive.active ? adaptive.loadingMore : feed.isFetching;
+  const isFetchingNextFeedPage = adaptive.active ? adaptive.loadingMore : feed.isFetchingNextPage;
   const loadMoreFeedPosts = useCallback(() => {
+    if (adaptive.active && adaptive.error) return;
     if (!hasNextFeedPage || isFetchingFeed || isFetchingNextFeedPage) return;
 
     void fetchNextFeedPage();
-  }, [fetchNextFeedPage, hasNextFeedPage, isFetchingFeed, isFetchingNextFeedPage]);
+  }, [
+    adaptive.active,
+    adaptive.error,
+    fetchNextFeedPage,
+    hasNextFeedPage,
+    isFetchingFeed,
+    isFetchingNextFeedPage,
+  ]);
   useCommunityFeedScrollRestoration({
     canLoadMore: Boolean(hasNextFeedPage),
     isLoadingMore: isFetchingNextFeedPage,
-    itemCount: posts.length,
+    itemCount: rows.length,
     onLoadMore: loadMoreFeedPosts,
     ready: !isInitialFeedLoading && !errorMessage,
   });
@@ -260,6 +340,7 @@ export const CommunityFeedLogic = ({
       navigationTheme="solidWhite"
       showHeader
     >
+      {themeOnboarding.props ? <ThemeSelectionOnboarding {...themeOnboarding.props} /> : null}
       <section className="mx-auto grid w-full max-w-[430px] grid-cols-1 gap-4 sm:max-w-2xl lg:max-w-[760px]">
         <header
           data-home-feed-header
@@ -313,6 +394,11 @@ export const CommunityFeedLogic = ({
         {errorMessage ? (
           <InlineAlert title="Feed indisponível" variant="error">
             {errorMessage}
+            {adaptive.active ? (
+              <Button onClick={() => void adaptive.loadMore()} variant="outline">
+                Tentar novamente
+              </Button>
+            ) : null}
           </InlineAlert>
         ) : null}
 
@@ -322,7 +408,7 @@ export const CommunityFeedLogic = ({
           </InlineAlert>
         ) : null}
 
-        {!isInitialFeedLoading && !errorMessage && posts.length === 0 ? (
+        {!isInitialFeedLoading && !errorMessage && rows.length === 0 ? (
           <EmptyState
             action={
               hasNoFollowedCommunities ? (
@@ -353,28 +439,56 @@ export const CommunityFeedLogic = ({
           />
         ) : null}
 
-        {!isInitialFeedLoading && posts.length > 0 ? (
+        {!isInitialFeedLoading && rows.length > 0 ? (
           <ContentVideoScope
             mode="feed"
-            entries={posts.map((post) => ({ postId: post.id }))}
+            selection="featured"
+            authoritative={adaptive.active}
+            revision={adaptive.active ? adaptive.revision : (feed.data?.pages.length ?? 0)}
+            entries={
+              adaptive.active ? feedDeliveryEntries(adaptive.videos) : feedVideoEntries(posts)
+            }
             hasNextPage={Boolean(hasNextFeedPage)}
             onLoadMore={() => fetchNextFeedPage()}
+            onVideoPassed={adaptive.active ? markDistributionObservationFinished : undefined}
           >
-            <div className="grid gap-4">
-              {posts.map((post, index) => {
+            <div ref={themeQuestionContainerRef} className="grid gap-4">
+              {rows.map(({ post, presentation, key, exposureId }, index) => {
                 const offset = communityCarouselOffset(
                   index,
-                  posts.length,
-                  feed.hasNextPage === false,
+                  rows.length,
+                  hasNextFeedPage === false,
                 );
                 return (
-                  <Fragment key={post.id}>
-                    <PostCard
-                      onShare={sharePost}
-                      post={post}
-                      replyTipTarget={post.id === replyTip.targetPostId}
-                      onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
-                    />
+                  <Fragment key={key}>
+                    <div data-theme-feed-position={index + 1}>
+                      <FeedObservationBoundary exposureId={exposureId}>
+                        {presentation ? (
+                          <PresentationFeedCard delivery={presentation} />
+                        ) : post ? (
+                          <PostCard
+                            onShare={sharePost}
+                            post={post}
+                            replyTipTarget={post.id === replyTip.targetPostId}
+                            onOpen={
+                              post.id === replyTip.targetPostId ? replyTip.dismiss : undefined
+                            }
+                          />
+                        ) : null}
+                      </FeedObservationBoundary>
+                    </div>
+                    {adaptive.active &&
+                    themeQuestion &&
+                    themeQuestion?.afterContentId === exposureId ? (
+                      <ContextualThemeQuestion
+                        key={themeQuestion.key}
+                        communityName={themeQuestion.communityName}
+                        canShow={themeQuestion.canShow}
+                        claim={themeQuestion.claim}
+                        onAccept={themeQuestion.onAccept}
+                        isCurrent={themeQuestion.isCurrent}
+                      />
+                    ) : null}
                     {showRecommendations && offset !== null ? (
                       <CommunityRecommendationsCarousel
                         communities={recommendations.slice(
@@ -390,7 +504,10 @@ export const CommunityFeedLogic = ({
           </ContentVideoScope>
         ) : null}
 
-        {feed.isFetching && !feed.isFetchingNextPage && !isInitialFeedLoading ? (
+        {!adaptive.active &&
+        feed.isFetching &&
+        !feed.isFetchingNextPage &&
+        !isInitialFeedLoading ? (
           <LoadingState label="Atualizando feed" />
         ) : null}
 

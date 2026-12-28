@@ -12,9 +12,12 @@ import {
 } from "./lectum-share-media/native-share.ts";
 import { getPreviewSourceBodyHeight, wrapPreviewSourceText } from "./lectum-share-preview-text.ts";
 
-const { createLectumShareVideoDownloadTarget, shouldHideReplyQuestion } = await import(
-  "./lectum-share-target.ts"
-);
+const {
+  createLectumShareVideoDownloadTarget,
+  createLectumShareLinkTarget,
+  createLectumShareVideoTarget,
+  shouldHideReplyQuestion,
+} = await import("./lectum-share-target.ts");
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === "next/image") {
@@ -30,6 +33,37 @@ registerHooks({
 const { LectumSharePreviewArt } = await import(
   "../components/community/lectum-share-download-dialog.tsx"
 );
+
+test("share origins preserve the selected reply and never leak into public URLs", () => {
+  const post = {
+    id: "post",
+    title: "Tema",
+    community: { slug: "tema" },
+    distribution_exposure_id: "post-delivery",
+  };
+  const original = createLectumShareLinkTarget(post);
+  assert.equal(original.distributionExposureId, "post-delivery");
+  const reply = {
+    id: "reply",
+    author: { role: "psicologo", name: "Ana" },
+    media_type: "video",
+    media_url: "/video.mp4",
+    distribution_exposure_id: "reply-delivery",
+  };
+  const selected = createLectumShareVideoTarget(post, reply);
+  assert.equal(selected.distributionExposureId, "reply-delivery");
+  assert.equal(
+    createLectumShareVideoTarget(post, { ...reply, distribution_exposure_id: undefined })
+      .distributionExposureId,
+    undefined,
+  );
+  assert.equal(
+    createLectumShareLinkTarget(post, { replyId: "reply" }).distributionExposureId,
+    undefined,
+  );
+  assert.doesNotMatch(selected.shareUrl, /delivery/);
+  assert.doesNotMatch(original.shareUrl, /delivery/);
+});
 
 test("preview clips rounded corners and keeps full caption cues", () => {
   const dialog = readFileSync(

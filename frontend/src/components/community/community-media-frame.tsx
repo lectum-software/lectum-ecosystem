@@ -9,6 +9,7 @@ import {
   type ReactNode,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -16,6 +17,7 @@ import {
   type ContentVideoWatchTrackingTarget,
   useContentVideoWatchTracking,
 } from "@/components/analytics/content-video-watch-tracker";
+import { usePresentationExposureTracking } from "@/components/analytics/use-presentation-exposure-tracking";
 import { useCommunityVideoAutoplay } from "@/components/community/community-feed-video-autoplay";
 import { CommunityWhatsAppCta } from "@/components/community/community-whatsapp-cta";
 import { VerticalVideoPlayer } from "@/components/ui/vertical-video-player";
@@ -25,6 +27,7 @@ import { isPublicMediaUrl, resolvePublicMediaUrl } from "@/utils/media";
 import { isVideoAssetReference } from "@/utils/video-stream";
 import { createVideoPosterObjectUrl } from "@/utils/video-thumbnail";
 import { useContentVideoLauncher, useContentVideoPost } from "./content-video-context";
+import type { PresentationVideoSourceEntry } from "./presentation-content-video";
 import { useVideoContactReveal } from "./use-video-contact-reveal";
 
 export type CommunityMediaFrameVariant = "post" | "detail" | "reply";
@@ -250,6 +253,7 @@ type CommunityMediaBlockProps = {
   alt: string;
   afterMedia?: ReactNode;
   analyticsTarget?: ContentVideoWatchTrackingTarget;
+  presentationEntry?: PresentationVideoSourceEntry;
   className?: string;
   enableCommunityAutoplay?: boolean;
   enableFeedAutoplay?: boolean;
@@ -271,6 +275,7 @@ export const CommunityMediaBlock = ({
   alt,
   afterMedia,
   analyticsTarget,
+  presentationEntry,
   className,
   enableCommunityAutoplay = false,
   enableFeedAutoplay = false,
@@ -292,7 +297,7 @@ export const CommunityMediaBlock = ({
   const reelsPostId =
     videoPost?.postId ?? (analyticsTarget?.targetType === "post" ? analyticsTarget.targetId : null);
   const canOpenReels = Boolean(
-    launchVideo && reelsPostId && analyticsTarget && !videoPost?.disabled,
+    launchVideo && (presentationEntry || (reelsPostId && analyticsTarget)) && !videoPost?.disabled,
   );
   const normalizedMediaType = normalizeCommunityMediaType(mediaType);
   const resolvedUrl = mediaUrl ? resolvePublicMediaUrl(mediaUrl) : null;
@@ -322,6 +327,20 @@ export const CommunityMediaBlock = ({
         }
       : null,
   );
+  const handlePresentationVideoReady = usePresentationExposureTracking(
+    presentationEntry?.distributionExposureId,
+  );
+  const measurement = useRef([handleVideoElementReady, handlePresentationVideoReady]);
+  useLayoutEffect(() => {
+    const next = [handleVideoElementReady, handlePresentationVideoReady];
+    next.forEach((observe, index) => {
+      if (measurement.current[index] === observe) return;
+      measurement.current[index](null);
+      if (inlineVideoRef.current) observe(inlineVideoRef.current);
+    });
+    // Measurement changes must not re-register autoplay or clear a manual pause.
+    measurement.current = next;
+  }, [handleVideoElementReady, handlePresentationVideoReady]);
   const {
     handleVideoElementReady: handleCommunityVideoElementReady,
     onSoundEnabledChange: handleCommunitySoundEnabledChange,
@@ -331,10 +350,12 @@ export const CommunityMediaBlock = ({
     (video: HTMLVideoElement | null) => {
       inlineVideoRef.current = video;
       handleContactVideoReady(video);
-      handleVideoElementReady(video);
+      measurement.current.forEach((observe) => {
+        observe(video);
+      });
       handleCommunityVideoElementReady(video);
     },
-    [handleCommunityVideoElementReady, handleVideoElementReady, handleContactVideoReady],
+    [handleCommunityVideoElementReady, handleContactVideoReady],
   );
   const [detectedMedia, setDetectedMedia] = useState<{
     height?: number | null;
@@ -443,12 +464,21 @@ export const CommunityMediaBlock = ({
   if (normalizedMediaType === "video") {
     const openReels = canOpenReels
       ? () => {
+          if (presentationEntry) {
+            launchVideo?.({
+              initial: presentationEntry,
+              initialTime: inlineVideoRef.current?.currentTime ?? 0,
+            });
+            inlineVideoRef.current?.pause();
+            return;
+          }
           if (!reelsPostId || !analyticsTarget) return;
           launchVideo?.({
             initial: {
               postId: reelsPostId,
               mediaUrl,
               replyId: analyticsTarget.targetType === "reply" ? analyticsTarget.targetId : null,
+              distributionExposureId: analyticsTarget.distributionExposureId ?? undefined,
             },
             initialTime: inlineVideoRef.current?.currentTime ?? 0,
           });

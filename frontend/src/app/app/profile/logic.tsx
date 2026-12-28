@@ -15,6 +15,7 @@ import {
   LogOut,
   MessagesSquare,
   Moon,
+  SlidersHorizontal,
   Smartphone,
   TriangleAlert,
   UsersRound,
@@ -295,6 +296,11 @@ export const ProfileLogic = () => {
             : []),
         ]
       : [{ href: "/app/avaliacoes", icon: ReviewsIcon, label: "Minhas Avaliações" }]),
+    {
+      href: "/app/perfil/preferencias-de-conteudo",
+      icon: SlidersHorizontal,
+      label: "Preferências de conteúdo",
+    },
     { href: "/app/configuracoes/conta", icon: Lock, label: "E-mail e Senha" },
     { href: "/app/ajuda", icon: CircleHelp, label: "Ajuda e Feedback" },
     {

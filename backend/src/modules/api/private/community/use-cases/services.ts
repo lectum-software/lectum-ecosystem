@@ -5,6 +5,7 @@ import { notifyNewCommunityPost } from "@/main/notification/domain-events";
 import { userActionCommitted } from "@/modules/marketing/user-events";
 import { resolveReadyOwnedVideoAssetReference } from "@/modules/video-assets/service";
 import { videoStreamUploadRequired } from "@/modules/video-assets/upload-policy";
+import { enrollDistributionPublicationSafely } from "@/modules/video-distribution/publication-entry-service";
 import { canAttachCommunityMedia } from "@/utils/community-media-entitlement";
 import { type ModerationResult, moderatePatientText } from "@/utils/content-moderation";
 import {
@@ -78,7 +79,7 @@ export const feed = async (data: ICommunityFeedDTO) => {
   const res = await repository.feed(data);
 
   return {
-    status: 200,
+    status: 200 as const,
     ...msg("index", {}),
     data: res,
   };
@@ -215,7 +216,7 @@ export const posts = async (data: ICommunityPostsDTO) => {
 
   if (!res) {
     return {
-      status: 404,
+      status: 404 as const,
       ...error("not_found", {
         model: "community",
       }),
@@ -223,7 +224,7 @@ export const posts = async (data: ICommunityPostsDTO) => {
   }
 
   return {
-    status: 200,
+    status: 200 as const,
     ...msg("index", {}),
     data: res,
   };
@@ -419,6 +420,9 @@ export const createPost = async (data: ICommunityCreatePostDTO, observedSource?:
       sourceUrl: observedSource?.(),
     }));
   }
+
+  if (data.auth.role === "psicologo")
+    await enrollDistributionPublicationSafely({ kind: "post", id: res.id });
 
   if (moderation?.decision === "allow_sensitive") {
     await recordContentModerationEvent({

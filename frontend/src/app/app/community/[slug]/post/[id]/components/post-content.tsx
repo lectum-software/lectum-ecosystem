@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import type { PostDetail, PostReply } from "@/api/generator/types/posts";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
 import { CommunityActionBar } from "@/components/community/community-action-bar";
 import { CommunityMediaBlock } from "@/components/community/community-media-frame";
 import {
@@ -50,12 +51,14 @@ export const AuthorAvatar = ({
   author,
   href,
   onProfileClick,
+  onNavigate,
   size = "md",
 }: {
   anonymous?: boolean;
   author: PostDetail["author"] | PostReply["author"];
   href?: string;
   onProfileClick?: MouseEventHandler<HTMLAnchorElement>;
+  onNavigate?: () => void;
   size?: "xs" | "sm" | "md" | "reply";
 }) => {
   const sizeClass =
@@ -118,6 +121,7 @@ export const AuthorAvatar = ({
       className="shrink-0 cursor-pointer rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/25"
       href={href}
       onClick={onProfileClick}
+      onNavigate={onNavigate}
     >
       {avatar}
     </Link>
@@ -217,6 +221,9 @@ export const PostHeader = ({
           anonymous={isAnonymousPatient}
           author={post.author}
           href={psychologistProfileHref}
+          onNavigate={() =>
+            recordDistributionProfileEntry(post.author.id, post.distribution_exposure_id)
+          }
         />
         <div className="grid min-w-0 flex-1 gap-0.5">
           <div className="flex min-w-0 items-center gap-x-2">
@@ -225,6 +232,9 @@ export const PostHeader = ({
                 <Link
                   className="min-w-[4ch] truncate text-sm font-black leading-tight text-foreground no-underline transition hover:text-foreground hover:no-underline"
                   href={psychologistProfileHref}
+                  onNavigate={() =>
+                    recordDistributionProfileEntry(post.author.id, post.distribution_exposure_id)
+                  }
                 >
                   {authorDisplayName}
                 </Link>
@@ -238,7 +248,10 @@ export const PostHeader = ({
               ) : null}
               {isPsychologistPost ? (
                 <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                  <FeedFavoriteButton author={post.author} />
+                  <FeedFavoriteButton
+                    author={post.author}
+                    distributionExposureId={post.distribution_exposure_id}
+                  />
                 </span>
               ) : null}
               <OriginalPostCommunityLink
@@ -251,6 +264,9 @@ export const PostHeader = ({
             <Link
               className="w-fit text-[11px] font-semibold leading-tight text-muted no-underline transition hover:text-muted hover:no-underline"
               href={psychologistProfileHref}
+              onNavigate={() =>
+                recordDistributionProfileEntry(post.author.id, post.distribution_exposure_id)
+              }
             >
               <MentorAuthorMeta
                 authorId={post.author.role === "psicologo" ? post.author.id : undefined}
@@ -305,6 +321,7 @@ export const PostBody = ({
       psychologist={toCommunityWhatsAppIdentity(post.author)}
       stopPropagation
       trackingContext={{
+        distributionExposureId: post.distribution_exposure_id,
         pageKind: "community_post",
         path: postHref,
         targetId: post.id,
@@ -344,7 +361,13 @@ export const PostBody = ({
         <CommunityMediaBlock
           alt={post.title}
           analyticsTarget={
-            displayMediaType === "video" ? { targetId: post.id, targetType: "post" } : undefined
+            displayMediaType === "video"
+              ? {
+                  targetId: post.id,
+                  targetType: "post",
+                  distributionExposureId: post.distribution_exposure_id,
+                }
+              : undefined
           }
           className="mt-3"
           enableCommunityAutoplay
@@ -442,6 +465,9 @@ export const ThreadOriginalPostCard = ({ post }: { post: PostDetail }) => {
             anonymous={isAnonymousPatient}
             author={post.author}
             href={psychologistProfileHref}
+            onNavigate={() =>
+              recordDistributionProfileEntry(post.author.id, post.distribution_exposure_id)
+            }
             size="sm"
           />
           <div className="grid min-w-0 flex-1 gap-0.5">
@@ -451,6 +477,9 @@ export const ThreadOriginalPostCard = ({ post }: { post: PostDetail }) => {
                   <Link
                     className="min-w-[4ch] truncate text-sm font-black leading-tight text-foreground no-underline transition hover:text-foreground hover:no-underline"
                     href={psychologistProfileHref}
+                    onNavigate={() =>
+                      recordDistributionProfileEntry(post.author.id, post.distribution_exposure_id)
+                    }
                   >
                     {authorDisplayName}
                   </Link>
@@ -464,7 +493,10 @@ export const ThreadOriginalPostCard = ({ post }: { post: PostDetail }) => {
                 ) : null}
                 {isPsychologistPost ? (
                   <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                    <FeedFavoriteButton author={post.author} />
+                    <FeedFavoriteButton
+                      author={post.author}
+                      distributionExposureId={post.distribution_exposure_id}
+                    />
                   </span>
                 ) : null}
                 <OriginalPostCommunityLink
@@ -509,7 +541,13 @@ export const ThreadOriginalPostCard = ({ post }: { post: PostDetail }) => {
           <CommunityMediaBlock
             alt={post.title}
             analyticsTarget={
-              displayMediaType === "video" ? { targetId: post.id, targetType: "post" } : undefined
+              displayMediaType === "video"
+                ? {
+                    targetId: post.id,
+                    targetType: "post",
+                    distributionExposureId: post.distribution_exposure_id,
+                  }
+                : undefined
             }
             className="mt-3"
             enableCommunityAutoplay
@@ -559,6 +597,7 @@ export const PostVoteBar = ({
           psychologist={toCommunityWhatsAppIdentity(post.author)}
           stopPropagation
           trackingContext={{
+            distributionExposureId: post.distribution_exposure_id,
             pageKind: "community_post",
             path: `/comunidades/${post.community.slug}/publicacao/${post.id}`,
             targetId: post.id,

@@ -7,6 +7,14 @@ export const SIGNUP_TIME_KEY = "lectum.prompts.discovery_active_ms";
 export const communityTimeKey = (identity: string) =>
   `lectum.prompts.community_active_ms:${identity}`;
 let communityTipOpen = false;
+const navigationGuards = new Set<() => boolean>();
+export const canShowNavigationPrompt = () => [...navigationGuards].every((guard) => guard());
+export const registerNavigationPromptGuard = (guard: () => boolean) => {
+  navigationGuards.add(guard);
+  return () => {
+    navigationGuards.delete(guard);
+  };
+};
 
 const read = (key: string) => {
   try {
@@ -30,6 +38,7 @@ export const canShowAutomaticSignup = (elapsedMs: number, now = Date.now()) => {
   const closedAt = read(TIP_CLOSED_KEY);
   return (
     elapsedMs >= SIGNUP_DELAY_MS &&
+    canShowNavigationPrompt() &&
     !communityTipOpen &&
     (closedAt === 0 || now - closedAt >= BETWEEN_PROMPTS_MS)
   );

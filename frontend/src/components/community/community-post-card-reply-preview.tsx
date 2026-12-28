@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type ComponentProps, useState } from "react";
 import type { PostListPost, PostProfessionalReply } from "@/api/generator/types/posts";
 import { useContentAttentionTracking } from "@/components/analytics/content-attention-tracker";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
 import {
   CommunityMediaBlock,
   type CommunityMediaOverlayAction,
@@ -37,7 +38,7 @@ export const ProfessionalReplyPreview = ({
   reply,
   showWhatsappCta = true,
 }: {
-  community: { slug: string; name: string; category: string | null };
+  community: { id?: string; slug: string; name: string; category: string | null };
   overlayAction?: CommunityMediaOverlayAction;
   postHref?: string;
   presentation?: "default" | "feed";
@@ -59,6 +60,8 @@ export const ProfessionalReplyPreview = ({
 
   const isFeedPresentation = presentation === "feed";
   const profileHref = `/psicologos/${reply.author.id}`;
+  const onProfileNavigate = () =>
+    recordDistributionProfileEntry(reply.author.id, reply.distribution_exposure_id);
   const authorDisplayName = getCommunityAuthorDisplayName(reply.author);
   const featuredBadge = reply.author.featured_badge;
   const whatsappCta =
@@ -68,6 +71,7 @@ export const ProfessionalReplyPreview = ({
         className={cn(!reply.media_url && !isFeedPresentation && "mt-3")}
         psychologist={toCommunityWhatsAppIdentity(reply.author)}
         trackingContext={{
+          distributionExposureId: reply.distribution_exposure_id,
           pageKind: "community_post",
           path: postHref,
           targetId: reply.id,
@@ -97,6 +101,7 @@ export const ProfessionalReplyPreview = ({
             <AuthorAvatar
               avatar={reply.author.avatar}
               href={profileHref}
+              onNavigate={onProfileNavigate}
               name={authorDisplayName}
               size="lg"
             />
@@ -106,6 +111,7 @@ export const ProfessionalReplyPreview = ({
                   <Link
                     className="min-w-0 truncate text-sm font-black leading-tight text-foreground no-underline transition hover:text-foreground hover:no-underline"
                     href={profileHref}
+                    onNavigate={onProfileNavigate}
                   >
                     {authorDisplayName}
                   </Link>
@@ -116,17 +122,25 @@ export const ProfessionalReplyPreview = ({
                     />
                   ) : null}
                   <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                    <FeedFavoriteButton author={reply.author} />
+                    <FeedFavoriteButton
+                      author={reply.author}
+                      distributionExposureId={reply.distribution_exposure_id}
+                    />
                   </span>
                   <CaptionOverflowMenu
                     reference={reply.media_type === "video" ? reply.media_url : null}
                     authorId={reply.author.id}
+                    preferenceContext={{
+                      professionalId: reply.author.id,
+                      communityId: community.id,
+                    }}
                   />
                 </span>
               </div>
               <Link
                 className="min-w-0 cursor-pointer text-[11px] font-medium leading-[1.15] text-muted no-underline transition hover:text-muted hover:no-underline"
                 href={profileHref}
+                onNavigate={onProfileNavigate}
               >
                 <MentorAuthorMeta
                   authorId={reply.author.role === "psicologo" ? reply.author.id : undefined}
@@ -158,7 +172,11 @@ export const ProfessionalReplyPreview = ({
               alt="Mídia da resposta profissional"
               analyticsTarget={
                 reply.media_type === "video"
-                  ? { targetId: reply.id, targetType: "reply" }
+                  ? {
+                      targetId: reply.id,
+                      targetType: "reply",
+                      distributionExposureId: reply.distribution_exposure_id,
+                    }
                   : undefined
               }
               className="mt-3"
@@ -189,6 +207,7 @@ export const ProfessionalReplyPreview = ({
         <AuthorAvatar
           avatar={reply.author.avatar}
           href={profileHref}
+          onNavigate={onProfileNavigate}
           name={authorDisplayName}
           size="lg"
         />
@@ -203,6 +222,7 @@ export const ProfessionalReplyPreview = ({
               <Link
                 className="min-w-0 truncate text-sm font-black leading-tight text-foreground no-underline transition hover:text-foreground hover:no-underline"
                 href={profileHref}
+                onNavigate={onProfileNavigate}
               >
                 {authorDisplayName}
               </Link>
@@ -210,17 +230,22 @@ export const ProfessionalReplyPreview = ({
                 <VerifiedBadgeIcon className="h-3 w-3 shrink-0" aria-label="Perfil verificado" />
               ) : null}
               <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                <FeedFavoriteButton author={reply.author} />
+                <FeedFavoriteButton
+                  author={reply.author}
+                  distributionExposureId={reply.distribution_exposure_id}
+                />
               </span>
               <CaptionOverflowMenu
                 reference={reply.media_type === "video" ? reply.media_url : null}
                 authorId={reply.author.id}
+                preferenceContext={{ professionalId: reply.author.id, communityId: community.id }}
               />
             </span>
           </div>
           <Link
             className="w-fit text-[11px] font-medium leading-[1.15] text-muted no-underline transition hover:text-muted hover:no-underline"
             href={profileHref}
+            onNavigate={onProfileNavigate}
           >
             <MentorAuthorMeta
               authorId={reply.author.role === "psicologo" ? reply.author.id : undefined}
@@ -255,7 +280,13 @@ export const ProfessionalReplyPreview = ({
         <CommunityMediaBlock
           alt={reply.title ?? "Mídia da resposta profissional"}
           analyticsTarget={
-            reply.media_type === "video" ? { targetId: reply.id, targetType: "reply" } : undefined
+            reply.media_type === "video"
+              ? {
+                  targetId: reply.id,
+                  targetType: "reply",
+                  distributionExposureId: reply.distribution_exposure_id,
+                }
+              : undefined
           }
           className="mt-3"
           footer={whatsappCta}

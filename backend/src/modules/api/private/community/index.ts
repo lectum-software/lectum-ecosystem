@@ -5,6 +5,8 @@ import { createMultipartChunkMiddleware } from "@/config/multer/multipart-chunk"
 import { PUBLIC_MULTIPART_CHUNK_BYTES } from "@/config/multer/public-multipart";
 import { uploadConcurrencyMiddleware } from "@/config/multer/upload-concurrency";
 import privateAuth from "@/modules/api/middlewares/_auth";
+import { guardMeasurementIdentity } from "@/modules/marketing/internal-measurement";
+import { distributionFeedFlowRoutes } from "./feed-flow";
 import {
   abortPostMediaMultipartUpload,
   authorizePostMediaUpload,
@@ -22,6 +24,9 @@ import {
   uploadPostMedia,
   uploadPostMediaMultipartPart,
 } from "./use-cases/controller";
+import { createExplicitCommunityPostsHandler } from "./use-cases/explicit-community-posts";
+import { createExplicitThemeFeedHandler } from "./use-cases/explicit-theme-feed";
+import { createFeedDeliveryHandler } from "./use-cases/feed-delivery";
 import {
   createPostValidator,
   feedValidator,
@@ -36,8 +41,15 @@ import {
   suggestionValidator,
   topMentorsValidator,
 } from "./validator";
+import {
+  communityDeliveryValidator,
+  explicitCommunityPostsValidator,
+  explicitThemeFeedValidator,
+  feedDeliveryValidator,
+} from "./validator/feed-delivery";
 
 const routes = Router();
+routes.use("/feed/distribution", distributionFeedFlowRoutes());
 const postMediaMultipartChunkMiddleware = createMultipartChunkMiddleware({
   maxFileSizeMb: PUBLIC_MULTIPART_CHUNK_BYTES / (1024 * 1024),
   scope: "community_post_media",
@@ -45,6 +57,21 @@ const postMediaMultipartChunkMiddleware = createMultipartChunkMiddleware({
 
 routes.get("", indexValidator, index);
 routes.get("/feed/posts", feedValidator, feed);
+routes.post(
+  "/feed/preferences",
+  (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
+  },
+  explicitThemeFeedValidator,
+  createExplicitThemeFeedHandler(),
+);
+routes.post(
+  "/feed/delivery",
+  guardMeasurementIdentity,
+  feedDeliveryValidator,
+  createFeedDeliveryHandler("feed"),
+);
 routes.get("/top-mentors", topMentorsValidator, topMentors);
 routes.post("/suggestions", privateAuth, suggestionValidator, suggest);
 routes.post("/:slug/members", privateAuth, membershipValidator, follow);
@@ -90,6 +117,17 @@ routes.post(
 );
 routes.post("/:slug/posts", privateAuth, createPostValidator, createPost);
 routes.get("/:slug/posts", postsValidator, posts);
+routes.post(
+  "/:slug/posts/preferences",
+  explicitCommunityPostsValidator,
+  createExplicitCommunityPostsHandler(),
+);
+routes.post(
+  "/:slug/posts/delivery",
+  guardMeasurementIdentity,
+  communityDeliveryValidator,
+  createFeedDeliveryHandler("community"),
+);
 routes.get("/:slug", showValidator, show);
 
 export default routes;

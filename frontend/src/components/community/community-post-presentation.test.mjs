@@ -137,8 +137,11 @@ test("feed hides saved count and decorative post icon, keeping favorite but no f
   );
   assert.doesNotMatch(source, /FileText|count: saveSnapshot.saves/);
   assert.doesNotMatch(source, /CommunityFollowToggle|CommunityFollowButton/);
-  assert.match(source, /FeedFavoriteButton author=\{reply.author\}/);
-  assert.match(source, /isPsychologistPost \? <FeedFavoriteButton author=\{post.author\}/);
+  assert.match(source, /FeedFavoriteButton\s+author=\{reply.author\}/);
+  assert.match(
+    source,
+    /isPsychologistPost\s*\?\s*\(?\s*<FeedFavoriteButton\s+author=\{post.author\}/,
+  );
   const html = renderToStaticMarkup(
     createElement(CommunityActionBar, {
       upvotesCount: 1,

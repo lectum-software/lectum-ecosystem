@@ -25,7 +25,7 @@ test("WhatsApp measures only after successful contact verification and fresh con
     new URL("../psychologists/psychologist-whatsapp-redirect-button.tsx", import.meta.url),
     "utf8",
   );
-  const verification = source.indexOf("await tracking.mutateAsync()");
+  const verification = source.indexOf("await tracking.mutateAsync(true)");
   const consent = source.indexOf(
     "const measurementAllowed = allowedAtStart && hasInternalMeasurementConsent()",
   );

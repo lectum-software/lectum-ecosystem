@@ -1,6 +1,7 @@
 import { msg } from "@/helpers/translate";
 import prisma from "@/infra/database/prisma";
 import { notifyNewPostReply } from "@/main/notification/domain-events";
+import { enrollDistributionPublicationSafely } from "@/modules/video-distribution/publication-entry-service";
 import { type ModerationResult, moderatePatientText } from "@/utils/content-moderation";
 import {
   findModerationPostContext,
@@ -150,6 +151,8 @@ export const createReply = async (data: IPostCreateReplyDTO) => {
   });
 
   if (res.kind === "ok") {
+    if (data.auth.role === "psicologo")
+      await enrollDistributionPublicationSafely({ kind: "reply", id: res.data.id });
     if (moderation?.decision === "allow_sensitive") {
       await recordContentModerationEvent({
         authorId: data.auth.id!,

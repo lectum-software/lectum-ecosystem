@@ -84,7 +84,11 @@ test("sessao conserva seed em remount e renova somente no refresh", async () => 
     "utf8",
   );
   assert.match(view, /seed: variationSeed \|\| undefined/);
-  assert.match(view, /useInfiniteCommunityFeedPosts\(query, variationSeed > 0\)/);
+  assert.match(
+    view,
+    /useInfiniteCommunityFeedPosts\(\s*query,\s*themeOnboarding.ready && variationSeed > 0 && !adaptive.probing && !adaptive.active/,
+  );
+  assert.match(view, /useAdaptiveCommunityFeed\(/);
   assert.match(view, /const posts = loadedPosts/);
 });
 

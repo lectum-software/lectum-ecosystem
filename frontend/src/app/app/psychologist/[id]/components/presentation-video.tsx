@@ -6,6 +6,7 @@ import type {
   DirectoryPsychologistVideoWatchPayload,
 } from "@/api/generator/types/directory";
 import { documentHasUserAttention } from "@/components/analytics/attention";
+import { usePresentationDelivery } from "@/components/analytics/use-presentation-delivery";
 import { useCommunityVideoAutoplay } from "@/components/community/community-feed-video-autoplay";
 import { CommunityWhatsAppCta } from "@/components/community/community-whatsapp-cta";
 import { useVideoContactReveal } from "@/components/community/use-video-contact-reveal";
@@ -46,6 +47,13 @@ export const PresentationVideo = ({ profile }: { profile: DirectoryPsychologistP
   const sessionKeyRef = useRef<string | null>(null);
   const watchedSecondsRef = useRef<Set<number>>(new Set());
   const videoSrc = resolvePublicMediaUrl(profile.video_url);
+  const presentationDelivery = usePresentationDelivery({
+    professionalId: profile.id,
+    mediaUrl: videoSrc,
+    surface: "profile",
+    active: Boolean(videoSrc && !profile.read_only),
+  });
+  const handleDistributionVideoReady = presentationDelivery.handleVideoReady;
   const { handleVideoReady: handleContactVideoReady, expanded: contactExpanded } =
     useVideoContactReveal(
       videoSrc && !profile.read_only && profile.whatsapp_url ? `${profile.id}:${videoSrc}` : null,
@@ -366,8 +374,14 @@ export const PresentationVideo = ({ profile }: { profile: DirectoryPsychologistP
       handleContactVideoReady(video);
       handleVideoReady(video);
       handleAutoplayVideoReady(video);
+      handleDistributionVideoReady(video);
     },
-    [handleAutoplayVideoReady, handleContactVideoReady, handleVideoReady],
+    [
+      handleAutoplayVideoReady,
+      handleContactVideoReady,
+      handleVideoReady,
+      handleDistributionVideoReady,
+    ],
   );
 
   if (!videoSrc) return null;

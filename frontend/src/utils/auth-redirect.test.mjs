@@ -43,6 +43,15 @@ const { buildAuthRouteWithRedirect, getUserHomePath, resolveAuthRedirect, resolv
 const { getPsychologistPaidOnboardingRequirementPath, getPsychologistRegistrationRequirementPath } =
   await import("./psychologist-onboarding.ts");
 
+test("content preferences are public without exposing other profile routes", () => {
+  const source = readFileSync(new URL("../proxy.ts", import.meta.url), "utf8");
+  const exact = source.match(/const PUBLIC_APP_EXACT_ROUTES = \[([\s\S]*?)\];/)[1];
+  const prefixes = source.match(/const PUBLIC_APP_PREFIXES = \[([\s\S]*?)\];/)[1];
+  assert.match(exact, /"\/app\/perfil\/preferencias-de-conteudo"/);
+  assert.doesNotMatch(exact, /"\/app\/perfil\/editar"/);
+  assert.doesNotMatch(prefixes, /"\/app\/perfil\/?"/);
+});
+
 test("guard de sessão e login usam o mesmo destino sem forçar a raiz", () => {
   const source = readFileSync(
     new URL("../components/auth/auth-entry-guard.tsx", import.meta.url),

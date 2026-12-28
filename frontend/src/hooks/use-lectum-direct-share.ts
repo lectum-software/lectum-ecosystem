@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useSharePost, useShareReply } from "@/api/callers/posts";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import {
   copyLectumShareTargetUrl,
   downloadPreparedLectumShareFile,
@@ -171,19 +172,37 @@ export const useLectumDirectShare = (options: UseLectumDirectShareOptions = {}) 
   const { mutate: trackReplyShare } = useShareReply();
 
   const trackShare = useCallback(
-    (target: LectumShareVideoTarget, channel: LectumShareChannel | null) => {
+    (
+      target: LectumShareVideoTarget,
+      channel: LectumShareChannel | null,
+      confirmAction: (confirmed: boolean) => Promise<void>,
+    ) => {
       if (!channel) return;
 
       if (target.replyId) {
-        trackReplyShare({
-          body: { channel },
-          postId: target.postId,
-          replyId: target.replyId,
-        });
+        trackReplyShare(
+          {
+            body: { channel },
+            postId: target.postId,
+            replyId: target.replyId,
+          },
+          {
+            onSuccess: () => {
+              void confirmAction(true);
+            },
+          },
+        );
         return;
       }
 
-      trackPostShare({ body: { channel }, id: target.postId });
+      trackPostShare(
+        { body: { channel }, id: target.postId },
+        {
+          onSuccess: () => {
+            void confirmAction(true);
+          },
+        },
+      );
     },
     [trackPostShare, trackReplyShare],
   );
@@ -194,6 +213,7 @@ export const useLectumDirectShare = (options: UseLectumDirectShareOptions = {}) 
       shareOptions: ShareLectumTargetOptions = {},
     ): Promise<ShareExportResult | null> => {
       if (sharingRef.current || typeof window === "undefined") return null;
+      const confirmAction = prepareDistributionVideoAction(target.distributionExposureId, "share");
 
       sharingRef.current = true;
       setIsSharing(true);
@@ -240,7 +260,7 @@ export const useLectumDirectShare = (options: UseLectumDirectShareOptions = {}) 
         }
 
         if (result.channel) {
-          trackShare(target, result.channel);
+          trackShare(target, result.channel, confirmAction);
           onShared?.(target, result);
         }
 

@@ -1,5 +1,7 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { HiddenProfessionalsRepository } from "@/modules/api/private/account/content-preferences/hidden-professionals";
+import { HiddenThemesRepository } from "@/modules/api/private/account/content-preferences/hidden-themes";
 import { getPostIdsWithPsychologistReplies } from "@/utils/community-post-replies";
 import { getMutedPostIds } from "@/utils/post-notification-mute";
 import type {
@@ -39,6 +41,9 @@ import {
   toCommunityResponse,
 } from "../support/community-ranking";
 import { postSearchWhere, toPostResponse } from "../support/community-response";
+import { orderContextualPosts } from "../support/contextual-feed";
+import { orderByExplicitThemes } from "../support/explicit-theme-order";
+import { withoutHiddenFeedProfessionals } from "../support/hidden-feed-professionals";
 import { getOtherProfessionalReplyAuthors } from "../support/other-professional-replies";
 
 import { CommunityRepositoryContext } from "./CommunityRepositoryContext";
@@ -312,6 +317,18 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
     const communitySlug = data.q.community?.trim() || null;
     const scope = normalizeScope(data.q.scope);
     const followerUserId = scope === "following" ? data.auth?.id : undefined;
+    const hiddenProfessionalIds =
+      sort === "featured" && !search && scope === "all"
+        ? data.auth?.id
+          ? await new HiddenProfessionalsRepository().list(data.auth.id)
+          : new Set(data.guestHiddenProfessionalIds ?? [])
+        : new Set<string>();
+    const hiddenThemeIds =
+      sort === "featured" && !communitySlug && !search && scope === "all"
+        ? data.auth?.id
+          ? [...(await new HiddenThemesRepository().list(data.auth.id))]
+          : [...new Set(data.guestHiddenCommunityIds ?? [])]
+        : [];
 
     if (scope === "following" && !followerUserId) {
       return {
@@ -346,6 +363,7 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
       },
       OR: postSearchWhere(search),
       ...communityOpportunityWhere(sort),
+      ...(hiddenThemeIds.length ? { community_id: { notIn: hiddenThemeIds } } : {}),
     };
 
     const followedMembershipWhere: Prisma.community_memberWhereInput = {
@@ -373,7 +391,9 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
         ? prisma.community_member.count({ where: followedMembershipWhere })
         : Promise.resolve(0),
     ]);
-    const availableItems = await loadAvailableProfessionalReplies(allItems);
+    const availableItems = await loadAvailableProfessionalReplies(
+      withoutHiddenFeedProfessionals(allItems, hiddenProfessionalIds),
+    );
     const eligibleItems =
       sort === "featured" ? availableItems.filter(isMixedFeedEligible) : availableItems;
     const count = eligibleItems.length;
@@ -381,7 +401,7 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
     const sortMetricsByPostId = await getCommunityPostSortMetrics(allPostIds);
     const videoPostIds =
       sort === "featured" ? await loadOriginalVideoPostIds(eligibleItems) : new Set<string>();
-    const rankedItems =
+    const legacyRankedItems =
       sort === "featured"
         ? sortMixedFeedPosts(
             eligibleItems,
@@ -391,7 +411,21 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
             data.q.seed,
           )
         : sortCommunityPostResults(eligibleItems, sort, period, sortMetricsByPostId);
-    const items = rankedItems.slice(pagination.skip, pagination.skip + pagination.limit);
+    const rankedItems = await orderContextualPosts(legacyRankedItems, {
+      enabled: sort === "featured" && !search && scope === "all",
+      communitySlug,
+      hiddenProfessionalIds,
+      preferredCommunityIds: data.explicitThemeCommunityIds,
+    });
+    const orderedItems =
+      sort === "featured" &&
+      !communitySlug &&
+      !search &&
+      scope === "all" &&
+      data.explicitThemeCommunityIds?.length
+        ? orderByExplicitThemes(rankedItems, data.explicitThemeCommunityIds)
+        : rankedItems;
+    const items = orderedItems.slice(pagination.skip, pagination.skip + pagination.limit);
     const highlightedRepliesByPostId = await selectHighlightedProfessionalReplies(items);
     const postIds = items.map((item) => item.id);
     const communityIds = [...new Set(items.map((item) => item.community.id))];
@@ -411,7 +445,7 @@ export class CommunityCoreRepository extends CommunityRepositoryContext {
       getFollowedCommunityIds(data.auth?.id ?? undefined, communityIds),
       getMutedPostIds(data.auth?.id ?? undefined, postIds),
       getPostIdsWithPsychologistReplies(postIds),
-      getOtherProfessionalReplyAuthors(prisma, highlightedRepliesByPostId),
+      getOtherProfessionalReplyAuthors(prisma, highlightedRepliesByPostId, hiddenProfessionalIds),
     ]);
 
     return {

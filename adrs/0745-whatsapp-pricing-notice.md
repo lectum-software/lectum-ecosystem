@@ -32,3 +32,22 @@ A transicao usa useModalScrollLock, sem snapshots independentes de overflow.
 No retorno por visibilitychange ou pageshow (inclusive bfcache), fecha a transicao.
 Sem saida da pagina, preserva o fallback manual. Nao remove locks de outras modais.
 Sem alteracao de recibo, API, texto, analytics ou envio de mensagens.
+
+## Auditoria e concorrencia (TASK-405, 2026-12-21)
+
+A exclusao mutua do provider protege o aviso, nao a chamada de disponibilidade
+que vem depois dele. O botao compartilhado passa a manter uma unica tentativa
+ate o encerramento da transicao; erro permite retry. Respostas de tentativas
+fechadas/desmontadas ou de outro profissional nao podem disparar redirecionamento.
+Timers sao cancelados ao fechar ou desmontar. O formulario aguarda mutateAsync
+com identidade da tentativa e cancela timers de transicao, sem mudar o layout.
+
+Nao ha nova contagem no gate: resultado continua vindo do contato confirmado
+real, com permissao de medicao e deduplicacao existente. O recibo e independente
+do profissional/superficie; visitantes nao herdam recibos de outra conta.
+Intencoes antigas de login contendo somente URL preservam a confirmacao, sem
+fabricar um resultado ou inferir profissional pelo telefone.
+
+Chrome real cobre o provider e a concorrencia do botao; PostgreSQL local cobre
+recibos, ledger e atribuicao com rotas reais. O transporte controlado no teste
+de UI nao substitui esses testes de integracao. Nenhuma mensagem e enviada.

@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { after, afterEach, before, beforeEach, describe, test } from "node:test";
 import { registerCommunityContinuationCases } from "./content-video-community-continuation-cases.mjs";
+import { registerDiscussionSelectionCases } from "./content-video-discussion-selection-cases.mjs";
+import { registerFeedSelectionCases } from "./content-video-feed-selection-cases.mjs";
 import { harness } from "./content-video-queue-harness.mjs";
 import { registerQueueInteractionCases } from "./content-video-queue-interaction-cases.mjs";
 
@@ -34,6 +36,8 @@ describe("content video queue mounted in React", {
   const wait = (predicate) => page.waitForFunction(predicate, undefined, { timeout: 5000 });
   registerQueueInteractionCases({ getPage: () => page, wait, snapshot });
   registerCommunityContinuationCases({ getPage: () => page, wait, snapshot });
+  registerFeedSelectionCases({ getPage: () => page, wait });
+  registerDiscussionSelectionCases({ getPage: () => page, wait });
 
   test("profile return skips watched videos but retains prefetched videos and fresh launches", async () => {
     await page.evaluate(() => {
@@ -172,7 +176,7 @@ describe("content video queue mounted in React", {
     assert.deepEqual(await page.evaluate(() => queue.items.map((item) => item.id)), ["a", "b"]);
   });
 
-  test("sets reply focus initially and continues with only cursor and limit", async () => {
+  test("shares discussion order initially, never with later pages or other posts", async () => {
     await page.evaluate(() => {
       responses["p:1"] = response([video("p", "deep", "deep")], 1, 2);
       responses["p:2"] = response([video("p", "root")], 2, 2);
@@ -181,6 +185,7 @@ describe("content video queue mounted in React", {
         { postId: "p", replyId: "deep" },
         {
           mode: "discussion",
+          orderToken: "discussion-snapshot",
           entries: [{ postId: "p" }, { postId: "other" }],
         },
       );
@@ -189,7 +194,7 @@ describe("content video queue mounted in React", {
     await page.evaluate(() => action("next"));
     await wait(() => queue.ended);
     assert.deepEqual(await page.evaluate(() => calls), [
-      { id: "p", limit: 20, focusReplyId: "deep" },
+      { id: "p", limit: 20, orderToken: "discussion-snapshot", focusReplyId: "deep" },
       { id: "p", limit: 20, cursor: "2" },
       { id: "other", limit: 20 },
     ]);

@@ -1,12 +1,17 @@
+import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
 
 const uniqueStrings = (values: string[]) => [...new Set(values.filter(Boolean))];
 
-export const getMutedPostIds = async (userId: string | undefined, postIds: string[]) => {
+export const getMutedPostIds = async (
+  userId: string | undefined,
+  postIds: string[],
+  db: Pick<Prisma.TransactionClient, "post_notification_mute"> = prisma,
+) => {
   const ids = uniqueStrings(postIds);
   if (!userId || ids.length === 0) return new Set<string>();
 
-  const mutes = await prisma.post_notification_mute.findMany({
+  const mutes = await db.post_notification_mute.findMany({
     where: {
       user_id: userId,
       deleted: false,

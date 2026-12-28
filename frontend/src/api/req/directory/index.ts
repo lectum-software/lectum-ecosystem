@@ -15,8 +15,13 @@ import type {
   DirectoryPsychologistVideoWatchResponse,
 } from "@/api/generator/types/directory";
 import { handleReq } from "@/api/handle";
+import { prepareDistributionContact } from "@/components/analytics/distribution-contact-binding";
+import type { DistributionContactSource } from "@/components/analytics/distribution-contact-transport";
 import { googleActionScope, trackGoogleEvent } from "@/components/analytics/google-runtime";
-import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
+import {
+  hasInternalMeasurementConsent,
+  internalMeasurementConsentScope,
+} from "@/components/privacy/internal-measurement";
 import { getProfileViewNavigationOrigin } from "@/utils/navigation-history";
 
 export const getDirectoryPsychologists = async (query: DirectoryPsychologistsQuery = {}) => {
@@ -67,11 +72,21 @@ export const createDirectoryPsychologistContact = async (
   id: string,
   body: DirectoryPsychologistContactPayload,
 ) => {
+  const scope = internalMeasurementConsentScope();
+  const origin = await prepareDistributionContact(id, body.contact_confirmed === true, {
+    fromProfile: true,
+  });
+  const allowed = scope !== null && hasInternalMeasurementConsent(scope);
   const handle = callEndpoint({
     route: "/api/private/directory/psychologists/:id/contact",
     method: "POST",
     params: { id },
-    body: { ...body, visitor_id: getOrCreateAnalyticsIdentity()?.visitorId },
+    body: {
+      ...body,
+      ...(allowed ? origin : {}),
+      measurement_allowed: allowed,
+      ...(allowed ? { visitor_id: getOrCreateAnalyticsIdentity()?.visitorId } : {}),
+    },
   });
 
   return handleReq<DirectoryPsychologistContactResponse>({
@@ -81,14 +96,22 @@ export const createDirectoryPsychologistContact = async (
   });
 };
 
-export const createDirectoryPsychologistContactClick = async (id: string) => {
+export const createDirectoryPsychologistContactClick = async (
+  id: string,
+  contactConfirmed = false,
+  source: DistributionContactSource = {},
+) => {
   const googleScope = googleActionScope();
-  const allowed = hasInternalMeasurementConsent();
+  const scope = internalMeasurementConsentScope();
+  const origin = await prepareDistributionContact(id, contactConfirmed, source);
+  const allowed = scope !== null && hasInternalMeasurementConsent(scope);
   const handle = callEndpoint({
     route: "/api/private/directory/psychologists/:id/contact-click",
     method: "POST",
     body: {
       measurement_allowed: allowed,
+      contact_confirmed: contactConfirmed,
+      ...(allowed ? origin : {}),
       ...(allowed ? { visitor_id: getOrCreateAnalyticsIdentity()?.visitorId } : {}),
     },
     params: { id },

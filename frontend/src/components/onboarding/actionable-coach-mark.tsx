@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { cn } from "@/lib/utils";
 import { hasVisibleModalLayer } from "./modal-layer";
+import { canShowNavigationPrompt } from "./navigation-prompt-timing";
 
 type CoachMarkPlacement = "auto" | "bottom" | "top";
 
@@ -122,6 +123,10 @@ export const ActionableCoachMark = ({
 
     const updatePosition = () => {
       if (hasVisibleModalLayer()) {
+        setPosition(null);
+        return;
+      }
+      if (!layerRef.current && !canShowNavigationPrompt()) {
         setPosition(null);
         return;
       }

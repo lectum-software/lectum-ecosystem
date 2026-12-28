@@ -11,6 +11,18 @@ datasource db {
 }
 
 model user {
+  distribution_results distribution_contact_result[] @relation("distribution_professional")
+  distribution_actor_results distribution_contact_result[] @relation("distribution_actor")
+  distribution_visitor_claims distribution_visitor_claim[]
+  distribution_initial_position distribution_initial_position?
+  distribution_exposures distribution_video_exposure[] @relation("exposure_professional")
+  distribution_actor_exposures distribution_video_exposure[] @relation("exposure_actor")
+  distribution_feed_states distribution_feed_state[]
+  distribution_video_memory distribution_video_memory[] @relation("memory_actor")
+  distribution_professional_memory distribution_video_memory[] @relation("memory_professional")
+  distribution_learning_boundaries distribution_learning_boundary[]
+  distribution_theme_memory distribution_theme_memory[]
+  distribution_exploration_budget distribution_exploration_budget[]
   editorial_schedules editorial_schedule[]
   marketing_delivery_jobs marketing_delivery_job[]
   marketing_consent marketing_consent?
@@ -1030,6 +1042,185 @@ model payment_method {
   @@map("payment_methods")
 }
 
+model distribution_activation {
+  id           String @id
+  activated_at DateTime @default(now())
+  positions    distribution_initial_position[]
+  results      distribution_contact_result[]
+  exposures    distribution_video_exposure[]
+  feed_states  distribution_feed_state[]
+  performance_snapshots distribution_performance_snapshot[]
+  video_memory distribution_video_memory[]
+  exploration_budgets distribution_exploration_budget[]
+  theme_memory distribution_theme_memory[]
+
+  @@map("distribution_activations")
+}
+
+model distribution_exploration_budget {
+  activation_id String
+  professional_id String
+  selections BigInt @default(0)
+  explorations BigInt @default(0)
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Cascade)
+  professional user @relation(fields: [professional_id], references: [id], onDelete: Cascade)
+  @@id([activation_id, professional_id])
+  @@index([professional_id])
+  @@map("distribution_exploration_budgets")
+}
+
+model distribution_theme_memory {
+  activation_id String
+  visitor_key String
+  community_id String
+  actor_user_id String?
+  last_interest_at DateTime
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Cascade)
+  actor user? @relation(fields: [actor_user_id], references: [id], onDelete: Cascade)
+  community community @relation(fields: [community_id], references: [id], onDelete: Cascade)
+  @@id([activation_id, visitor_key, community_id])
+  @@index([actor_user_id])
+  @@index([community_id])
+  @@map("distribution_theme_memory")
+}
+
+model distribution_learning_boundary {
+  visitor_key String @id
+  actor_user_id String?
+  reset_at DateTime
+  actor user? @relation(fields: [actor_user_id], references: [id], onDelete: Cascade)
+  @@index([actor_user_id])
+  @@map("distribution_learning_boundaries")
+}
+
+model distribution_video_memory {
+  activation_id String
+  visitor_key String
+  video_key String
+  professional_id String
+  actor_user_id String?
+  seen Boolean @default(false)
+  skipped Boolean @default(false)
+  last_exposure_at DateTime?
+  updated_at DateTime @default(now()) @updatedAt
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Cascade)
+  actor user? @relation("memory_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  professional user @relation("memory_professional", fields: [professional_id], references: [id], onDelete: Cascade)
+  @@id([activation_id, visitor_key, video_key])
+  @@index([visitor_key])
+  @@index([actor_user_id])
+  @@index([professional_id])
+  @@map("distribution_video_memory")
+}
+
+model distribution_performance_snapshot {
+  activation_id String
+  day DateTime @db.Date
+  format_version Int @default(1)
+  captured_at DateTime
+  metrics Json
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+  @@id([activation_id, day])
+  @@map("distribution_performance_snapshots")
+}
+
+model distribution_feed_state {
+  id String @id
+  activation_id String
+  actor_user_id String?
+  visitor_key String
+  context_key String
+  revision Int @default(0)
+  batch_number Int?
+  members Json
+  created_at DateTime @default(now())
+  expires_at DateTime
+  deliveries distribution_feed_delivery[]
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+  actor user? @relation(fields: [actor_user_id], references: [id], onDelete: Cascade)
+  @@index([activation_id, visitor_key, context_key], map: "distribution_feed_state_owner_idx")
+  @@index([actor_user_id])
+  @@index([expires_at])
+  @@map("distribution_feed_states")
+}
+
+model distribution_feed_delivery {
+  state_id String
+  video_id String
+  post_id String?
+  ordinal Int
+  state distribution_feed_state @relation(fields: [state_id], references: [id], onDelete: Cascade)
+  @@id([state_id, video_id])
+  @@unique([state_id, ordinal])
+  @@map("distribution_feed_deliveries")
+}
+
+model distribution_video_exposure {
+  id String @id
+  activation_id String
+  professional_id String
+  actor_user_id String?
+  visitor_key String
+  video_key String
+  context_key String
+  issued_at DateTime
+  effective_ms Int @default(0)
+  qualified Boolean @default(false)
+  duration_ms Int?
+  unique_watched_ms Int?
+  retention_effective_ms Int?
+  retention_tier Int?
+  closed_at DateTime?
+  playback_reliable Boolean?
+  updated_at DateTime @default(now()) @updatedAt
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+  professional user @relation("exposure_professional", fields: [professional_id], references: [id], onDelete: Cascade)
+  actor user? @relation("exposure_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  profile_entries distribution_profile_entry[]
+  video_actions distribution_video_action[]
+  attributed_contacts contact_request[] @relation("contact_video_exposure")
+  @@index([activation_id, professional_id, context_key, qualified], map: "distribution_exposure_context_idx")
+  @@index([activation_id, visitor_key, professional_id], map: "distribution_exposure_visitor_idx")
+  @@index([actor_user_id])
+  @@index([issued_at])
+  @@map("distribution_video_exposures")
+}
+
+model distribution_video_action {
+  exposure_id String
+  action String
+  source_key String
+  occurred_at DateTime
+  exposure distribution_video_exposure @relation(fields: [exposure_id], references: [id], onDelete: Cascade)
+  @@id([exposure_id, action])
+  @@unique([action, source_key], map: "distribution_video_action_source_key")
+  @@index([occurred_at])
+  @@map("distribution_video_actions")
+}
+
+model distribution_profile_entry {
+  id String @id
+  exposure_id String
+  occurred_at DateTime @default(now())
+  exposure distribution_video_exposure @relation(fields: [exposure_id], references: [id], onDelete: Cascade)
+  attributed_contacts contact_request[] @relation("contact_profile_entry")
+  @@index([exposure_id, occurred_at], map: "distribution_profile_entry_exposure_idx")
+  @@index([occurred_at])
+  @@map("distribution_profile_entries")
+}
+
+model distribution_initial_position {
+  professional_id String @id
+  activation_id   String
+  position        Int
+  entered_at      DateTime?
+  professional    user @relation(fields: [professional_id], references: [id], onDelete: Cascade)
+  activation      distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+
+  @@unique([activation_id, position])
+  @@map("distribution_initial_positions")
+}
+
 model contact_request {
   id              String    @id @default(cuid())
   deleted         Boolean   @default(false)
@@ -1039,13 +1230,47 @@ model contact_request {
   user_id         String?
   psychologist_id String
   channel         String    @default("whatsapp")
+  distribution_confirmed Boolean @default(false)
+  distribution_processed_at DateTime?
+  distribution_exposure_id String?
+  distribution_profile_entry_id String?
+  distribution_exposure distribution_video_exposure? @relation("contact_video_exposure", fields: [distribution_exposure_id], references: [id], onDelete: SetNull)
+  distribution_profile_entry distribution_profile_entry? @relation("contact_profile_entry", fields: [distribution_profile_entry_id], references: [id], onDelete: SetNull)
   visitor_key     String?
   user            user?     @relation("contact_request_user", fields: [user_id], references: [id], onDelete: SetNull)
   psychologist    user      @relation("contact_request_psychologist", fields: [psychologist_id], references: [id], onDelete: Cascade)
 
   @@index([user_id])
   @@index([psychologist_id, createdAt])
+  @@index([distribution_confirmed, distribution_processed_at, createdAt], map: "contact_distribution_pending_idx")
+  @@index([distribution_exposure_id])
+  @@index([distribution_profile_entry_id])
   @@map("contact_requests")
+}
+
+model distribution_visitor_claim {
+  visitor_key String @id
+  user_id String
+  user user @relation(fields: [user_id], references: [id], onDelete: Cascade)
+  @@index([user_id])
+  @@map("distribution_visitor_claims")
+}
+
+model distribution_contact_result {
+  id String @id @default(cuid())
+  activation_id String
+  professional_id String
+  visitor_key String
+  actor_user_id String?
+  first_contact_at DateTime
+  source_contact_id String @unique
+  activation distribution_activation @relation(fields: [activation_id], references: [id], onDelete: Restrict)
+  professional user @relation("distribution_professional", fields: [professional_id], references: [id], onDelete: Cascade)
+  actor user? @relation("distribution_actor", fields: [actor_user_id], references: [id], onDelete: Cascade)
+  @@unique([activation_id, professional_id, visitor_key], map: "distribution_results_visitor_key")
+  @@index([activation_id, professional_id, first_contact_at], map: "distribution_results_time_idx")
+  @@index([actor_user_id])
+  @@map("distribution_contact_results")
 }
 
 model profile_view_event {
@@ -1125,6 +1350,7 @@ model professional_review {
 }
 
 model community {
+  distribution_theme_memory distribution_theme_memory[]
   editorial_schedules editorial_schedule[]
   id                           String                        @id @default(cuid())
   deleted                      Boolean                       @default(false)

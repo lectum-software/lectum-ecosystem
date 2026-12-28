@@ -352,6 +352,9 @@ export const PsychologistSlideDetails = ({
                 stopPropagation
                 tabIndex={slideShouldHideChrome ? -1 : undefined}
                 trackingContext={{
+                  distributionExposureId: isActiveSlide
+                    ? model.directory.presentationDelivery.exposureId
+                    : undefined,
                   pageKind: "psychologists",
                   targetId: psychologist.id,
                   targetType: "psychologist",

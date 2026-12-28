@@ -63,8 +63,10 @@ import {
 } from "./validator";
 import { contentVideosValidator } from "./validator/content-videos";
 import { replyProfileVisibilityValidator } from "./validator/reply-profile-visibility";
+import { postVideoDeliveryRoutes } from "./video-delivery";
 
 const routes = Router();
+routes.use("/video-delivery", postVideoDeliveryRoutes());
 
 const replyMediaMultipartChunkMiddleware = createMultipartChunkMiddleware({
   maxFileSizeMb: UPLOAD_LIMITS.postReply.multipartChunkMb,

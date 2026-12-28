@@ -15,10 +15,13 @@ import controls from "./content-video-controls.module.css";
 import { ContentVideoCreatePost } from "./content-video-create-post";
 import { useContentVideoDiscussionChanges } from "./content-video-interaction-refresh";
 import { ContentVideoPlayerProvider } from "./content-video-player";
-import { ContentVideoSlide } from "./content-video-slide";
 import styles from "./content-video-viewer.module.css";
+import { MeasuredContentVideoSlide } from "./measured-content-video-slide";
+import { contentVideoItemEntry } from "./presentation-content-video";
+import { PresentationVideoSlide } from "./presentation-video-slide";
 import { contentVideoKey, useContentVideoQueue } from "./use-content-video-queue";
 import { useContentVideoScroll } from "./use-content-video-scroll";
+import { useDiscussionVideoSource } from "./use-discussion-video-source";
 import { useReelsViewport } from "./use-reels-viewport";
 
 export const ContentVideoViewer = ({
@@ -36,7 +39,8 @@ export const ContentVideoViewer = ({
   onNavigate: (request: ContentVideoRequest) => void;
   onActiveVideo: (entry: ContentVideoSourceEntry & { videoId: string }) => void;
 }) => {
-  const source = useContentVideoSource();
+  const originalSource = useContentVideoSource();
+  const source = useDiscussionVideoSource(initial, originalSource);
   const [panelOpen, setPanelOpen] = useState(false);
   const [seeking, setSeeking] = useState(false);
   const [createPostOpen, setCreatePostOpen] = useState(false);
@@ -87,13 +91,7 @@ export const ContentVideoViewer = ({
     activeVideoCallback.current = onActiveVideo;
   }, [onActiveVideo]);
   useEffect(() => {
-    if (item)
-      activeVideoCallback.current({
-        postId: item.post_id,
-        communitySlug: item.community.slug,
-        replyId: item.reply_id,
-        videoId: item.id,
-      });
+    if (item) activeVideoCallback.current(contentVideoItemEntry(item));
   }, [item]);
   const focusPageKey = item ? contentVideoKey(item) : `loading:${queue.index}`;
   const reachedEnd = endedVideoKey === focusPageKey;
@@ -216,48 +214,70 @@ export const ContentVideoViewer = ({
               aria-hidden={index !== queue.index}
             >
               {Math.abs(index - queue.index) <= 1 ? (
-                <ContentVideoSlide
-                  item={video}
-                  active={index === queue.index}
-                  interactionRevision={queue.staleInteractions[contentVideoKey(video)] ?? 0}
-                  initialTime={index === 0 ? initialTime : 0}
-                  changedDiscussion={index > 0 && queue.items[index - 1]?.post_id !== video.post_id}
-                  onNext={next}
-                  onPrevious={previous}
-                  onClose={onClose}
-                  onNavigate={(time) =>
-                    onNavigate({
-                      initial: {
-                        postId: video.post_id,
-                        videoId: video.id,
-                        communitySlug: video.community.slug,
-                        replyId: video.reply_id,
-                        mediaUrl: video.media_url,
-                      },
-                      initialTime: time,
-                      watchedVideoKeys: queue.getWatchedVideoKeys(contentVideoKey(video)),
-                    })
-                  }
-                  createPostOpen={createPostOpen}
-                  onCreatePost={() => {
-                    if (!conversion.isAuthenticated) {
-                      conversion.requestConversion("trigger_comentar", {
-                        intent: {
-                          type: "create_post",
-                          returnTo: `/comunidades/${encodeURIComponent(video.community.slug)}/publicacao/nova`,
-                        },
-                      });
-                      return;
+                video.post_id === null ? (
+                  <PresentationVideoSlide
+                    item={video}
+                    active={index === queue.index}
+                    initialTime={index === 0 ? initialTime : 0}
+                    onNext={next}
+                    onClose={onClose}
+                    onNavigate={(time) =>
+                      onNavigate({
+                        initial: contentVideoItemEntry(video),
+                        initialTime: time,
+                        watchedVideoKeys: queue.getWatchedVideoKeys(contentVideoKey(video)),
+                      })
                     }
-                    setCreatePostOpen(true);
-                  }}
-                  closeRef={closeRef}
-                  onInteraction={(patch, revision) =>
-                    queue.updateItem(contentVideoKey(video), patch, revision)
-                  }
-                  onPanelChange={setPanelOpen}
-                  onSeekingChange={setSeeking}
-                />
+                    closeRef={closeRef}
+                    onPanelChange={setPanelOpen}
+                    onSeekingChange={setSeeking}
+                  />
+                ) : (
+                  <MeasuredContentVideoSlide
+                    item={video}
+                    active={index === queue.index}
+                    interactionRevision={queue.staleInteractions[contentVideoKey(video)] ?? 0}
+                    initialTime={index === 0 ? initialTime : 0}
+                    changedDiscussion={
+                      index > 0 && queue.items[index - 1]?.post_id !== video.post_id
+                    }
+                    onNext={next}
+                    onPrevious={previous}
+                    onClose={onClose}
+                    onNavigate={(time) =>
+                      onNavigate({
+                        initial: {
+                          postId: video.post_id,
+                          videoId: video.id,
+                          communitySlug: video.community.slug,
+                          replyId: video.reply_id,
+                          mediaUrl: video.media_url,
+                        },
+                        initialTime: time,
+                        watchedVideoKeys: queue.getWatchedVideoKeys(contentVideoKey(video)),
+                      })
+                    }
+                    createPostOpen={createPostOpen}
+                    onCreatePost={() => {
+                      if (!conversion.isAuthenticated) {
+                        conversion.requestConversion("trigger_comentar", {
+                          intent: {
+                            type: "create_post",
+                            returnTo: `/comunidades/${encodeURIComponent(video.community.slug)}/publicacao/nova`,
+                          },
+                        });
+                        return;
+                      }
+                      setCreatePostOpen(true);
+                    }}
+                    closeRef={closeRef}
+                    onInteraction={(patch, revision) =>
+                      queue.updateItem(contentVideoKey(video), patch, revision)
+                    }
+                    onPanelChange={setPanelOpen}
+                    onSeekingChange={setSeeking}
+                  />
+                )
               ) : null}
             </div>
           ))}
@@ -299,7 +319,7 @@ export const ContentVideoViewer = ({
             </button>
           </div>
         ) : null}
-        {!panelOpen && !createPostOpen && (newPost || reachedEnd) ? (
+        {!panelOpen && !createPostOpen && ((newPost && item?.post_id) || reachedEnd) ? (
           <div
             className="pointer-events-none absolute left-1/2 top-[calc(env(safe-area-inset-top,0px)+76px)] z-[8] w-max max-w-[calc(100%-40px)] -translate-x-1/2 rounded-lg bg-media-background/30 px-3.5 py-2 text-center text-[13px] leading-normal text-media-foreground backdrop-blur-sm"
             role="status"

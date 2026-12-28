@@ -7,6 +7,15 @@ export const normalizeTrustedWhatsAppUrl = (value: string | null | undefined) =>
 
   try {
     const url = new URL(raw);
+    // Explicit local rehearsal destination; never enabled in a production build.
+    if (
+      process.env.NODE_ENV === "development" &&
+      process.env.NEXT_PUBLIC_LOCAL_REHEARSAL_CONTACT === "true" &&
+      typeof window !== "undefined" &&
+      window.location.origin === "http://127.0.0.1:3195" &&
+      url.href === "http://127.0.0.1:3195/rehearsal/contact"
+    )
+      return url.href;
     const hostname = url.hostname.toLowerCase();
     const trustedHostname =
       hostname === "wa.me" ||

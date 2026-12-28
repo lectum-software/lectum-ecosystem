@@ -18,6 +18,15 @@ test("other replies exclude highlights, patients, removed replies and deleted au
   assert.equal("media_type" in query.where, false);
 });
 
+test("hidden respondents are excluded before choosing the three auxiliary avatars", () => {
+  const query = otherProfessionalRepliesQuery(
+    new Map([["post", { id: "highlight" }]]),
+    new Set(["hidden"]),
+  );
+  assert.deepEqual(query.where.author_id, { notIn: ["hidden"] });
+  assert.deepEqual(query.distinct, ["post_id", "author_id"]);
+});
+
 test("up to three distinct authors per post, including another reply from highlighted author", () => {
   const reply = (id: string, post_id = "post") => ({
     post_id,

@@ -1,6 +1,7 @@
 import type { Community, CommunityAuthor, CommunityPostMediaItem } from "./community";
 
 export type PostContentVideo = {
+  distribution_exposure_id?: string;
   id: string;
   post_id: string;
   reply_id: string | null;
@@ -21,6 +22,7 @@ export type PostContentVideo = {
 };
 
 export type PostContentVideosQuery = {
+  orderToken?: string;
   page?: number;
   limit?: number;
   /** Initial request only; continuations inherit the snapshot's focus. */
@@ -39,6 +41,7 @@ export type PostContentVideosResponse = {
 };
 
 export type PostDetail = {
+  distribution_exposure_id?: string;
   id: string;
   title: string;
   content: string;
@@ -66,6 +69,7 @@ export type PostDetail = {
 };
 
 export type PostReply = {
+  distribution_exposure_id?: string;
   id: string;
   title: string | null;
   content: string;
@@ -96,6 +100,7 @@ export type UserPostsQuery = {
 };
 
 export type PostProfessionalReply = {
+  distribution_exposure_id?: string;
   downvotes_count?: number;
   replies_count?: number;
   saves_count?: number;
@@ -161,12 +166,16 @@ export type PostDetailResponse = {
 };
 
 export type PostRepliesQuery = {
+  order?: string;
+  orderToken?: string;
+  featuredReplyId?: string;
   focusReplyId?: string;
   page?: number;
   limit?: number;
 };
 
 export type PostRepliesResponse = {
+  order_token?: string;
   data: PostReply[];
   page: number;
   pages: number;

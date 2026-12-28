@@ -147,9 +147,10 @@ test("feed cards disable transcripts without changing discussion or caption cont
   assert.match(discussion, /<ContentVideoPost[^>]*allowTranscript/);
   assert.match(context, /TranscriptScope enabled=\{allowTranscript\}/);
   const transcript = readFileSync(new URL("./transcript.tsx", import.meta.url), "utf8");
-  assert.match(transcript, /!scope\?\.enabled && !editable/);
+  assert.match(transcript, /captions\?\.cues.length && \(scope\?\.enabled \|\| editable\)/);
+  assert.match(transcript, /!hasCaptions && !hasPreferences/);
   assert.match(transcript, /!onOpen && !scope\?\.enabled/);
-  assert.match(transcript, /\{editable \?\s*(?:\(\s*)?<EditCaptionMenuItem/);
+  assert.match(transcript, /\{editable && hasCaptions \?\s*(?:\(\s*)?<EditCaptionMenuItem/);
 });
 before(async () => {
   if (!process.env.PLAYWRIGHT_MODULE) return;

@@ -853,3 +853,6 @@ Formato recomendado:
 - [ADR-0764 — Estado de indicacao na assinatura do usuario](0764-user-referral-subscription-state.md)
 - [ADR-0765 — Diagnostico administrativo de CPF coincidente](0765-admin-referral-cpf-conflict.md)
 - [ADR-0766 — Cache de verificacao de cadastro na navegacao](0766-registration-navigation-cache.md)
+- [ADR-0767 — Distribuicao por profissional e personalizacao contextual](0767-personalized-video-distribution.md)
+- [ADR-0768 — Ordenacao contextual independente de medicao](0768-contextual-feed-without-measurement.md)
+- [ADR-0769 — Shell unico durante validacao de acesso](0769-registration-loading-shell.md)

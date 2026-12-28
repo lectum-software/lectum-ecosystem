@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { guardMeasurementIdentity } from "@/modules/marketing/internal-measurement";
 import optionalAuth from "../../../middlewares/optional-auth";
+import { presentationDeliveryRoutes } from "./presentation-delivery";
 import {
   contact,
   contactClick,
@@ -23,6 +24,8 @@ import validator, {
 
 const routes = Router();
 
+routes.use("/presentation-delivery", presentationDeliveryRoutes());
+
 routes.get(
   "",
   optionalAuth,
@@ -32,7 +35,7 @@ routes.get(
     }),
   index,
 );
-routes.post("/:id/contact", optionalAuth, contactValidator, contact);
+routes.post("/:id/contact", optionalAuth, guardMeasurementIdentity, contactValidator, contact);
 routes.post(
   "/:id/contact-click",
   optionalAuth,

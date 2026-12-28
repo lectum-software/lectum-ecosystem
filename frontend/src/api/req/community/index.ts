@@ -23,6 +23,8 @@ import type {
 } from "@/api/generator/types/community";
 import { handleReq } from "@/api/handle";
 import { googleActionScope, trackGoogleEvent } from "@/components/analytics/google-runtime";
+import { readGuestContentExclusions } from "@/components/content-preferences/guest-content-exclusions";
+import { getToken } from "@/hooks/cookies/token";
 import {
   COMMUNITY_IMAGE_SELECTION_LIMIT_BYTES,
   COMMUNITY_MEDIA_UPLOAD_TIMEOUT_MS,
@@ -33,6 +35,9 @@ import {
   throwIfMediaUploadCanceled,
 } from "@/utils/upload-lifecycle";
 import { uploadVideoAsset } from "@/utils/video-asset-upload";
+import { explicitCommunityPosts } from "./explicit-community-posts";
+import { explicitThemeFeed } from "./explicit-theme-feed";
+import { measuredCommunityDelivery } from "./measured-delivery";
 
 const COMMUNITY_POST_MEDIA_MULTIPART_THRESHOLD_BYTES = MULTIPART_DEFAULT_CHUNK_BYTES;
 const COMMUNITY_POST_MEDIA_ALLOWED_MIME_TYPES = new Set([
@@ -88,7 +93,29 @@ export const getCommunities = async (query: CommunityListQuery = {}) => {
   return handleReq<CommunityListResponse>(handle);
 };
 
-export const getCommunityFeedPosts = async (query: CommunityFeedQuery = {}) => {
+export const getCommunityFeedPosts = async (
+  query: CommunityFeedQuery = {},
+  measurementScope?: string | null,
+  themeCommunityIds?: readonly string[],
+) => {
+  const guestExclusions = getToken() ? null : readGuestContentExclusions();
+  const hasExclusions = !!(
+    guestExclusions?.hiddenProfessionalIds.length ||
+    (!query.community && guestExclusions?.hiddenCommunityIds.length)
+  );
+  if (
+    ((themeCommunityIds?.length && !query.community) || hasExclusions) &&
+    !query.search &&
+    query.scope !== "following"
+  ) {
+    const explicit = await explicitThemeFeed(query, themeCommunityIds ?? []);
+    if (explicit) return explicit;
+  }
+  const measured = await measuredCommunityDelivery<CommunityFeedResponse>(
+    { route: "/api/private/community/feed/delivery", query },
+    measurementScope,
+  );
+  if (measured) return measured;
   const handle = callEndpoint({
     route: "/api/private/community/feed/posts",
     query,
@@ -161,7 +188,18 @@ export const suggestCommunity = async (body: SuggestCommunityPayload) => {
   });
 };
 
-export const getCommunityPosts = async (slug: string, query: CommunityPostsQuery = {}) => {
+export const getCommunityPosts = async (
+  slug: string,
+  query: CommunityPostsQuery = {},
+  measurementScope?: string | null,
+) => {
+  const explicit = await explicitCommunityPosts(slug, query);
+  if (explicit) return explicit;
+  const measured = await measuredCommunityDelivery<CommunityPostsResponse>(
+    { route: "/api/private/community/:slug/posts/delivery", params: { slug }, query },
+    measurementScope,
+  );
+  if (measured) return measured;
   const handle = callEndpoint({
     route: "/api/private/community/:slug/posts",
     params: { slug },

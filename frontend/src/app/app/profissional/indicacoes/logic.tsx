@@ -161,7 +161,7 @@ export function ReferralDashboardLogic() {
                     registrados permanecem no histórico.
                   </p>
                 ) : !data.eligible ? (
-                  <p className="text-sm leading-6 text-muted">
+                  <p className="text-sm leading-6 text-danger">
                     {ineligibilityCopy ??
                       "Para enviar novos convites, é necessário ter uma assinatura mensal paga, em dia e com renovação ativa."}
                   </p>

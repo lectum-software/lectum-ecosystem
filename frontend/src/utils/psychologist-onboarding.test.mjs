@@ -12,6 +12,33 @@ test("registration guard reuses successful cache without requiring a fetch after
 });
 
 // Real QueryClient lifecycle; deterministic query inputs, no replacement API endpoint.
+test("cold start keeps the same loading shell and navigation through registration", () => {
+  const source = readFileSync(new URL("../templates/private/index.tsx", import.meta.url), "utf8");
+  const loading = source.slice(
+    source.indexOf("if (isSessionLoading || isRegistrationLoading)"),
+    source.indexOf("if (!hasToken && allowAnonymous)"),
+  );
+  assert.match(loading, /LoadingState label="Carregando sua sessão"/);
+  assert.match(loading, /navigationAwarePageShellClassName/);
+  assert.match(loading, /style=\{pageShellStyle\}/);
+  assert.match(loading, /\{navigationMarkup\}/);
+  assert.doesNotMatch(loading, /\{children\}/);
+  assert.doesNotMatch(source, /Verificando a próxima etapa do cadastro/);
+});
+
+test("registration loading cannot mask session errors, reset or registration retry", () => {
+  const source = readFileSync(new URL("../templates/private/index.tsx", import.meta.url), "utf8");
+  assert.match(
+    source,
+    /const isRegistrationLoading =\s*registrationBlocksPage &&\s*!addressCheck.isError &&\s*!shouldShowSessionError &&\s*!shouldRedirectToNeedReset;/,
+  );
+  const error = source.slice(source.indexOf("if (registrationBlocksPage)"));
+  assert.match(error, /Não foi possível conferir seu cadastro/);
+  assert.match(error, /addressCheck.refetch\(\)/);
+  assert.match(error, /\{navigationMarkup\}/);
+  assert.ok(error.indexOf("return (") < error.indexOf("{children}"));
+});
+
 for (const scenario of ["fresh", "stale", "invalidated", "empty", "error"]) {
   test(`registration navigation cache: ${scenario}`, async (t) => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

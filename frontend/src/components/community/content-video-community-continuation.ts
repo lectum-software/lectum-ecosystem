@@ -1,6 +1,8 @@
 import { getApiErrorHttpStatus } from "@/api/errors";
 import type { Community, CommunityPost } from "@/api/generator/types/community";
 import { getCommunities, getCommunityPosts } from "@/api/req/community";
+import type { ContentVideoSourceEntry } from "./content-video-context";
+import { feedVideoEntries } from "./content-video-feed-selection";
 
 const mayHaveVideo = (post: CommunityPost) =>
   post.media_type === "video" ||
@@ -14,22 +16,25 @@ const validatePage = (result: { page: number; pages: number }, expected: number)
 
 // Discovery uses the existing access-filtered catalog. The video endpoint remains
 // authoritative for visibility, author eligibility and playable media.
-export const createContentVideoCommunityContinuation = (excludedSlug?: string) => {
+export const createContentVideoCommunityContinuation = (
+  excludedSlug?: string,
+  featured = false,
+) => {
   let catalogPage = 1;
   let catalogDone = false;
   let communities: Community[] = [];
   let community: Community | undefined;
   let postPage = 1;
   let postsDone = false;
-  let posts: CommunityPost[] = [];
+  let posts: ContentVideoSourceEntry[] = [];
   const seenCommunities = new Set<string>();
 
   return {
     async next(signal: AbortSignal, visited: Set<string>) {
       if (signal.aborted) return { entry: null, ended: false };
-      posts = posts.filter((post) => !visited.has(`${post.id}:discussion`));
+      posts = posts.filter((post) => !visited.has(`${post.postId}:discussion`));
       const post = posts.shift();
-      if (post) return { entry: { postId: post.id }, ended: false };
+      if (post) return { entry: post, ended: false };
 
       if (community && postsDone) community = undefined;
       if (!community) {
@@ -61,7 +66,9 @@ export const createContentVideoCommunityContinuation = (excludedSlug?: string) =
         });
         if (signal.aborted) return { entry: null, ended: false };
         validatePage(result, postPage);
-        posts = result.data.filter(mayHaveVideo);
+        posts = featured
+          ? feedVideoEntries(result.data)
+          : result.data.filter(mayHaveVideo).map((post) => ({ postId: post.id }));
         postsDone = postPage >= result.pages;
         postPage += 1;
       } catch (error) {

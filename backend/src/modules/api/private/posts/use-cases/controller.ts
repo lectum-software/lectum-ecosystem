@@ -2,6 +2,7 @@ import { Readable } from "node:stream";
 import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import type { NextFunction, Request, Response } from "express";
 import { error500, send } from "@/helpers/return";
+import { ContentVideoCursorError } from "../repositories/support/content-video-cursor";
 import {
   abortReplyMediaMultipartUpload as abortReplyMediaMultipartUploadService,
   authorizeReplyMediaUpload as authorizeReplyMediaUploadService,
@@ -82,11 +83,18 @@ export const show = async (req: Request, res: Response) => {
 };
 
 export const replies = async (req: Request, res: Response) => {
+  res.setHeader("Cache-Control", "private, no-store");
   try {
     const resolve = await repliesService(req as unknown as Parameters<typeof repliesService>[0]);
 
     return send(res, resolve);
   } catch (err) {
+    if (err instanceof ContentVideoCursorError)
+      return send(res, {
+        status: err.reason === "expired" ? 410 : err.reason === "capacity" ? 503 : 400,
+        success: false,
+        error: "A ordem da discussão não está disponível. Reabra o post.",
+      });
     return error500(res, "post_replies", err);
   }
 };

@@ -3,10 +3,16 @@ import Image from "next/image";
 import Link from "next/link";
 import type { CommunityPost } from "@/api/generator/types/community";
 import { getCommunityInitials } from "@/utils/community-display";
+import { featuredDiscussionHref } from "@/utils/featured-discussion";
 import { isPublicMediaUrl, resolvePublicMediaUrl } from "@/utils/media";
 
 export const MoreProfessionalReplies = ({ href, post }: { href: string; post: CommunityPost }) => {
-  if (post.author.role !== "paciente" || !post.highlighted_professional_reply) return null;
+  if (
+    !post.highlighted_professional_reply ||
+    (post.author.role !== "paciente" &&
+      !post.highlighted_professional_reply.distribution_exposure_id)
+  )
+    return null;
   const authors = (post.other_professional_reply_authors ?? [])
     .filter((author, index, all) => all.findIndex((item) => item.id === author.id) === index)
     .slice(0, 2);
@@ -15,7 +21,7 @@ export const MoreProfessionalReplies = ({ href, post }: { href: string; post: Co
   return (
     <Link
       className="flex min-h-11 w-fit max-w-full items-center gap-3 rounded-sm font-[family-name:system-ui,sans-serif] text-sm font-semibold tracking-normal text-muted no-underline hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-      href={href}
+      href={featuredDiscussionHref(href, post.highlighted_professional_reply)}
     >
       <span aria-hidden="true" className="flex shrink-0 -space-x-2">
         {authors.map((author) => {

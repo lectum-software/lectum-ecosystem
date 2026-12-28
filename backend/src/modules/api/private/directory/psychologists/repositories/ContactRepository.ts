@@ -1,6 +1,12 @@
 import { parsePhoneNumberFromString } from "libphonenumber-js";
+import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
+import {
+  resolveVideoContactOrigin,
+  retainVideoContactOrigin,
+} from "@/modules/video-distribution/contact-attribution-service";
+import { recordDistributionContactSafely } from "@/modules/video-distribution/contact-results-service";
 import { hashWhatsappVisitor } from "@/modules/whatsapp-reports/policy";
 import {
   buildProfessionalFullDisplayName,
@@ -91,14 +97,6 @@ export class ContactRepository implements IContactRepository {
           is: {
             published: true,
             deleted: false,
-            video_url: {
-              not: null,
-            },
-            NOT: [
-              {
-                video_url: "",
-              },
-            ],
           },
         },
       },
@@ -152,18 +150,34 @@ export class ContactRepository implements IContactRepository {
       };
     }
 
-    const contact = await prisma.contact_request.create({
-      data: {
-        user_id: actorId,
-        visitor_key: hashWhatsappVisitor(data.b?.visitor_id),
-        psychologist_id: psychologist.id,
-        channel: "whatsapp",
-      },
-      select: {
-        id: true,
-      },
+    const occurredAt = new Date();
+    const origin = await resolveVideoContactOrigin({
+      userId: actorId,
+      visitorId: data.b?.visitor_id,
+      professionalId: psychologist.id,
+      confirmed: data.b?.contact_confirmed === true,
+      exposureId: data.b?.distribution_exposure_id,
+      fromProfile: data.b?.distribution_from_profile,
+      occurredAt,
     });
+    const createContact = async (tx: Prisma.TransactionClient) =>
+      tx.contact_request.create({
+        data: {
+          ...(await retainVideoContactOrigin(tx, origin)),
+          createdAt: occurredAt,
+          user_id: actorId,
+          visitor_key: hashWhatsappVisitor(data.b?.visitor_id),
+          psychologist_id: psychologist.id,
+          channel: "whatsapp",
+          distribution_confirmed: data.b?.contact_confirmed === true,
+        },
+        select: {
+          id: true,
+        },
+      });
+    const contact = origin ? await prisma.$transaction(createContact) : await createContact(prisma);
 
+    if (data.b?.contact_confirmed === true) void recordDistributionContactSafely(contact.id);
     return {
       ok: true,
       data: toContactResponse(psychologist, psychologistPhone, contact.id),
@@ -190,14 +204,6 @@ export class ContactRepository implements IContactRepository {
           is: {
             published: true,
             deleted: false,
-            video_url: {
-              not: null,
-            },
-            NOT: [
-              {
-                video_url: "",
-              },
-            ],
           },
         },
       },
@@ -248,6 +254,19 @@ export class ContactRepository implements IContactRepository {
       };
     }
 
+    const distributionConfirmed =
+      data.b.contact_confirmed === true &&
+      (await allowsInternalMeasurement(data.b.measurement_allowed, actorId));
+    const occurredAt = new Date();
+    const origin = await resolveVideoContactOrigin({
+      userId: actorId,
+      visitorId: data.b.visitor_id,
+      professionalId: psychologist.id,
+      confirmed: distributionConfirmed,
+      exposureId: data.b.distribution_exposure_id,
+      fromProfile: data.b.distribution_from_profile,
+      occurredAt,
+    });
     const contact = await prisma.$transaction(async (tx) => {
       if (data.auth?.role === "paciente" && actorId) {
         await tx.patient_profile.updateMany({
@@ -263,10 +282,13 @@ export class ContactRepository implements IContactRepository {
 
       return tx.contact_request.create({
         data: {
+          ...(await retainVideoContactOrigin(tx, origin)),
+          createdAt: occurredAt,
           user_id: actorId,
           visitor_key: hashWhatsappVisitor(data.b.visitor_id),
           psychologist_id: psychologist.id,
           channel: "whatsapp",
+          distribution_confirmed: distributionConfirmed,
         },
         select: {
           id: true,
@@ -274,6 +296,7 @@ export class ContactRepository implements IContactRepository {
       });
     });
 
+    if (distributionConfirmed) void recordDistributionContactSafely(contact.id);
     return {
       ok: true,
       data: toContactResponse(psychologist, psychologistPhone, contact.id),

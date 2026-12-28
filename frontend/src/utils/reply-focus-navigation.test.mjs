@@ -4,6 +4,7 @@ import test from "node:test";
 import { publicCommunityFocusedReplyThreadHref } from "./public-routes.ts";
 import { findFocusedReplyContinuation } from "./reply-focus-navigation.ts";
 import "./reply-tree-layout.test.mjs";
+import "../components/community/discussion-order.test.mjs";
 import "./reply-menu-position.test.mjs";
 
 const branch = (depth, level = 0) => ({

@@ -2,6 +2,7 @@
 
 import { type FormEvent, type WheelEvent as ReactWheelEvent, useCallback, useEffect } from "react";
 import { documentHasUserAttention } from "@/components/analytics/attention";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
 import { playVideoWithActiveDocument } from "@/lib/video-playback";
 import { rememberPsychologistsFeedReturnPosition } from "@/utils/psychologists-feed-return-memory";
 import { useDirectoryPlayerPoolEnabled } from "../modules/directory-player-mode";
@@ -173,10 +174,18 @@ export const usePsychologistsNavigation = ({
       event.stopPropagation();
 
       rememberCurrentFeedReturn(psychologistId);
+      if (psychologistId === directory.featuredPsychologistId)
+        recordDistributionProfileEntry(psychologistId, directory.presentationDelivery.exposureId);
       trackPresentationVideoAction("psychologist_video_profile_access", psychologistId);
       router.push(`/psicologos/${psychologistId}`);
     },
-    [rememberCurrentFeedReturn, router, trackPresentationVideoAction],
+    [
+      rememberCurrentFeedReturn,
+      router,
+      trackPresentationVideoAction,
+      directory.featuredPsychologistId,
+      directory.presentationDelivery.exposureId,
+    ],
   );
 
   const cancelPendingVideoGestureTimers = useCallback(() => {

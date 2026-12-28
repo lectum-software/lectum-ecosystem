@@ -10,10 +10,17 @@ const source = (name) => readFileSync(new URL(name, import.meta.url), "utf8");
 test("all existing shared contact paths are gated before tracking", () => {
   const button = source("./psychologist-whatsapp-redirect-button.tsx");
   assert.ok(
-    button.indexOf("await requestPricingNotice()") < button.indexOf("await tracking.mutateAsync()"),
+    button.indexOf("await requestPricingNotice()") <
+      button.indexOf("await tracking.mutateAsync(true)"),
+  );
+  assert.ok(button.includes("await tracking.mutateAsync(true)"));
+  assert.ok(
+    button.indexOf("requestWhatsAppAccess") < button.indexOf("await tracking.mutateAsync(true)"),
   );
   const contact = source("../../app/app/psychologist/[id]/contact/logic.tsx");
-  assert.ok(contact.indexOf("await requestPricingNotice()") < contact.indexOf("contact.mutate({"));
+  assert.ok(
+    contact.indexOf("await requestPricingNotice()") < contact.indexOf("contact.mutateAsync({"),
+  );
   assert.match(
     source("../conversion/progressive-conversion-core.tsx"),
     /requestPricingNotice\(\)\.then/,

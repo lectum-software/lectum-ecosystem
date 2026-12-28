@@ -13,6 +13,7 @@ import {
   verifyVideoStreamWebhook,
   videoAssetPlaybackReference,
 } from "@/infra/video-stream";
+import { enrollDistributionPublicationSafely } from "@/modules/video-distribution/publication-entry-service";
 import { toSafeErrorLog } from "@/utils/safe-error-log";
 import { deletePublicProfileMedia } from "../profile-media/public-storage";
 import { localCaptionPreviewPlayback } from "./captions/local-preview";
@@ -251,6 +252,8 @@ const attachReadyProfileAsset = async (
 ) => {
   const attachment = await repository.attachReadyProfileAsset(asset);
   if (!attachment.attached) return;
+
+  await enrollDistributionPublicationSafely({ kind: "presentation", id: asset.owner_id });
 
   const preserveR2Source = isR2MigrationAsset(asset);
 

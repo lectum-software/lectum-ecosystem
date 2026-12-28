@@ -212,6 +212,10 @@ export const profileListSchema: IValidatorRequest = {
 export const contactSchema: IValidatorRequest = {
   ...profileShowSchema,
   body: [
+    { key: "measurement_allowed", method: "boolean", optional: true },
+    { key: "contact_confirmed", method: "boolean", optional: true },
+    { key: "distribution_exposure_id", method: "string", max: 128, optional: true },
+    { key: "distribution_from_profile", method: "boolean", optional: true },
     { key: "visitor_id", method: "string", max: 120, optional: true },
     {
       key: "patient_phone",
@@ -310,6 +314,9 @@ export const contactClickValidator = validator({
   body: [
     { key: "visitor_id", method: "string", max: 120, optional: true },
     { key: "measurement_allowed", method: "boolean", optional: true },
+    { key: "contact_confirmed", method: "boolean", optional: true },
+    { key: "distribution_exposure_id", method: "string", max: 128, optional: true },
+    { key: "distribution_from_profile", method: "boolean", optional: true },
   ],
 });
 export const profileVideoWatchValidator = validator(profileVideoWatchSchema);

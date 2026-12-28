@@ -43,6 +43,7 @@ export const RepliesList = ({
   onSubmitReply,
   onVote,
   focusReplyId,
+  preserveOrder = false,
   postId,
   postAuthorId,
   postSourceText,
@@ -80,6 +81,7 @@ export const RepliesList = ({
   ) => Promise<void> | void;
   onVote: (replyId: string, value: 1 | -1) => void;
   focusReplyId?: string | null;
+  preserveOrder?: boolean;
   postId: string;
   postAuthorId?: string | null;
   postSourceText: string;
@@ -93,7 +95,10 @@ export const RepliesList = ({
 }) => {
   const { scope, snapshot: routeSnapshot } = useReplyTreeReturnSnapshot(currentUserId);
   const snapshot = embedded ? null : routeSnapshot;
-  const orderedReplies = useMemo(() => orderRepliesForProfessionalPriority(replies), [replies]);
+  const orderedReplies = useMemo(
+    () => (preserveOrder ? replies : orderRepliesForProfessionalPriority(replies)),
+    [preserveOrder, replies],
+  );
   const { ref: listRef, depth: responsiveDepth } = useReplyTreeLayout(
     replies,
     maxInlineDepth,

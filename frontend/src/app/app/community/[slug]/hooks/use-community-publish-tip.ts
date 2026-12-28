@@ -5,6 +5,7 @@ import { useAccount } from "@/api/callers/account";
 import { hasVisibleModalLayer } from "@/components/onboarding/modal-layer";
 import {
   COMMUNITY_TIP_DELAY_MS,
+  canShowNavigationPrompt,
   communityTimeKey,
   trackCommunityTipOpen,
   trackVisibleNavigation,
@@ -57,7 +58,12 @@ export const useCommunityPublishTip = () => {
     }
 
     return trackVisibleNavigation(communityTimeKey(identity), (elapsedMs) => {
-      if (elapsedMs < COMMUNITY_TIP_DELAY_MS || hasVisibleModalLayer()) return;
+      if (
+        elapsedMs < COMMUNITY_TIP_DELAY_MS ||
+        hasVisibleModalLayer() ||
+        !canShowNavigationPrompt()
+      )
+        return;
       if (document.visibilityState !== "visible" || hasSeenCommunityPublishTip(userId)) return;
       setVisibleFor(identity);
       persistSeen();

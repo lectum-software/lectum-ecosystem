@@ -66,7 +66,15 @@ export function PostHeaderActionMenu({
   return canEdit && !isReply && user.id === post.author.id ? (
     <PostOwnerActionMenu post={post} />
   ) : (
-    <CaptionOverflowMenu reference={reference} canEdit={canEdit && user.id === displayAuthorId} />
+    <CaptionOverflowMenu
+      reference={reference}
+      canEdit={canEdit && user.id === displayAuthorId}
+      authorId={displayAuthorId}
+      preferenceContext={{
+        communityId: post.community.id,
+        professionalId: isReply || post.author.role === "psicologo" ? displayAuthorId : undefined,
+      }}
+    />
   );
 }
 

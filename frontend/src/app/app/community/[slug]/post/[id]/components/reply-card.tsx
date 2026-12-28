@@ -6,11 +6,15 @@ import {
   type RefObject,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
 import { useSaveReply } from "@/api/callers/posts";
 import type { PostReply } from "@/api/generator/types/posts";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
+import { usePostVideoDelivery } from "@/components/analytics/use-post-video-delivery";
 import { CommunityActionBar } from "@/components/community/community-action-bar";
 import { CommunityMediaBlock } from "@/components/community/community-media-frame";
 import {
@@ -152,7 +156,7 @@ export const ReplyCard = ({
   postAuthorId,
   postSourceText,
   professionalThread,
-  reply,
+  reply: incomingReply,
   replyApiError,
   replyComposerTargetId,
   replyDisabled,
@@ -183,7 +187,7 @@ export const ReplyCard = ({
   ) => Promise<void> | void;
   focusReplyId?: string | null;
   maxInlineDepth?: number;
-  onVote: (replyId: string, value: 1 | -1) => void;
+  onVote: (replyId: string, value: 1 | -1, exposureId?: string) => void;
   postId: string;
   postAuthorId?: string | null;
   postSourceText: string;
@@ -197,6 +201,19 @@ export const ReplyCard = ({
   threadHrefBase?: string;
   votePending?: boolean;
 }) => {
+  const exposureId = usePostVideoDelivery({
+    professionalId: incomingReply.author.id,
+    postId,
+    replyId: incomingReply.id,
+    mediaId: null,
+    mediaUrl: incomingReply.media_url,
+    active: incomingReply.author.role === "psicologo" && incomingReply.media_type === "video",
+    existingExposureId: incomingReply.distribution_exposure_id,
+  });
+  const reply = useMemo(
+    () => ({ ...incomingReply, distribution_exposure_id: exposureId }),
+    [incomingReply, exposureId],
+  );
   const currentUser = useAppSelector((state) => state.user);
   const { isDownloadingShareVideo, lectumDownloadDialog, openLectumDownloadDialog } =
     useLectumShareDownloadDialog();
@@ -208,6 +225,10 @@ export const ReplyCard = ({
   const saveReplyMutation = useSaveReply(postId, reply.id);
   const conversion = useProgressiveConversion();
   const psychologistProfileHref = isProfessional ? `/psicologos/${reply.author.id}` : null;
+  const openProfile: MouseEventHandler<HTMLAnchorElement> = (event) => {
+    stopReplyTreeCollapsePropagation(event);
+    recordDistributionProfileEntry(reply.author.id, exposureId);
+  };
   const inlineReplyTarget = inlineReplyTargets[reply.id] ?? null;
   const isReplyComposerOpen = Boolean(inlineReplyTarget);
   const isComposerReplyTarget = isReplyComposerOpen || replyComposerTargetId === reply.id;
@@ -300,7 +321,12 @@ export const ReplyCard = ({
       return;
     }
 
-    saveReplyMutation.mutate(reply.saved);
+    const confirm = prepareDistributionVideoAction(exposureId, "save");
+    saveReplyMutation.mutate(reply.saved, {
+      onSuccess: (data) => {
+        void confirm(data.saved === true);
+      },
+    });
   };
 
   useEffect(() => {
@@ -325,6 +351,7 @@ export const ReplyCard = ({
         psychologist={toCommunityWhatsAppIdentity(reply.author)}
         stopPropagation
         trackingContext={{
+          distributionExposureId: exposureId,
           pageKind: "community_post",
           targetId: reply.id,
           targetType: "post_reply",
@@ -394,7 +421,7 @@ export const ReplyCard = ({
             anonymous={Boolean(reply.author.anonymous)}
             author={reply.author}
             href={psychologistProfileHref ?? undefined}
-            onProfileClick={psychologistProfileHref ? stopReplyTreeCollapsePropagation : undefined}
+            onProfileClick={psychologistProfileHref ? openProfile : undefined}
             size={avatarSize}
           />
         </div>
@@ -411,7 +438,7 @@ export const ReplyCard = ({
                         isNestedReply ? "text-xs font-bold" : "text-sm font-black",
                       )}
                       href={`/psicologos/${reply.author.id}`}
-                      onClick={stopReplyTreeCollapsePropagation}
+                      onClick={openProfile}
                     >
                       {authorDisplayName}
                     </Link>
@@ -435,6 +462,7 @@ export const ReplyCard = ({
                     <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
                       <FeedFavoriteButton
                         author={reply.author}
+                        distributionExposureId={exposureId}
                         heartClassName={isNestedReply ? "h-2.5 w-2.5" : "h-3 w-3"}
                       />
                     </span>
@@ -448,7 +476,7 @@ export const ReplyCard = ({
                     isNestedReply ? "text-[10px]" : "text-[11px]",
                   )}
                   href={psychologistProfileHref}
-                  onClick={stopReplyTreeCollapsePropagation}
+                  onClick={openProfile}
                 >
                   <MentorAuthorMeta
                     authorId={reply.author.role === "psicologo" ? reply.author.id : undefined}
@@ -529,7 +557,7 @@ export const ReplyCard = ({
               }
               analyticsTarget={
                 reply.media_type === "video"
-                  ? { targetId: reply.id, targetType: "reply" }
+                  ? { targetId: reply.id, targetType: "reply", distributionExposureId: exposureId }
                   : undefined
               }
               className="mt-3"
@@ -551,7 +579,7 @@ export const ReplyCard = ({
               onReply={() => onReply(reply)}
               onShare={() => onShare(reply)}
               onToggleSave={toggleSaveReply}
-              onVote={(value) => onVote(reply.id, value)}
+              onVote={(value) => onVote(reply.id, value, exposureId)}
               reply={reply}
               savePending={saveReplyMutation.isPending}
               postAuthorId={postAuthorId}

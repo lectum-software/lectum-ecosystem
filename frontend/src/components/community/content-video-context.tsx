@@ -2,14 +2,17 @@
 
 import { createContext, type ReactNode, useContext } from "react";
 import { TranscriptScope } from "@/components/video-captions/transcript";
+import type { PresentationVideoSourceEntry } from "./presentation-content-video";
 
-export type ContentVideoSourceEntry = {
+export type PostContentVideoSourceEntry = {
+  distributionExposureId?: string;
   postId: string;
   communitySlug?: string;
   videoId?: string;
   replyId?: string | null;
   mediaUrl?: string | null;
 };
+export type ContentVideoSourceEntry = PostContentVideoSourceEntry | PresentationVideoSourceEntry;
 export type ContentVideoRequest = {
   initial: ContentVideoSourceEntry;
   initialTime?: number;
@@ -21,10 +24,17 @@ export const ContentVideoLaunchContext = createContext<
 export const useContentVideoLauncher = () => useContext(ContentVideoLaunchContext);
 export const ContentVideoOpenContext = createContext(false);
 export type ContentVideoSource = {
+  orderToken?: string;
   entries: ContentVideoSourceEntry[];
   mode: "discussion" | "feed" | "profile";
+  // In discussion mode, finish the initial post before selecting subsequent highlights.
+  selection?: "featured";
+  authoritative?: boolean;
+  pending?: boolean;
+  revision?: number;
   hasNextPage?: boolean;
   onLoadMore?: () => unknown;
+  onVideoPassed?: (exposureId?: string) => void;
 };
 
 const SourceContext = createContext<ContentVideoSource | null>(null);

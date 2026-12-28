@@ -1,5 +1,6 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { HiddenProfessionalsRepository } from "@/modules/api/private/account/content-preferences/hidden-professionals";
 import { canAssociateVideoAssetReferences } from "@/modules/video-assets/association-guard";
 import { getPostIdsWithPsychologistReplies } from "@/utils/community-post-replies";
 import { getMutedPostIds } from "@/utils/post-notification-mute";
@@ -31,6 +32,8 @@ import {
   toCommunityResponse,
 } from "../support/community-ranking";
 import { postSearchWhere, toPostResponse } from "../support/community-response";
+import { orderContextualPosts } from "../support/contextual-feed";
+import { withoutHiddenFeedProfessionals } from "../support/hidden-feed-professionals";
 import { getOtherProfessionalReplyAuthors } from "../support/other-professional-replies";
 
 import { CommunityRepositoryContext } from "./CommunityRepositoryContext";
@@ -52,6 +55,13 @@ export class CommunityPostRepository extends CommunityRepositoryContext {
 
     if (!community) return null;
 
+    const hiddenProfessionalIds =
+      sort === "featured" && !search
+        ? data.auth?.id
+          ? await new HiddenProfessionalsRepository().list(data.auth.id)
+          : new Set(data.guestHiddenProfessionalIds ?? [])
+        : new Set<string>();
+
     const where: Prisma.community_postWhereInput = {
       community_id: community.id,
       deleted: false,
@@ -60,21 +70,25 @@ export class CommunityPostRepository extends CommunityRepositoryContext {
       ...communityOpportunityWhere(sort),
     };
 
-    const [allItems, count] = await Promise.all([
-      prisma.community_post.findMany({
-        where,
-        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-        select: postSelect,
-      }),
-      prisma.community_post.count({ where }),
-    ]);
-    const availableItems = await loadAvailableProfessionalReplies(allItems);
+    const allItems = await prisma.community_post.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      select: postSelect,
+    });
+    const filteredItems = withoutHiddenFeedProfessionals(allItems, hiddenProfessionalIds);
+    const count = filteredItems.length;
+    const availableItems = await loadAvailableProfessionalReplies(filteredItems);
     const allPostIds = availableItems.map((item) => item.id);
     const sortMetricsByPostId = await getCommunityPostSortMetrics(allPostIds);
-    const items = sortCommunityPostResults(availableItems, sort, period, sortMetricsByPostId).slice(
-      pagination.skip,
-      pagination.skip + pagination.limit,
+    const orderedItems = await orderContextualPosts(
+      sortCommunityPostResults(availableItems, sort, period, sortMetricsByPostId),
+      {
+        enabled: sort === "featured" && !search,
+        communitySlug: community.slug,
+        hiddenProfessionalIds,
+      },
     );
+    const items = orderedItems.slice(pagination.skip, pagination.skip + pagination.limit);
     const highlightedRepliesByPostId = await selectHighlightedProfessionalReplies(items);
     const postIds = items.map((item) => item.id);
     const replyIds = [...highlightedRepliesByPostId.values()].map((reply) => reply.id);
@@ -93,7 +107,7 @@ export class CommunityPostRepository extends CommunityRepositoryContext {
       getFollowedCommunityIds(data.auth?.id ?? undefined, [community.id]),
       getMutedPostIds(data.auth?.id ?? undefined, postIds),
       getPostIdsWithPsychologistReplies(postIds),
-      getOtherProfessionalReplyAuthors(prisma, highlightedRepliesByPostId),
+      getOtherProfessionalReplyAuthors(prisma, highlightedRepliesByPostId, hiddenProfessionalIds),
     ]);
 
     return {

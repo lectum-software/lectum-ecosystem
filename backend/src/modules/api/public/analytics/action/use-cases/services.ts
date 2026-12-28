@@ -24,7 +24,7 @@ export const store = async (req: Request) => {
   const whatsapp = ["whatsapp_click", "psychologist_video_whatsapp_click"].includes(
     data.b.action_type,
   );
-  if (whatsapp && !(await allowsInternalMeasurement(data.b.measurement_allowed, userId))) {
+  if (!(await allowsInternalMeasurement(data.b.measurement_allowed, userId))) {
     return { status: 200, ...msg("important_action_tracked", {}), data: { tracked: false } };
   }
   const visitorId = data.b.visitor_id;

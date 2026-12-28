@@ -1,6 +1,11 @@
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
 import { videoAssetIdFromReference } from "@/infra/video-stream/reference";
+import {
+  discussionOrders,
+  orderDiscussionItems,
+} from "@/modules/video-distribution/discussion-order";
+import { discussionProfessionalOrder } from "@/modules/video-distribution/discussion-service";
 import { getCommunityMentorRankingSignals } from "@/utils/community-mentor-ranking";
 import { verifiedProfessionalProfileWhere } from "@/utils/subscription-entitlement";
 import type {
@@ -55,6 +60,7 @@ export class PostContentVideoRepository implements IPostContentVideoRepository {
     private readonly client: Client = prisma,
     private readonly rankingSignals = getCommunityMentorRankingSignals,
     private readonly cursors: ContentVideoCursorStore = contentVideoCursors,
+    private readonly queueOrder = discussionProfessionalOrder,
   ) {}
 
   async list(data: IPostContentVideosDTO): Promise<PostContentVideosResponse | null> {
@@ -174,7 +180,26 @@ export class PostContentVideoRepository implements IPostContentVideoRepository {
       );
     });
     const currentById = new Map(eligible.map((item) => [item.id, item]));
-    const ordered = continuation ? null : focusContentVideo(eligible, data.q.focusReplyId);
+    const discussion =
+      !continuation && data.q.orderToken
+        ? discussionOrders.resolve(data.q.orderToken, post.id)
+        : null;
+    const professionalOrder = continuation
+      ? []
+      : (discussion?.professionalIds ??
+        (await this.queueOrder(eligible.map((item) => item.author_id))));
+    const ordered = continuation
+      ? null
+      : focusContentVideo(
+          orderDiscussionItems(
+            eligible,
+            professionalOrder,
+            (item) => item.author_id,
+            (item) => item.reply_id ?? item.id,
+            discussion?.featuredReplyId,
+          ),
+          data.q.focusReplyId,
+        );
     const ids = continuation?.snapshot.ids ?? ordered!.map((item) => item.id);
     const page = continuation?.page ?? pagination.page;
     const skip = continuation?.offset ?? pagination.skip;

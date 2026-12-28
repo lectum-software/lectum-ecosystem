@@ -8,6 +8,7 @@ import {
   sendPageViewDurationBeacon,
   updatePageViewDuration,
 } from "@/api/req/analytics";
+import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
 import { hasLocalCampaignConsent } from "@/components/privacy/use-choice";
 import { useAppSelector } from "@/hooks/redux";
 import { store } from "@/store";
@@ -194,12 +195,14 @@ export const PageViewTracker = () => {
   const trackPwaAction = useCallback(
     (actionType: "pwa_install_prompt_accepted" | "pwa_installed") => {
       if (isAdminViewAsActive()) return;
+      if (!hasInternalMeasurementConsent()) return;
 
       const identity = getOrCreateAnalyticsIdentity();
       if (!identity) return;
 
       void trackImportantAction({
         action_type: actionType,
+        measurement_allowed: true,
         display_mode: getDisplayMode(),
         occurred_at: new Date().toISOString(),
         path: pathname,

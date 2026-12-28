@@ -6,6 +6,7 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import { useSavePost, useSaveReply, useVotePost } from "@/api/callers/posts";
 import type { PostContentVideo } from "@/api/generator/types/posts";
 import { useContentVideoWatchTracking } from "@/components/analytics/content-video-watch-tracker";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { PsychologistWhatsAppRedirectButton } from "@/components/psychologists/psychologist-whatsapp-redirect-button";
 import {
@@ -42,7 +43,7 @@ import styles from "./content-video-viewer.module.css";
 import { useContentVideoProgress } from "./use-content-video-progress";
 import { useContentVideoReady } from "./use-content-video-ready";
 
-type Panel = "caption" | "parent" | "comments" | null;
+type Panel = "caption" | "parent" | "comments" | "preferences" | null;
 export const ContentVideoSlide = ({
   item,
   active,
@@ -158,6 +159,7 @@ export const ContentVideoSlide = ({
     targetId: item.reply_id ?? item.post_id,
     targetType: item.reply_id ? "reply" : "post",
     videoUrl: item.media_url,
+    distributionExposureId: item.distribution_exposure_id,
   });
   const href = item.reply_id
     ? publicCommunityPostFocusedReplyHref(item.community.slug, item.post_id, item.reply_id)
@@ -241,7 +243,13 @@ export const ContentVideoSlide = ({
   };
 
   const navigate = () => onNavigate(videoRef.current?.currentTime ?? time);
-  const author = <ContentVideoAuthor author={item.author} onClose={navigate} />;
+  const author = (
+    <ContentVideoAuthor
+      author={item.author}
+      onClose={navigate}
+      distributionExposureId={item.distribution_exposure_id}
+    />
+  );
   return (
     <fieldset
       className={styles.stage}
@@ -358,6 +366,12 @@ export const ContentVideoSlide = ({
           <div className={styles.readingShade} data-panel={panel} aria-hidden="true" />
         ) : null}
         <ContentVideoHeader
+          preferenceContext={{
+            professionalId: item.author.role === "psicologo" ? item.author.id : undefined,
+            communityId: item.community.id,
+          }}
+          preferencesOpen={active && panel === "preferences"}
+          onPreferencesChange={(open) => changePanel(open ? "preferences" : null)}
           backRef={active ? closeRef : undefined}
           disabled={composerState.submitting}
           contextAvailable={Boolean(item.responding_to)}
@@ -417,10 +431,15 @@ export const ContentVideoSlide = ({
                     });
                     return;
                   }
+                  const confirmAction = prepareDistributionVideoAction(
+                    item.distribution_exposure_id,
+                    "useful",
+                  );
                   voteMutation.mutate(
                     { value: 1, ...(item.reply_id ? { replyId: item.reply_id } : {}) },
                     {
                       onSuccess: (data) => {
+                        void confirmAction(data.value === 1);
                         onInteraction({
                           current_user_vote: data.value,
                           upvotes_count: data.upvotes_count,
@@ -468,8 +487,13 @@ export const ContentVideoSlide = ({
                     return;
                   }
                   const mutation = item.reply_id ? replySave : postSave;
+                  const confirmAction = prepareDistributionVideoAction(
+                    item.distribution_exposure_id,
+                    "save",
+                  );
                   mutation.mutate(saved, {
                     onSuccess: (data) => {
+                      void confirmAction(data.saved === true);
                       onInteraction({ saved: data.saved });
                     },
                     onError: () => setActionError(true),
@@ -486,6 +510,7 @@ export const ContentVideoSlide = ({
                 onClick={() => {
                   videoRef.current?.pause();
                   void shareLectumTarget({
+                    distributionExposureId: item.distribution_exposure_id,
                     kind: "link",
                     postId: item.post_id,
                     replyId: item.reply_id,
@@ -508,6 +533,7 @@ export const ContentVideoSlide = ({
                   aria-label={`Fale com ${getCommunityAuthorDisplayName(item.author)} pelo WhatsApp`}
                   psychologist={toCommunityWhatsAppIdentity(item.author)}
                   trackingContext={{
+                    distributionExposureId: item.distribution_exposure_id,
                     pageKind: "community_post",
                     path: href,
                     targetId: item.reply_id ?? item.post_id,

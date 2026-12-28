@@ -7,12 +7,12 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   useCallback,
-  useEffect,
-  useRef,
   useState,
 } from "react";
 import { useSavePost, useVotePost } from "@/api/callers/posts";
 import type { CommunityPost } from "@/api/generator/types/community";
+import { recordDistributionProfileEntry } from "@/components/analytics/distribution-contact-binding";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import {
   CommunityActionBar,
   type CommunityActionBarProps,
@@ -38,8 +38,8 @@ import {
   createSocialVideoPreviewOverlayAction,
 } from "@/components/community/social-video-preview-action";
 import { useInteractionSnapshot } from "@/components/community/use-interaction-snapshot";
+import { usePendingPostSave } from "@/components/community/use-pending-post-save";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
-import { LoadingState } from "@/components/ui/loading-state";
 import { CaptionOverflowMenu } from "@/components/video-captions/transcript";
 import { useAppSelector } from "@/hooks/redux";
 import { useLectumShareDownloadDialog } from "@/hooks/use-lectum-share-download-dialog";
@@ -48,6 +48,7 @@ import {
   getCommunityAuthorDisplayName,
   getOriginalPostAuthorDisplayName,
 } from "@/utils/community-display";
+import { featuredDiscussionHref } from "@/utils/featured-discussion";
 import {
   createLectumSharePostVideoDownloadTarget,
   createLectumShareVideoDownloadTarget,
@@ -64,6 +65,8 @@ import {
   type VoteSnapshot,
 } from "../modules/feed-support";
 import { AuthorAvatar, AuthorIdentityLine } from "./feed-controls";
+
+export { InfinitePostLoader } from "./infinite-post-loader";
 
 export const PostMedia = ({
   enableFeedAutoplay = false,
@@ -98,7 +101,13 @@ export const PostMedia = ({
     <CommunityMediaBlock
       alt={post.title}
       analyticsTarget={
-        displayMediaType === "video" ? { targetId: post.id, targetType: "post" } : undefined
+        displayMediaType === "video"
+          ? {
+              targetId: post.id,
+              targetType: "post",
+              distributionExposureId: post.distribution_exposure_id,
+            }
+          : undefined
       }
       enableFeedAutoplay={enableFeedAutoplay}
       footer={footer}
@@ -129,7 +138,13 @@ export const ProfessionalReplyMedia = ({
       alt="Mídia da resposta profissional"
       className={reply.media_type === "video" ? "md:max-w-[300px]" : undefined}
       analyticsTarget={
-        reply.media_type === "video" ? { targetId: reply.id, targetType: "reply" } : undefined
+        reply.media_type === "video"
+          ? {
+              targetId: reply.id,
+              targetType: "reply",
+              distributionExposureId: reply.distribution_exposure_id,
+            }
+          : undefined
       }
       enableFeedAutoplay={enableFeedAutoplay}
       footer={footer}
@@ -154,10 +169,12 @@ export const ProfessionalReplyPreview = ({
 }) => {
   const reply = post.highlighted_professional_reply;
   const [replyExpanded, setReplyExpanded] = useState(false);
-  const postHref = communityPostDetailHref(post);
+  const postHref = reply?.distribution_exposure_id
+    ? featuredDiscussionHref(communityPostDetailHref(post), reply)
+    : communityPostDetailHref(post);
   const isPatientAuthoredPost = post.author.role === "paciente";
 
-  if (!reply || !isPatientAuthoredPost) return null;
+  if (!reply || (!isPatientAuthoredPost && !reply.distribution_exposure_id)) return null;
 
   const profileHref = `/psicologos/${reply.author.id}`;
   const handleProfileNavigationClick = (event: ReactMouseEvent<HTMLAnchorElement>) => {
@@ -174,6 +191,7 @@ export const ProfessionalReplyPreview = ({
       return;
     }
 
+    recordDistributionProfileEntry(reply.author.id, reply.distribution_exposure_id);
     rememberCommunityFeedScrollPosition(post.id);
   };
   const replyWhatsappCta = reply.author.whatsapp_url ? (
@@ -186,6 +204,7 @@ export const ProfessionalReplyPreview = ({
         path: postHref,
         targetId: reply.id,
         targetType: "post_reply",
+        distributionExposureId: reply.distribution_exposure_id,
       }}
     />
   ) : null;
@@ -214,8 +233,18 @@ export const ProfessionalReplyPreview = ({
             <AuthorIdentityLine
               action={
                 <>
-                  <FeedFavoriteButton author={reply.author} />
-                  <CaptionOverflowMenu reference={reply.media_url} authorId={reply.author.id} />
+                  <FeedFavoriteButton
+                    author={reply.author}
+                    distributionExposureId={reply.distribution_exposure_id}
+                  />
+                  <CaptionOverflowMenu
+                    reference={reply.media_url}
+                    authorId={reply.author.id}
+                    preferenceContext={{
+                      professionalId: reply.author.id,
+                      communityId: post.community.id,
+                    }}
+                  />
                 </>
               }
               href={profileHref}
@@ -320,8 +349,12 @@ const PostCardContent = ({
   const voteMutation = useVotePost(post.id);
   const saveMutation = useSavePost(post.id);
   const conversion = useProgressiveConversion();
-  const postDetailHref = communityPostDetailHref(post);
   const highlightedReply = post.highlighted_professional_reply;
+  const selectedResponse = Boolean(highlightedReply?.distribution_exposure_id);
+  const postDetailHref =
+    selectedResponse && highlightedReply
+      ? featuredDiscussionHref(communityPostDetailHref(post), highlightedReply)
+      : communityPostDetailHref(post);
   const hasPostMedia = Boolean(post.media_url || (post.media_items ?? []).length > 0);
   const hasVideoContact = post.media_type === "video" && Boolean(post.media_url);
   const psychologistProfileHref = isPsychologistPost ? `/psicologos/${post.author.id}` : undefined;
@@ -336,6 +369,7 @@ const PostCardContent = ({
           path: postDetailHref,
           targetId: post.id,
           targetType: "community_post",
+          distributionExposureId: post.distribution_exposure_id,
         }}
       />
     ) : null;
@@ -357,7 +391,7 @@ const PostCardContent = ({
     target: postSocialTarget,
   });
   const highlightedReplyHref = highlightedReply
-    ? `${postDetailHref}?focusReplyId=${encodeURIComponent(highlightedReply.id)}#reply-${highlightedReply.id}`
+    ? featuredDiscussionHref(communityPostDetailHref(post), highlightedReply)
     : postDetailHref;
   const highlightedReplySocialTarget =
     highlightedReply &&
@@ -393,8 +427,8 @@ const PostCardContent = ({
     }
 
     const optimisticSnapshot = resolveVoteSnapshot(voteSnapshot, value);
-
     const operation = beginVote(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(post.distribution_exposure_id, "useful");
     voteMutation.mutate(
       { value },
       {
@@ -411,6 +445,7 @@ const PostCardContent = ({
             postId: post.id,
             upvotes: data.upvotes_count,
           });
+          void confirmAction(data.value === 1);
         },
       },
     );
@@ -435,8 +470,8 @@ const PostCardContent = ({
       saved: nextSaved,
       saves: Math.max(0, previousSnapshot.saves + (nextSaved ? 1 : -1)),
     };
-
     const operation = beginSave(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(post.distribution_exposure_id, "save");
     saveMutation.mutate(previousSnapshot.saved, {
       onError: operation.onError,
       onSuccess: (data) => {
@@ -448,23 +483,12 @@ const PostCardContent = ({
           saved: data.saved,
           saves: data.saves_count ?? optimisticSnapshot.saves,
         });
+        void confirmAction(data.saved === true);
       },
     });
-  }, [beginSave, conversion, post.id, saveMutation, saveSnapshot]);
+  }, [beginSave, conversion, post.id, post.distribution_exposure_id, saveMutation, saveSnapshot]);
 
-  useEffect(() => {
-    if (!conversion.isAuthenticated || saveSnapshot.saved) return;
-
-    const intent = conversion.consumePendingIntent(
-      (candidate) =>
-        candidate.type === "save_post" && String(candidate.payload?.postId ?? "") === post.id,
-    );
-
-    if (!intent) return;
-
-    window.setTimeout(handleToggleSave, 0);
-  }, [conversion, handleToggleSave, post.id, saveSnapshot.saved]);
-
+  usePendingPostSave(post.id, saveSnapshot.saved, handleToggleSave);
   const handlePostNavigationCapture = (event: ReactMouseEvent<HTMLElement>) => {
     if (
       event.defaultPrevented ||
@@ -492,6 +516,7 @@ const PostCardContent = ({
       return;
     }
 
+    recordDistributionProfileEntry(post.author.id, post.distribution_exposure_id);
     rememberPostNavigation();
   };
   const handleCardClick = (event: ReactMouseEvent<HTMLElement>) => {
@@ -521,12 +546,14 @@ const PostCardContent = ({
   const mediaBeforeActions = isPsychologistPost && hasPostMedia;
   const mediaContent = (
     <div className="mt-4 grid gap-3">
-      <PostMedia
-        enableFeedAutoplay
-        footer={hasVideoContact ? authorWhatsappCta : undefined}
-        overlayAction={postOverlayAction}
-        post={post}
-      />
+      {!selectedResponse ? (
+        <PostMedia
+          enableFeedAutoplay
+          footer={hasVideoContact ? authorWhatsappCta : undefined}
+          overlayAction={postOverlayAction}
+          post={post}
+        />
+      ) : null}
       <ProfessionalReplyPreview
         enableFeedAutoplay
         overlayAction={highlightedReplyOverlayAction}
@@ -554,7 +581,14 @@ const PostCardContent = ({
           />
           <div className="grid min-w-0 flex-1 gap-0.5">
             <AuthorIdentityLine
-              action={isPsychologistPost ? <FeedFavoriteButton author={post.author} /> : undefined}
+              action={
+                isPsychologistPost ? (
+                  <FeedFavoriteButton
+                    author={post.author}
+                    distributionExposureId={post.distribution_exposure_id}
+                  />
+                ) : undefined
+              }
               community={showCommunityHeader ? post.community : undefined}
               href={psychologistProfileHref}
               name={getOriginalPostAuthorDisplayName(post.author, isAnonymousPatient)}
@@ -589,6 +623,10 @@ const PostCardContent = ({
               <PostOwnerActionMenu post={post} />
             ) : (
               <CaptionOverflowMenu
+                preferenceContext={{
+                  communityId: post.community.id,
+                  professionalId: post.author.role === "psicologo" ? post.author.id : undefined,
+                }}
                 reference={
                   post.media_items?.find((item) => item.media_type === "video")?.media_url ??
                   (post.media_type === "video" ? post.media_url : null)
@@ -647,51 +685,5 @@ const PostCardContent = ({
       {mediaBeforeActions ? null : mediaContent}
       {lectumDownloadDialog}
     </article>
-  );
-};
-
-export const InfinitePostLoader = ({
-  hasNextPage,
-  isLoading,
-  label,
-  onLoadMore,
-}: {
-  hasNextPage: boolean;
-  isLoading: boolean;
-  label: string;
-  onLoadMore: () => void;
-}) => {
-  const sentinelRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    if (!hasNextPage || isLoading) return;
-
-    const sentinel = sentinelRef.current;
-    if (!sentinel) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          onLoadMore();
-        }
-      },
-      { rootMargin: "520px 0px" },
-    );
-
-    observer.observe(sentinel);
-
-    return () => observer.disconnect();
-  }, [hasNextPage, isLoading, onLoadMore]);
-
-  if (!hasNextPage && !isLoading) return null;
-
-  return (
-    <div className="grid min-h-10 place-items-center py-2" ref={sentinelRef}>
-      {isLoading ? (
-        <LoadingState label={label} />
-      ) : (
-        <span className="sr-only">Carregar mais posts automaticamente</span>
-      )}
-    </div>
   );
 };

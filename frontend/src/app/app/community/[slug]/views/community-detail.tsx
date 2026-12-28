@@ -19,13 +19,24 @@ import {
   useUnfollowCommunity,
 } from "@/api/callers/community";
 import type { CommunityPost } from "@/api/generator/types/community";
+import { markDistributionObservationFinished } from "@/components/analytics/distribution-observation-events";
 import {
   COMMUNITIES_PER_CAROUSEL,
   isCommunityFeedExhausted,
 } from "@/components/community/community-recommendations";
 import { CommunityRecommendationsCarousel } from "@/components/community/community-recommendations-carousel";
+import {
+  feedDeliveryEntries,
+  feedVideoEntries,
+} from "@/components/community/content-video-feed-selection";
 import { ContentVideoScope } from "@/components/community/content-video-host";
+import { feedContentRows } from "@/components/community/feed-content-rows";
+import { FeedObservationBoundary } from "@/components/community/feed-observation-boundary";
+import { PresentationFeedCard } from "@/components/community/presentation-feed-card";
+import { useAdaptiveCommunityFeed } from "@/components/community/use-adaptive-community-feed";
 import { useCommunityRecommendations } from "@/components/community/use-community-recommendations";
+import { filterContentPosts } from "@/components/content-preferences/content-exclusion-filter";
+import { useContentExclusions } from "@/components/content-preferences/use-content-exclusions";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -131,7 +142,17 @@ export const CommunityDetailLogic = ({
     }),
     [communitySearchOpen, deferredCommunitySearch, sort, sortPeriods.commented, sortPeriods.voted],
   );
-  const postsQuery = useInfiniteCommunityPosts(slug, postsQueryParams, Boolean(detail.data));
+  const exclusions = useContentExclusions(sort === "featured" && !postsQueryParams.search);
+  const adaptive = useAdaptiveCommunityFeed(
+    Boolean(detail.data) && sort === "featured" && !postsQueryParams.search,
+    slug,
+    exclusions,
+  );
+  const postsQuery = useInfiniteCommunityPosts(
+    slug,
+    postsQueryParams,
+    Boolean(detail.data) && !adaptive.probing && !adaptive.active,
+  );
   const followMutation = useFollowCommunity();
   const unfollowMutation = useUnfollowCommunity();
   const { shareLectumTarget } = useLectumShareDialog({
@@ -142,37 +163,54 @@ export const CommunityDetailLogic = ({
   });
   const community = detail.data?.community;
   const loadedPosts = useMemo(
-    () => flattenCommunityPostPages(postsQuery.data?.pages),
-    [postsQuery.data?.pages],
+    () =>
+      adaptive.active
+        ? adaptive.videos.flatMap((video) => (video.kind === "presentation" ? [] : [video.post]))
+        : filterContentPosts(flattenCommunityPostPages(postsQuery.data?.pages), exclusions, false),
+    [adaptive.active, adaptive.videos, postsQuery.data?.pages, exclusions],
   );
   const sortedPosts = useMemo(
-    () => sortCommunityPosts(loadedPosts, sort, sortPeriods),
-    [loadedPosts, sort, sortPeriods],
+    () => (adaptive.active ? loadedPosts : sortCommunityPosts(loadedPosts, sort, sortPeriods)),
+    [adaptive.active, loadedPosts, sort, sortPeriods],
   );
   const replyTip = usePsychologistReplyTip(sortedPosts, JSON.stringify([slug, postsQueryParams]));
   const posts = sort === "featured" ? sortedPosts : replyTip.posts;
+  const rows = feedContentRows(posts, adaptive.active ? adaptive.videos : undefined);
   const detailError = detail.isError ? resolveCommunityDetailError(detail.error) : null;
-  const postsError = postsQuery.isError ? resolveFeedError(postsQuery.error) : null;
+  const postsError = adaptive.active
+    ? adaptive.error
+      ? "Não foi possível carregar os próximos vídeos."
+      : null
+    : postsQuery.isError
+      ? resolveFeedError(postsQuery.error)
+      : null;
   const membershipPending = followMutation.isPending || unfollowMutation.isPending;
   const following = followingOverride ?? Boolean(community?.following);
   const hasCommunitySearchTerm = communitySearchOpen && deferredCommunitySearch.length > 0;
   const isInitialPostsLoading =
-    ((postsQuery.isLoading || postsQuery.isPending) && posts.length === 0) || replyTip.isPreparing;
+    adaptive.probing ||
+    (!adaptive.active && (postsQuery.isLoading || postsQuery.isPending) && posts.length === 0) ||
+    replyTip.isPreparing;
   const showRecommendations = isCommunityFeedExhausted({
-    success: postsQuery.isSuccess && detail.isSuccess,
-    loading: isInitialPostsLoading || postsQuery.isFetchingNextPage,
-    error: postsQuery.isError || detail.isError,
-    hasNextPage: postsQuery.hasNextPage,
+    success: (adaptive.active || postsQuery.isSuccess) && detail.isSuccess,
+    loading:
+      isInitialPostsLoading ||
+      (adaptive.active ? adaptive.loadingMore : postsQuery.isFetchingNextPage),
+    error: Boolean(postsError) || detail.isError,
+    hasNextPage: adaptive.active ? adaptive.hasNext : postsQuery.hasNextPage,
     searching: communitySearchOpen,
   });
   const recommendations = useCommunityRecommendations(showRecommendations, community);
-  const {
-    fetchNextPage: fetchNextCommunityPostsPage,
-    hasNextPage: hasNextCommunityPostsPage,
-    isFetching: isFetchingCommunityPosts,
-    isFetchingNextPage: isFetchingNextCommunityPostsPage,
-  } = postsQuery;
+  const fetchNextCommunityPostsPage = adaptive.active
+    ? adaptive.loadMore
+    : postsQuery.fetchNextPage;
+  const hasNextCommunityPostsPage = adaptive.active ? adaptive.hasNext : postsQuery.hasNextPage;
+  const isFetchingCommunityPosts = adaptive.active ? adaptive.loadingMore : postsQuery.isFetching;
+  const isFetchingNextCommunityPostsPage = adaptive.active
+    ? adaptive.loadingMore
+    : postsQuery.isFetchingNextPage;
   const loadMoreCommunityPosts = useCallback(() => {
+    if (adaptive.active && adaptive.error) return;
     if (
       !hasNextCommunityPostsPage ||
       isFetchingCommunityPosts ||
@@ -183,6 +221,8 @@ export const CommunityDetailLogic = ({
 
     void fetchNextCommunityPostsPage();
   }, [
+    adaptive.active,
+    adaptive.error,
     fetchNextCommunityPostsPage,
     hasNextCommunityPostsPage,
     isFetchingCommunityPosts,
@@ -191,7 +231,7 @@ export const CommunityDetailLogic = ({
   useCommunityFeedScrollRestoration({
     canLoadMore: Boolean(hasNextCommunityPostsPage),
     isLoadingMore: isFetchingNextCommunityPostsPage,
-    itemCount: posts.length,
+    itemCount: rows.length,
     onLoadMore: loadMoreCommunityPosts,
     ready: Boolean(community) && !isInitialPostsLoading && !postsError,
   });
@@ -407,10 +447,15 @@ export const CommunityDetailLogic = ({
             {postsError ? (
               <InlineAlert title="Posts indisponíveis" variant="error">
                 {postsError}
+                {adaptive.active ? (
+                  <Button onClick={() => void adaptive.loadMore()} variant="outline">
+                    Tentar novamente
+                  </Button>
+                ) : null}
               </InlineAlert>
             ) : null}
 
-            {!isInitialPostsLoading && !postsError && posts.length === 0 ? (
+            {!isInitialPostsLoading && !postsError && rows.length === 0 ? (
               <EmptyState
                 action={
                   hasCommunitySearchTerm ? (
@@ -445,29 +490,45 @@ export const CommunityDetailLogic = ({
               />
             ) : null}
 
-            {!isInitialPostsLoading && posts.length > 0 ? (
+            {!isInitialPostsLoading && rows.length > 0 ? (
               <ContentVideoScope
                 mode="feed"
-                entries={posts.map((post) => ({ postId: post.id }))}
+                selection="featured"
+                authoritative={adaptive.active}
+                revision={
+                  adaptive.active ? adaptive.revision : (postsQuery.data?.pages.length ?? 0)
+                }
+                entries={
+                  adaptive.active ? feedDeliveryEntries(adaptive.videos) : feedVideoEntries(posts)
+                }
                 hasNextPage={Boolean(hasNextCommunityPostsPage)}
                 onLoadMore={() => fetchNextCommunityPostsPage()}
+                onVideoPassed={adaptive.active ? markDistributionObservationFinished : undefined}
               >
                 <div className="grid gap-4">
-                  {posts.map((post) => (
-                    <PostCard
-                      key={post.id}
-                      onShare={sharePost}
-                      post={post}
-                      replyTipTarget={post.id === replyTip.targetPostId}
-                      onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
-                      showCommunityHeader={false}
-                    />
+                  {rows.map(({ post, presentation, key, exposureId }) => (
+                    <FeedObservationBoundary key={key} exposureId={exposureId}>
+                      {presentation ? (
+                        <PresentationFeedCard delivery={presentation} />
+                      ) : post ? (
+                        <PostCard
+                          onShare={sharePost}
+                          post={post}
+                          replyTipTarget={post.id === replyTip.targetPostId}
+                          onOpen={post.id === replyTip.targetPostId ? replyTip.dismiss : undefined}
+                          showCommunityHeader={false}
+                        />
+                      ) : null}
+                    </FeedObservationBoundary>
                   ))}
                 </div>
               </ContentVideoScope>
             ) : null}
 
-            {postsQuery.isFetching && !postsQuery.isFetchingNextPage && !isInitialPostsLoading ? (
+            {!adaptive.active &&
+            postsQuery.isFetching &&
+            !postsQuery.isFetchingNextPage &&
+            !isInitialPostsLoading ? (
               <LoadingState label="Atualizando posts" />
             ) : null}
 

@@ -76,7 +76,7 @@ test("feed and community wire the same tip and completion into actual post navig
     assert.match(code, /usePsychologistReplyTip\(/);
     assert.match(
       code,
-      /onOpen=\{post.id === replyTip.targetPostId \? replyTip.dismiss : undefined\}/,
+      /onOpen=\{\s*post.id === replyTip.targetPostId \? replyTip.dismiss : undefined\s*\}/,
     );
     assert.match(code, /<PsychologistReplyOnboarding onDismiss=\{replyTip.dismiss\}/);
   }

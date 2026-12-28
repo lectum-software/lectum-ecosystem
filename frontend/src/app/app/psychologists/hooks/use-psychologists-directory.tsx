@@ -14,6 +14,8 @@ import type {
 } from "@/api/generator/types/directory";
 import type { ImportantActionTrackingRequest } from "@/api/req/analytics";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
+import { usePresentationDelivery } from "@/components/analytics/use-presentation-delivery";
+import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
 import { resolvePublicMediaUrl } from "@/utils/media";
 import { rememberPsychologistsFeedReturnPosition } from "@/utils/psychologists-feed-return-memory";
 import { currentAnalyticsPath, getDisplayMode } from "../modules/directory-url";
@@ -276,12 +278,14 @@ export const usePsychologistsDirectory = () => {
       psychologistId: string,
       originPath = currentAnalyticsPath(),
     ) => {
+      if (!hasInternalMeasurementConsent()) return;
       const analyticsIdentity = getOrCreateAnalyticsIdentity();
       if (!analyticsIdentity) return;
 
       void importantActionTracking
         .mutateAsync({
           action_type: actionType,
+          measurement_allowed: true,
           display_mode: getDisplayMode(),
           occurred_at: new Date().toISOString(),
           page_kind: "psychologists",
@@ -303,11 +307,13 @@ export const usePsychologistsDirectory = () => {
       const trackingItems = buildDirectoryFilterSearchTrackingItems(values);
       if (trackingItems.length === 0) return;
 
+      if (!hasInternalMeasurementConsent()) return;
       const analyticsIdentity = getOrCreateAnalyticsIdentity();
       if (!analyticsIdentity) return;
 
       const basePayload = {
         action_type: "psychologist_directory_filter_search" as const,
+        measurement_allowed: true,
         display_mode: getDisplayMode(),
         occurred_at: new Date().toISOString(),
         page_kind: "psychologists",
@@ -471,7 +477,15 @@ export const usePsychologistsDirectory = () => {
     searchDraft.trim().length >= 2 &&
     (searchSuggestionsDirectory.isFetching || searchSuggestionItems.length > 0);
 
+  const presentationDelivery = usePresentationDelivery({
+    professionalId: featuredPsychologistId ?? "",
+    mediaUrl: activeVideoSource,
+    surface: "directory",
+    active: Boolean(featuredPsychologistId && shouldShowVideo),
+  });
+
   return {
+    presentationDelivery,
     activeFilterChips,
     activeVideoResetKey,
     activeVideoSource,

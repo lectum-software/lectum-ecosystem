@@ -8,6 +8,7 @@ import {
   trackContentVideoWatch,
 } from "@/api/req/analytics";
 import { documentHasUserAttention } from "@/components/analytics/attention";
+import { bindDistributionExposure } from "@/components/analytics/distribution-exposure-binding";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
 import { useMeasurementScope } from "@/components/privacy/measurement-boundary";
@@ -20,6 +21,7 @@ export type ContentVideoWatchTrackingTarget = {
   targetId: string;
   targetType: ContentVideoWatchTargetType;
   videoUrl?: string | null;
+  distributionExposureId?: string | null;
 };
 
 type FlushMode = "normal" | "keepalive";
@@ -67,6 +69,7 @@ export const useContentVideoWatchTracking = (
   const targetId = consentScope ? (target?.targetId ?? null) : null;
   const targetType = target?.targetType ?? null;
   const targetVideoUrl = target?.videoUrl ?? null;
+  const distributionExposureId = target?.distributionExposureId ?? null;
   const buildPayload = useCallback(
     (
       video: HTMLVideoElement | null,
@@ -287,7 +290,9 @@ export const useContentVideoWatchTracking = (
       window.addEventListener("blur", handleBlur);
       window.addEventListener("pagehide", handlePageHide);
 
+      const detachExposure = bindDistributionExposure(video, distributionExposureId, consentScope);
       cleanupTrackingRef.current = () => {
+        detachExposure();
         flushVideoAnalytics(video, false, true);
         video.removeEventListener("play", handlePlay);
         video.removeEventListener("timeupdate", handleTimeUpdate);
@@ -300,7 +305,7 @@ export const useContentVideoWatchTracking = (
         window.removeEventListener("pagehide", handlePageHide);
       };
     },
-    [flushVideoAnalytics, targetId, targetType, consentScope],
+    [flushVideoAnalytics, targetId, targetType, consentScope, distributionExposureId],
   );
 
   useEffect(() => {

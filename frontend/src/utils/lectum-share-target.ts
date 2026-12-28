@@ -15,6 +15,7 @@ import {
 export type LectumShareChannel = "clipboard" | "web_share";
 
 type LectumShareBaseTarget = {
+  distributionExposureId?: string;
   postId: string;
   replyId: string | null;
   shareUrl: string;
@@ -69,6 +70,7 @@ type ShareableProfessionalReply = Pick<
   | "thumbnail_url"
   | "title"
 > & {
+  distribution_exposure_id?: string;
   parent_content?: string | null;
 };
 
@@ -85,6 +87,7 @@ export const shouldHideReplyQuestion = (
 type ShareablePostWithMedia = Pick<
   PostListPost,
   | "author"
+  | "distribution_exposure_id"
   | "community"
   | "content"
   | "id"
@@ -170,8 +173,9 @@ const createLectumSocialShareTitle = (professionalName: string) =>
   `${professionalName.replace(/\s+/g, " ").trim() || "Lectum"} na Lectum`;
 
 export const createLectumShareLinkTarget = (
-  post: Pick<PostListPost, "community" | "id" | "title">,
+  post: Pick<PostListPost, "community" | "id" | "title" | "distribution_exposure_id">,
   options: {
+    distributionExposureId?: string;
     relativeUrl?: string;
     replyId?: string | null;
     text?: string | null;
@@ -179,9 +183,12 @@ export const createLectumShareLinkTarget = (
   } = {},
 ): LectumShareLinkTarget => {
   const relativeUrl = options.relativeUrl ?? postRelativeUrl(post);
+  const exposureId =
+    options.distributionExposureId ?? (options.replyId ? undefined : post.distribution_exposure_id);
 
   return {
     kind: "link",
+    ...(exposureId ? { distributionExposureId: exposureId } : {}),
     postId: post.id,
     replyId: options.replyId ?? null,
     shareUrl: toAbsoluteShareUrl(relativeUrl),
@@ -226,6 +233,7 @@ export const createLectumShareVideoTarget = (
   return createLectumShareLinkTarget(post, {
     relativeUrl,
     replyId: reply.id,
+    distributionExposureId: reply.distribution_exposure_id,
     title: createLectumSocialShareTitle(professionalName),
   });
 };
@@ -254,6 +262,9 @@ export const createLectumSharePostVideoDownloadTarget = (
 
   return {
     cardLabel: "Postado na Lectum",
+    ...(post.distribution_exposure_id
+      ? { distributionExposureId: post.distribution_exposure_id }
+      : {}),
     carouselCount: 1,
     kind: "post_media",
     mediaItems: [{ mediaType: "video", mediaUrl: videoMedia.mediaUrl }],
@@ -308,6 +319,9 @@ export const createLectumShareVideoDownloadTarget = (
 
   return {
     cardLabel,
+    ...(reply.distribution_exposure_id
+      ? { distributionExposureId: reply.distribution_exposure_id }
+      : {}),
     carouselCount: 1,
     kind: "video_response",
     mediaItems: [{ mediaType: "video", mediaUrl: reply.media_url }],

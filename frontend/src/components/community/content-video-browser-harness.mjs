@@ -23,11 +23,18 @@ const modules = {
   "react-dom/client": production("react-dom", "react-dom-client.production.js"),
   scheduler: production("scheduler", "scheduler.production.js", domRequire),
   "@/lib/video-playback": source("../../lib/video-playback.ts"),
+  "@/components/analytics/distribution-playback": source("../analytics/distribution-playback.ts"),
+  "@/hooks/redux": "exports.useAppSelector = select => select({user:{id:'viewer'}});",
   "@/components/ui/use-feed-video-playback": source("../ui/use-feed-video-playback.ts"),
   "@/lib/video-sound-preference": source("../../lib/video-sound-preference.ts"),
   "./content-video-link": source("./content-video-link.ts"),
   "@/components/analytics/attention":
     "exports.documentHasUserAttention = () => window.attention; exports.subscribeDocumentAttention = () => () => {};",
+  "@/components/analytics/distribution-video-action-transport": source(
+    "../analytics/distribution-video-action-transport.ts",
+  ),
+  "@/components/analytics/distribution-video-action-binding":
+    "exports.prepareDistributionVideoAction = require('@/components/analytics/distribution-video-action-transport').createDistributionVideoActionTransport({context:()=>null,send:async()=>{throw Error('Audio test must not send analytics');}}).prepare;",
   "@/lib/modal-media-scope": "exports.isVideoBlockedByModal = () => window.blocked;",
   "@tanstack/react-query": "exports.useQueryClient = () => ({});",
   "@/api/callers/posts":
@@ -57,8 +64,29 @@ const modules = {
   "./use-content-video-ready": source("./use-content-video-ready.ts"),
   "@/components/ui/use-feed-video-ready": source("../ui/use-feed-video-ready.ts"),
   "./content-video-header": source("./content-video-header.tsx"),
+  "./reply-menu-surface": source("./reply-menu-surface.tsx"),
+  "@/utils/reply-menu-position": source("../../utils/reply-menu-position.ts"),
+  "@/components/content-preferences/content-preference-menu-items": source(
+    "../content-preferences/content-preference-menu-items.tsx",
+  ),
+  "./use-content-preference-actions": `exports.useContentPreferenceActions = () => ({
+    ready:true,userId:'viewer',save:async(kind,id,hidden)=>{
+      if(window.preferenceFailure)throw Error('offline');
+      window.preferenceWrites.push({kind,id,hidden});
+    }
+  });`,
+  sonner: "exports.toast = {success:()=>{},error:()=>{}};",
+  "@/components/analytics/use-presentation-exposure-tracking":
+    "exports.usePresentationExposureTracking = require('@/components/analytics/content-video-watch-tracker').useContentVideoWatchTracking;",
+  presentation: source("./presentation-video-slide.tsx"),
   "./use-content-video-progress": source("./use-content-video-progress.ts"),
   "./content-video-history": source("./content-video-history.ts"),
+  "@/components/content-preferences/learning-generation": source(
+    "../content-preferences/learning-generation.ts",
+  ),
+  "@/components/analytics/storage": source("../analytics/storage.ts"),
+  "@/utils/analytics-session": source("../../utils/analytics-session.ts"),
+  "@/utils/browser-storage": source("../../utils/browser-storage.ts"),
   "./content-video-reading-text": source("./content-video-reading-text.tsx"),
   "./content-video-inline-composer": `exports.ContentVideoInlineComposer = props => {
     window.setComposerBusy = busy => require('react-dom').flushSync(() => {
@@ -77,26 +105,26 @@ const modules = {
   "@/components/ui/whatsapp-icon": "exports.WhatsAppIcon = () => null;",
   "lucide-react": "module.exports = new Proxy({}, { get: () => () => null });",
   "next/link":
-    "exports.default = ({children}) => require('react').createElement('span', null, children);",
+    "exports.default = ({children,onNavigate,...props}) => require('react').createElement('a', props, children);",
   "./content-video-viewer.module.css":
     "exports.default = new Proxy({}, { get: (_, name) => name });",
   "./content-video-controls.module.css":
     "exports.default = new Proxy({}, { get: (_, name) => name });",
   "./content-video-player": `
     const React = require('react');
-    exports.ContentVideoPlayer = ({videoProps, onVideoElementReady, onContentClick}) => {
+    exports.ContentVideoPlayer = ({videoProps, className, onVideoElementReady, onContentClick}) => {
       const ready = React.useCallback(node => {
         if (node) window.prepareVideo(node);
         onVideoElementReady(node);
       }, [onVideoElementReady]);
       return React.createElement(React.Fragment, null,
-        React.createElement('video', {...videoProps, ref: ready, preload: 'none'}),
+        React.createElement('video', {...videoProps, className, ref: ready, preload: 'none'}),
         React.createElement('button', {onClick: onContentClick, 'data-surface': true}, 'surface'));
     };
   `,
   slide: source("./content-video-slide.tsx"),
 };
-export function createHarness(persistent = false, realMedia = false) {
+export function createHarness(persistent = false, realMedia = false, overrides = {}) {
   const selectedModules = persistent
     ? {
         ...modules,
@@ -143,7 +171,7 @@ export function createHarness(persistent = false, realMedia = false) {
         };`,
       }
     : modules;
-  const factories = Object.entries(selectedModules)
+  const factories = Object.entries({ ...selectedModules, ...overrides })
     .map(
       ([name, value]) =>
         `${JSON.stringify(name)}: function(require, module, exports) {\n${value}\n}`,
@@ -163,6 +191,8 @@ export function createHarness(persistent = false, realMedia = false) {
   const React = require('react'), {createRoot} = require('react-dom/client');
   const {flushSync} = require('react-dom');
   const {ContentVideoSlide} = require('slide');
+  const {PresentationVideoSlide} = require('presentation');
+  window.playbackTools = require('@/components/analytics/distribution-playback');
   const {ContentVideoPlayerProvider} = require('./content-video-player');
   const persistent = ${persistent};
   if (persistent) window.IntersectionObserver = undefined;
@@ -204,11 +234,13 @@ export function createHarness(persistent = false, realMedia = false) {
     author:{id:'a',name:'Author'},community:{slug:'c'},upvotes_count:0,replies_count:0,saved:false};
   let root; let active = true; let creating = false; let selected = 0;
   window.nextCalls = 0;
+  window.previousCalls = 0; window.preferenceWrites = []; window.panelOpen = false;
   window.historyTools = require('./content-video-history');
-  const slide = index => React.createElement(ContentVideoSlide, {
-    key:index,item:{...item,id:'v'+index,media_url:window.mediaSources?.[index] || item.media_url},active:active && index === selected,initialTime:0,changedDiscussion:false,closeRef:{current:null},
+  window.learningTools = require('@/components/content-preferences/learning-generation');
+  const slide = index => React.createElement(window.presentation ? PresentationVideoSlide : ContentVideoSlide, {
+    key:index,item:{...item,author:{...item.author,role:'psicologo'},community:{id:'theme',slug:'c'},...window.itemOverrides,id:'v'+index,media_url:window.mediaSources?.[index] || item.media_url},active:active && index === selected,initialTime:0,changedDiscussion:false,closeRef:{current:null},
     createPostOpen:creating,onCreatePost:()=>{},
-    onNext:()=>{window.nextCalls++},onNavigate:()=>{},onPrevious:()=>{},onClose:()=>{},onInteraction:()=>{},onPanelChange:()=>{},onSeekingChange:()=>{}
+    onNext:()=>{window.nextCalls++},onNavigate:()=>{},onPrevious:()=>{window.previousCalls++},onClose:()=>{},onInteraction:()=>{},onPanelChange:open=>{window.panelOpen=open},onSeekingChange:()=>{}
   });
   const render = () => flushSync(() => root.render(persistent
     ? React.createElement(ContentVideoPlayerProvider, {nextAfterSource: window.mediaSources?.[selected], nextSource: window.prewarm ? window.mediaSources?.[selected + 1] : undefined}, [0,1,2].map(slide)) : slide(0)));

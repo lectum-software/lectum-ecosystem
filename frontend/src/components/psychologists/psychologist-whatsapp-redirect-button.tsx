@@ -44,6 +44,7 @@ export type PsychologistWhatsAppIdentity = {
 };
 
 export type PsychologistWhatsAppTrackingContext = {
+  distributionExposureId?: string;
   pageKind?: string;
   path?: string;
   targetId?: string | null;
@@ -367,19 +368,30 @@ export const PsychologistWhatsAppRedirectButton = ({
   ...props
 }: PsychologistWhatsAppRedirectButtonProps) => {
   const [isTransitionOpen, setIsTransitionOpen] = useState(false);
+  const [transitionKey, setTransitionKey] = useState<string | null>(null);
+  const targetKey = JSON.stringify([psychologist.id, psychologist.whatsappUrl]);
   const [manualFallbackVisible, setManualFallbackVisible] = useState(false);
   const [redirectUrl, setRedirectUrl] = useState(psychologist.whatsappUrl ?? "");
   const timersRef = useRef<number[]>([]);
-  const tracking = useDirectoryPsychologistContactClick(psychologist.id);
+  const tracking = useDirectoryPsychologistContactClick(psychologist.id, undefined, {
+    exposureId: trackingContext?.distributionExposureId,
+    fromProfile:
+      !trackingContext?.distributionExposureId &&
+      trackingContext?.pageKind === "psychologist_profile",
+  });
   const importantActionTracking = useImportantActionTracking();
   const conversion = useProgressiveConversion();
   const requestPricingNotice = useWhatsAppPricingNotice();
   const contactSession = useRef<object | null>(null);
+  const pendingContact = useRef<object | null>(null);
 
   useEffect(() => {
     contactSession.current = { id: psychologist.id, url: psychologist.whatsappUrl };
     return () => {
       contactSession.current = null;
+      pendingContact.current = null;
+      for (const timer of timersRef.current) window.clearTimeout(timer);
+      timersRef.current = [];
     };
   }, [psychologist.id, psychologist.whatsappUrl]);
 
@@ -416,13 +428,23 @@ export const PsychologistWhatsAppRedirectButton = ({
     if (!fallbackUrl) return;
 
     const session = contactSession.current;
-    if (!(await requestPricingNotice()) || !session || contactSession.current !== session) return;
+    if (!session || pendingContact.current) return;
+    const attempt = {};
+    pendingContact.current = attempt;
+    const isCurrent = () =>
+      pendingContact.current === attempt && contactSession.current === session;
+    if (!(await requestPricingNotice()) || !isCurrent()) {
+      if (pendingContact.current === attempt) pendingContact.current = null;
+      return;
+    }
 
     if (!conversion.requestWhatsAppAccess(fallbackUrl)) {
+      pendingContact.current = null;
       return;
     }
 
     setRedirectUrl(fallbackUrl);
+    setTransitionKey(targetKey);
     setManualFallbackVisible(false);
     setIsTransitionOpen(true);
 
@@ -431,10 +453,12 @@ export const PsychologistWhatsAppRedirectButton = ({
     const guestTokenAtStart = allowedAtStart ? guestMeasurementToken() : null;
     let nextUrl: string;
     try {
-      const data = await tracking.mutateAsync();
-      if (contactSession.current !== session) return;
+      const data = await tracking.mutateAsync(true);
+      if (!isCurrent()) return;
       nextUrl = preserveFallbackWhatsAppText(fallbackUrl, data.whatsapp_url, psychologist);
     } catch (error) {
+      if (!isCurrent()) return;
+      pendingContact.current = null;
       setIsTransitionOpen(false);
       const status = getApiErrorStatus(error);
       toast.error(
@@ -478,7 +502,9 @@ export const PsychologistWhatsAppRedirectButton = ({
     const elapsed = performance.now() - startedAt;
     const remainingDelay = Math.max(0, WHATSAPP_REDIRECT_MIN_DELAY_MS - elapsed);
 
-    setTimer(() => openPsychologistWhatsApp(nextUrl), remainingDelay);
+    setTimer(() => {
+      if (isCurrent()) openPsychologistWhatsApp(nextUrl);
+    }, remainingDelay);
   };
 
   const handleManualOpen = () => {
@@ -504,9 +530,14 @@ export const PsychologistWhatsAppRedirectButton = ({
       </button>
 
       <PsychologistWhatsAppRedirectModal
-        isOpen={isTransitionOpen}
+        isOpen={isTransitionOpen && transitionKey === targetKey}
         manualFallbackVisible={manualFallbackVisible}
-        onClose={() => setIsTransitionOpen(false)}
+        onClose={() => {
+          pendingContact.current = null;
+          for (const timer of timersRef.current) window.clearTimeout(timer);
+          timersRef.current = [];
+          setIsTransitionOpen(false);
+        }}
         onManualOpen={handleManualOpen}
         psychologist={psychologist}
         redirectUrl={redirectUrl}

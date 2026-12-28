@@ -18,6 +18,9 @@ export function buildSlideVideoProps(
     controlsVariant: slideUsesNativeVideoControls ? "persistent" : "native",
     persistentControlsVisibility: "always",
     onSoundEnabledChange: setVideoSoundEnabledByUser,
+    onVideoElementReady: isActiveSlide
+      ? model.directory.presentationDelivery.handleVideoReady
+      : undefined,
     fit: "cover",
     onContentClick: slideUsesNativeVideoControls
       ? model.feed.revealUiFromImmersiveVideo

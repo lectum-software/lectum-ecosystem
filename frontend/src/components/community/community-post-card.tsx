@@ -2,9 +2,10 @@
 import { Reply } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useSavePost, useSaveReply, useVotePost } from "@/api/callers/posts";
 import { useContentAttentionTracking } from "@/components/analytics/content-attention-tracker";
+import { prepareDistributionVideoAction } from "@/components/analytics/distribution-video-action-binding";
 import { CommunityActionBar } from "@/components/community/community-action-bar";
 import { CommunityMediaBlock } from "@/components/community/community-media-frame";
 import { PostCardContact } from "@/components/community/community-post-card-contact";
@@ -21,6 +22,7 @@ import {
   createReplySocialPreviewTarget,
   createSocialVideoPreviewOverlayAction,
 } from "@/components/community/social-video-preview-action";
+import { usePendingPostSave } from "@/components/community/use-pending-post-save";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { VerifiedBadgeIcon } from "@/components/ui/verified-badge";
 import { useAppSelector } from "@/hooks/redux";
@@ -36,7 +38,7 @@ import {
   createLectumSharePostVideoDownloadTarget,
   createLectumShareVideoDownloadTarget,
 } from "@/utils/lectum-share-target";
-import { AuthorAvatar } from "./community-post-card-author";
+import { AuthorAvatar, postProfileNavigation } from "./community-post-card-author";
 import { PostProfessionalReplies, replySurfaceClass } from "./community-post-card-reply-preview";
 import {
   type CommunityPostCardProps,
@@ -46,8 +48,8 @@ import {
   type PostWithOptionalSortMetrics,
   type ProfileContributionPost,
   postAttentionTarget,
+  postCardMediaAnalyticsTarget,
   postDetailHref,
-  postMediaAnalyticsTarget,
   publicationInteractionData,
 } from "./community-post-card-support";
 import { ContentVideoPost } from "./content-video-context";
@@ -116,10 +118,10 @@ const CommunityPostCardContent = ({
   const hasCompactReplyActions = Boolean(primaryReply && !hasPostStyleReplyActions);
   const displayThumbnailUrl =
     primaryReply?.thumbnail_url ?? singlePostMediaItem?.thumbnail_url ?? post.thumbnail_url;
-  const displayMediaAnalyticsTarget = postMediaAnalyticsTarget(
+  const displayMediaAnalyticsTarget = postCardMediaAnalyticsTarget(
     displayMediaType,
-    primaryReply?.id ?? post.id,
-    Boolean(primaryReply),
+    post,
+    primaryReply,
   );
   const shouldShowPostCarousel = !primaryReply && postImageMediaItems.length > 1;
   const hasVideoContact = displayMediaType === "video" && Boolean(displayMediaUrl);
@@ -153,9 +155,7 @@ const CommunityPostCardContent = ({
     showAuthorHeader &&
     ((!isReplyContribution && !primaryReply) ||
       (profilePublicationMode && Boolean(primaryReply) && isPsychologistPost));
-  const psychologistProfileHref = isPsychologistPost
-    ? `/psicologos/${displayAuthor.id}`
-    : undefined;
+  const profileNavigation = postProfileNavigation(post, primaryReply);
   const setAttentionElement = useContentAttentionTracking(
     postAttentionTarget(isPsychologistPost, post.id, focusedReplyId),
   );
@@ -222,6 +222,10 @@ const CommunityPostCardContent = ({
     };
 
     setVoteOverride(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(
+      (primaryReply ?? post).distribution_exposure_id,
+      "useful",
+    );
     voteMutation.mutate(
       { value, ...(primaryReply ? { replyId: primaryReply.id } : {}) },
       {
@@ -230,6 +234,7 @@ const CommunityPostCardContent = ({
         },
         onSuccess: (data) => {
           if (data.target_type !== (primaryReply ? "reply" : "post")) return;
+          void confirmAction(data.value === 1);
 
           setVoteOverride({
             currentVote: data.value,
@@ -265,11 +270,16 @@ const CommunityPostCardContent = ({
     };
 
     setSaveOverride(optimisticSnapshot);
+    const confirmAction = prepareDistributionVideoAction(
+      primaryReply ? primaryReply.distribution_exposure_id : post.distribution_exposure_id,
+      "save",
+    );
     saveMutation.mutate(saveSnapshot.saved, {
       onError: () => {
         setSaveOverride(previousOverride);
       },
       onSuccess: (data) => {
+        void confirmAction(data.saved === true);
         setSaveOverride({
           postId: interactionId,
           saved: data.saved,
@@ -280,6 +290,7 @@ const CommunityPostCardContent = ({
   }, [
     conversion,
     post.id,
+    post.distribution_exposure_id,
     primaryReply,
     interactionId,
     saveMutation,
@@ -288,21 +299,7 @@ const CommunityPostCardContent = ({
     saveSnapshot.saves,
   ]);
 
-  useEffect(() => {
-    if (!conversion.isAuthenticated || saveSnapshot.saved) return;
-
-    const intent = conversion.consumePendingIntent(
-      (candidate) =>
-        candidate.type === (primaryReply ? "save_reply" : "save_post") &&
-        String(candidate.payload?.postId ?? "") === post.id &&
-        (!primaryReply || String(candidate.payload?.replyId ?? "") === primaryReply.id),
-    );
-
-    if (!intent) return;
-
-    window.setTimeout(handleToggleSave, 0);
-  }, [conversion, handleToggleSave, post.id, primaryReply, saveSnapshot.saved]);
-
+  usePendingPostSave(post.id, saveSnapshot.saved, handleToggleSave, primaryReply?.id);
   const saveAction = saveActionOverride ?? {
     active: saveSnapshot.saved,
     count: saveSnapshot.saves,
@@ -464,7 +461,7 @@ const CommunityPostCardContent = ({
             <AuthorAvatar
               anonymous={isAnonymousPatient}
               avatar={displayAuthor.avatar}
-              href={psychologistProfileHref}
+              {...profileNavigation}
               name={displayAuthorName}
             />
             <div className="grid min-w-0 flex-1 gap-0.5">
@@ -475,13 +472,13 @@ const CommunityPostCardContent = ({
                 )}
               >
                 <div className="flex min-w-0 flex-1 items-center gap-1">
-                  {psychologistProfileHref ? (
+                  {profileNavigation.href ? (
                     <Link
                       className={cn(
                         "truncate text-sm font-black leading-tight text-foreground no-underline transition hover:text-foreground hover:no-underline",
                         hasCommunityIdentity ? "min-w-[4ch]" : "min-w-0",
                       )}
-                      href={psychologistProfileHref}
+                      {...profileNavigation}
                     >
                       {displayAuthorName}
                     </Link>
@@ -503,21 +500,24 @@ const CommunityPostCardContent = ({
                   ) : null}
                   {isPsychologistPost && !profilePublicationMode ? (
                     <span className="ml-1 flex h-0 w-[66px] shrink-0 items-center justify-start feed-favorite-slot">
-                      <FeedFavoriteButton author={displayAuthor} />
+                      <FeedFavoriteButton
+                        author={displayAuthor}
+                        distributionExposureId={(primaryReply ?? post).distribution_exposure_id}
+                      />
                     </span>
                   ) : null}
                   {hasCommunityIdentity ? (
                     <OriginalPostCommunityLink
                       community={post.community}
-                      withAction={Boolean(psychologistProfileHref)}
+                      withAction={Boolean(profileNavigation.href)}
                     />
                   ) : null}
                 </div>
               </div>
-              {psychologistProfileHref ? (
+              {profileNavigation.href ? (
                 <Link
                   className="w-fit text-[11px] font-medium leading-[1.15] text-muted no-underline transition hover:text-muted hover:no-underline"
-                  href={psychologistProfileHref}
+                  {...profileNavigation}
                 >
                   <MentorAuthorMeta
                     authorId={displayAuthor.role === "psicologo" ? displayAuthor.id : undefined}

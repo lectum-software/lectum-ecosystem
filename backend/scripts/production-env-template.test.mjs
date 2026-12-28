@@ -9,6 +9,17 @@ const env = parse(template);
 const activeKeys = [...template.matchAll(/^([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]);
 const canonical = parse(await readFile(new URL(".env.example", backendRoot), "utf8"));
 
+test("directory distribution stays opt-in in both environment templates", () => {
+  assert.equal(env.VIDEO_DISTRIBUTION_DIRECTORY_ENABLED, "false");
+  assert.equal(canonical.VIDEO_DISTRIBUTION_DIRECTORY_ENABLED, "false");
+  assert.equal(env.VIDEO_DISTRIBUTION_POST_ENABLED, "false");
+  assert.equal(canonical.VIDEO_DISTRIBUTION_POST_ENABLED, "false");
+  assert.equal(env.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED, "false");
+  assert.equal(canonical.VIDEO_DISTRIBUTION_EXPOSURES_ENABLED, "false");
+  assert.equal(env.VIDEO_DISTRIBUTION_FEED_ENABLED, "false");
+  assert.equal(canonical.VIDEO_DISTRIBUTION_FEED_ENABLED, "false");
+});
+
 // Somente o modelo versionado e lido. Nunca carregar .env ou .env.production reais.
 test("template production e dotenv valido, sem duplicatas, envs inventadas ou segredos", () => {
   assert.equal(new Set(activeKeys).size, activeKeys.length);
@@ -121,6 +132,8 @@ test("Git libera somente o exemplo, Docker continua excluindo env production", a
 });
 
 test("todas as envs canonicas estao cobertas ou excluidas com justificativa explicita", () => {
+  assert.equal(canonical.VIDEO_DISTRIBUTION_RETENTION_ENABLED, "false");
+  assert.match(template, /^VIDEO_DISTRIBUTION_RETENTION_ENABLED=false$/m);
   const documented = new Set(
     [...template.matchAll(/^(?:# )?([A-Z][A-Z0-9_]*)=/gm)].map((m) => m[1]),
   );
@@ -143,7 +156,15 @@ test("todas as envs canonicas estao cobertas ou excluidas com justificativa expl
     "LECTUM_REFERRAL_SANDBOX_SMOKE",
     "LECTUM_REFERRAL_TRIAL_SMOKE",
     "WHATSAPP_CONSENT_DB_TEST",
+    // Navigation consent integration uses only the isolated local PostgreSQL.
+    "NAVIGATION_CONSENT_DB_TEST",
     "PRICING_NOTICE_DB_TEST",
+    "THEME_PREFERENCES_DB_TEST",
+    // Read-only rehearsal uses the public-video snapshot on the local database only.
+    "CONTEXTUAL_FEED_REHEARSAL_TEST",
+    "DISTRIBUTION_RESULTS_DB_TEST",
+    // Optional frontend/backend contract test against the isolated local database.
+    "FRONTEND_FEED_FLOW_TEST",
     "LECTUM_ATTRIBUTION_BROWSER_TESTS",
     // Local browser harness dependency path, never a production setting.
     "PLAYWRIGHT_MODULE",
