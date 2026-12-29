@@ -3,7 +3,13 @@ import type { Domain, Principal } from "./DTOs";
 import { MuseError } from "./DTOs";
 
 export function authenticate(header: unknown, env = process.env): Principal {
-  if (env.MUSE_READ_ENABLED !== "true") throw new MuseError(404, "muse_unavailable");
+  if (
+    env.MUSE_READ_ENABLED !== "true" ||
+    (env.MUSE_READ_UNTIL !== undefined &&
+      (!Number.isFinite(Date.parse(env.MUSE_READ_UNTIL)) ||
+        Date.now() >= Date.parse(env.MUSE_READ_UNTIL)))
+  )
+    throw new MuseError(404, "muse_unavailable");
   if (typeof header !== "string" || !/^Bearer [A-Za-z0-9_-]{32,256}$/.test(header))
     throw new MuseError(401, "muse_unauthorized");
   const digest = createHash("sha256").update(header.slice(7)).digest();

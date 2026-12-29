@@ -2,7 +2,6 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
-import { readCapture } from "@/modules/muse-capture/policy";
 import { canonicalContact } from "@/modules/muse-capture/repository";
 import {
   resolveVideoContactOrigin,
@@ -178,12 +177,13 @@ export class ContactRepository implements IContactRepository {
         },
       });
     const contact =
-      origin || readCapture(data.b?.muse_snapshot)
+      origin || data.b?.muse_snapshot
         ? await prisma.$transaction((tx) =>
             canonicalContact(
               tx,
               {
                 raw: data.b?.muse_snapshot,
+                guestToken: data.b?.muse_guest_token,
                 visitorId: data.b?.visitor_id,
                 professionalId: psychologist.id,
                 actorId,
@@ -194,14 +194,27 @@ export class ContactRepository implements IContactRepository {
             ),
           )
         : await createContact(prisma);
-    if (data.b?.contact_confirmed === true) void recordDistributionContactSafely(contact.id);
+    if (contact.id && data.b?.contact_confirmed === true)
+      void recordDistributionContactSafely(contact.id);
     return {
       ok: true,
-      data: toContactResponse(psychologist, psychologistPhone, contact.id),
+      data: {
+        ...toContactResponse(psychologist, psychologistPhone, contact.id),
+        muse_smoke: "smoke" in contact && contact.smoke === true,
+      },
     };
   }
 
   async create(data: IContactDTO): Promise<ContactRepositoryResult> {
+    // Operational smoke is deliberately supported only on contact-click; never write a phone/profile.
+    if (data.b.muse_snapshot) {
+      try {
+        const ticketId = JSON.parse(data.b.muse_snapshot).ticket_id;
+        if (typeof ticketId === "string") return { ok: false, reason: "not_found" };
+      } catch {
+        return { ok: false, reason: "not_found" };
+      }
+    }
     const patientPhone = normalizePhone(data.b.patient_phone);
 
     if (!patientPhone) {
@@ -301,6 +314,7 @@ export class ContactRepository implements IContactRepository {
         tx,
         {
           raw: data.b.muse_snapshot,
+          guestToken: data.b.muse_guest_token,
           visitorId: data.b.visitor_id,
           professionalId: psychologist.id,
           actorId,
@@ -325,10 +339,13 @@ export class ContactRepository implements IContactRepository {
       );
     });
 
-    if (distributionConfirmed) void recordDistributionContactSafely(contact.id);
+    if (contact.id && distributionConfirmed) void recordDistributionContactSafely(contact.id);
     return {
       ok: true,
-      data: toContactResponse(psychologist, psychologistPhone, contact.id),
+      data: {
+        ...toContactResponse(psychologist, psychologistPhone, contact.id),
+        muse_smoke: "smoke" in contact && contact.smoke === true,
+      },
     };
   }
 }

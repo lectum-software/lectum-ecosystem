@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { guardMeasurementIdentity } from "@/modules/marketing/internal-measurement";
 import optionalAuth from "../../../middlewares/optional-auth";
+import { museIntent } from "./muse-intent";
 import { presentationDeliveryRoutes } from "./presentation-delivery";
 import {
   contact,
@@ -35,6 +36,7 @@ routes.get(
     }),
   index,
 );
+routes.post("/:id/muse-intent", optionalAuth, guardMeasurementIdentity, museIntent);
 routes.post("/:id/contact", optionalAuth, guardMeasurementIdentity, contactValidator, contact);
 routes.post(
   "/:id/contact-click",

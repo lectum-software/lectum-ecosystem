@@ -8,3 +8,6 @@
 *.ico binary
 *.pdf binary
 *.zip binary
+
+# Preserve the exact bytes already applied to the isolated P2 database (ADR-0780).
+backend/prisma/migrations/20261229180000_muse_contact_lifecycle/migration.sql -text whitespace=cr-at-eol

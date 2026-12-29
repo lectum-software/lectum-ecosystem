@@ -52,7 +52,10 @@ export function persistPrivacyChoice(
   const key = privacyStorageKey(userId);
   const storage = getBrowserStorage("localStorage");
   const choice = createPrivacyChoice(campaigns, Date.now(), authorizeTransfer);
-  if (!campaigns) void browserAttribution.revoke();
+  if (!campaigns) {
+    removeStorageItem(getBrowserStorage("sessionStorage"), "lectum:muse:session-entry:v1");
+    void browserAttribution.revoke();
+  }
   if (campaigns && serverExpiresAt !== undefined)
     choice.expiresAt = Math.min(choice.expiresAt, serverExpiresAt);
   const serialized = JSON.stringify({ ...choice, pendingRevocation });

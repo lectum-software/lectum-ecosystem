@@ -3,7 +3,7 @@ import { readMuseEntry } from "./muse-entry";
 import { getOrCreateAnalyticsIdentity } from "./storage";
 
 // Nothing is inspected or collected while the feature/permission gate is off.
-export function museContactSnapshot(allowed: boolean): string | undefined {
+export function museContactSnapshot(allowed: boolean, permissionSince = 0): string | undefined {
   if (
     process.env.NEXT_PUBLIC_MUSE_CONTACT_CAPTURE_ENABLED !== "true" ||
     !allowed ||
@@ -16,6 +16,10 @@ export function museContactSnapshot(allowed: boolean): string | undefined {
     event_id: crypto.randomUUID(),
     session_id: identity.sessionId,
     path: window.location.pathname,
-    click_ids: readMuseEntry(getBrowserStorage("sessionStorage"), identity.sessionId),
+    click_ids: readMuseEntry(
+      getBrowserStorage("sessionStorage"),
+      identity.sessionId,
+      permissionSince,
+    ),
   });
 }

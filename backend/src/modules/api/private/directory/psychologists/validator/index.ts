@@ -213,6 +213,7 @@ export const contactSchema: IValidatorRequest = {
   ...profileShowSchema,
   body: [
     { key: "muse_snapshot", method: "string", max: 2048, optional: true },
+    { key: "muse_guest_token", method: "string", max: 64, optional: true },
     { key: "measurement_allowed", method: "boolean", optional: true },
     { key: "contact_confirmed", method: "boolean", optional: true },
     { key: "distribution_exposure_id", method: "string", max: 128, optional: true },
@@ -315,6 +316,7 @@ export const contactClickValidator = validator({
   body: [
     { key: "visitor_id", method: "string", max: 120, optional: true },
     { key: "muse_snapshot", method: "string", max: 2048, optional: true },
+    { key: "muse_guest_token", method: "string", max: 64, optional: true },
     { key: "measurement_allowed", method: "boolean", optional: true },
     { key: "contact_confirmed", method: "boolean", optional: true },
     { key: "distribution_exposure_id", method: "string", max: 128, optional: true },

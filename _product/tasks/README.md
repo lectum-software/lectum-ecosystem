@@ -3094,3 +3094,4 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 
 | 502 | [TASK-502 - Preferências de compartilhamento social](TASK-502-profile-social-sharing.md) | Validada localmente; sem publicacao |
 | 508 | [TASK-508 - Candidato consolidado Muse desligado](TASK-508-muse-off-release-candidate.md) | Validada localmente; gate remoto pendente |
+| 509 | [TASK-509 - Ciclo de vida da captura Muse P2](TASK-509-muse-contact-lifecycle.md) | Concluída localmente |

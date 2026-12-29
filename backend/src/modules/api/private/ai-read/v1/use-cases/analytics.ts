@@ -1,4 +1,5 @@
 import type { Request } from "express";
+import prisma from "@/modules/muse-capture/database";
 import { safePath } from "@/modules/muse-capture/policy";
 import type { Principal } from "../DTOs";
 import { AccessRepository } from "../repositories/AccessRepository";
@@ -22,6 +23,8 @@ export async function whatsappClicks(req: Request, principal: Principal) {
     q.limit,
     q.series,
   );
+  const lifecycle =
+    await prisma.$queryRaw`SELECT kind,at,deadline,affected FROM ai_contact_lifecycle WHERE at>=${new Date(Date.now() - 31 * 86400000)} ORDER BY at,id LIMIT 1001`;
   const selected = result.rows.slice(0, q.limit);
   await access.check(state);
   const items = selected.map((r) => ({
@@ -54,6 +57,12 @@ export async function whatsappClicks(req: Request, principal: Principal) {
         consent: "observed_only; unmeasured_population_unknown",
         historical_exclusions: "unknown",
         historical_attribution: "not_reconstructed",
+        retention_days: 30,
+        lifecycle,
+        lifecycle_limit: 1001,
+        lifecycle_truncated: Array.isArray(lifecycle) && lifecycle.length === 1001,
+        zero_semantics: "zero_observed_records_not_proof_of_no_activity",
+        retention_cutoff: new Date(Date.now() - 30 * 86400000).toISOString(),
       },
       page: { next_cursor: cursor, limit: q.limit },
     },

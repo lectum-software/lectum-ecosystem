@@ -871,3 +871,4 @@ Formato recomendado:
 
 - [ADR-0772 — Confirmação de compartilhamento social](0772-profile-social-sharing.md)
 - [ADR-0779 — Consolidação e publicação Muse desligado](0779-muse-off-release-candidate.md)
+- [ADR-0780 — Ciclo de vida da captura canônica Muse P2](0780-muse-contact-lifecycle.md)
