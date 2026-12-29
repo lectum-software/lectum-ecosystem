@@ -2807,3 +2807,16 @@ model muse_daily_rollup {
  @@index([video_code,day], map: "muse_daily_rollups_video_day_idx")
  @@map("muse_daily_rollups")
 }
+
+model muse_search_terms_period {
+ period_start String @id
+ block_start String
+ resolution String
+ expires_at DateTime @db.Timestamptz
+ digest String?
+ payload Json?
+ imported_at DateTime @default(now()) @db.Timestamptz
+ @@index([block_start], map: "muse_search_terms_block_idx")
+ @@index([expires_at], map: "muse_search_terms_expiry_idx")
+ @@map("muse_search_terms_periods")
+}

@@ -8,7 +8,14 @@ export function authenticate(header: unknown, env = process.env): Principal {
     throw new MuseError(401, "muse_unauthorized");
   const digest = createHash("sha256").update(header.slice(7)).digest();
   const matches: Principal[] = [];
-  for (const domain of ["analytics", "content", "leads", "feed", "monitoring"] as const) {
+  for (const domain of [
+    "analytics",
+    "content",
+    "leads",
+    "feed",
+    "monitoring",
+    "search_terms",
+  ] as const) {
     const prefix = `MUSE_${domain.toUpperCase()}`;
     const expected = env[`${prefix}_TOKEN_HASH`];
     const id = env[`${prefix}_KEY_ID`];

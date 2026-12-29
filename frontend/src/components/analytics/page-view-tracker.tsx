@@ -19,7 +19,7 @@ import { documentHasUserAttention } from "./attention";
 import { observeMuseEntry } from "./muse-entry";
 import { getOrCreateAnalyticsIdentity, safeGetItem, safeSetItem } from "./storage";
 
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
 const MAX_REFERRER_LENGTH = 2048;
 
 type UtmKey = (typeof UTM_KEYS)[number];
@@ -62,7 +62,14 @@ const safeReadAttribution = (): SessionAttribution => {
 
   try {
     const parsed = JSON.parse(value) as SessionAttribution;
-    return parsed && typeof parsed === "object" ? parsed : {};
+    const safe =
+      parsed && typeof parsed === "object"
+        ? Object.fromEntries(
+            UTM_KEYS.filter((k) => typeof parsed[k] === "string").map((k) => [k, parsed[k]]),
+          )
+        : {};
+    safeSetItem(storage, ANALYTICS_ATTRIBUTION_KEY, JSON.stringify(safe));
+    return safe;
   } catch {
     return {};
   }

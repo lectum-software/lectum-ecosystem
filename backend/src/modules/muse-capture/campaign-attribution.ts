@@ -14,12 +14,13 @@ const configSchema = z
   })
   .strict();
 export const confirmedCampaignCatalog: z.infer<typeof configSchema> = {
-  version: "muse_campaigns_v1",
+  version: "muse_campaigns_v2",
   pairs: [
+    { source: "google", medium: "cpc" },
     { source: "meta", medium: "paid_social" },
     { source: "instagram", medium: "organic_social" },
   ],
-  reviewed_campaigns: ["teste_psicologos_video_sp", "bio_profile"],
+  reviewed_campaigns: ["teste_psicologos_video_sp", "bio_profile", "psicologos_br_pesquisa"],
   approved_terms: [],
 };
 type Input = Partial<
@@ -75,8 +76,7 @@ export function campaignAttribution(input: Input | null | undefined, env = proce
       if (key === "utm_medium" && !knownMedium) reason = "unapproved_medium";
       if ((key === "utm_campaign" || key === "utm_content") && !pair)
         reason = "unapproved_source_medium_pair";
-      if (key === "utm_term" && !config.approved_terms.includes(value!))
-        reason = "term_not_approved";
+      if (key === "utm_term") reason = "term_not_approved";
     }
     values[key] = reason === "accepted" ? value : null;
     reasons[key] = reason;

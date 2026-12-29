@@ -1,5 +1,7 @@
 # Lectum → Muse: implementação local
 
+> Estado histórico anterior à versão 0.1.1053. Limites, retenção e rotas atualizados em [MUSE-STRUCTURED-MEDIA.md](MUSE-STRUCTURED-MEDIA.md).
+
 ## Estado
 
 Base local homolog 48d4d473f412a06c6ce43b7f500749ce336d4c97 (v0.1.1023).

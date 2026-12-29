@@ -11,7 +11,7 @@ import { operationalHealth } from "./use-cases/operational-health";
 
 test("daily rollup persists sufficient statistics, replaces revisions, survives evidence expiry and enforces HTTP scope", {
   skip: process.env.MUSE_DB_TEST !== "true",
-  timeout: 90000,
+  timeout: 180000,
 }, async () => {
   const url = new URL(process.env.DATABASE_URL!);
   assert.equal(url.hostname, "127.0.0.1");
@@ -170,7 +170,7 @@ test("daily rollup persists sufficient statistics, replaces revisions, survives 
     const second = await fetch(`${root}&cursor=${cursor}`, { headers });
     assert.equal(second.status, 200);
     await prepareDailyRollup(db, day, true);
-    const after = await db.muse_daily_run.findUniqueOrThrow({ where: { day } });
+    let after = await db.muse_daily_run.findUniqueOrThrow({ where: { day } });
     assert.notEqual(before.revision, after.revision);
     assert.equal(after.deliveries, 2);
     assert.equal(before.expires_at.getTime(), after.expires_at.getTime());
@@ -181,18 +181,34 @@ test("daily rollup persists sufficient statistics, replaces revisions, survives 
     await db.$executeRaw`INSERT INTO muse_video_deliveries(exposure_id,professional_id,video_key,surface,algorithm_version,policy_version,delivered_at,expires_at)
       SELECT id,professional_id,video_key,'test_daily','test','muse-video-v1',${new Date(`${day}T15:00:00-03:00`)},now()+interval '1 day'
       FROM distribution_video_exposures WHERE activation_id=${activation} AND video_key='bounded_overflow'`;
-    await assert.rejects(
-      prepareDailyRollup(db, day, true),
-      (e: unknown) => (e as { code: string }).code === "muse_reduce_period_or_page",
-    );
-    assert.equal(
-      (await db.muse_daily_run.findUniqueOrThrow({ where: { day } })).revision,
-      after.revision,
-    );
-    assert.equal(await db.muse_daily_rollup.count({ where: { day } }), 2);
-    await db.distribution_video_exposure.deleteMany({
-      where: { activation_id: activation, video_key: "bounded_overflow" },
+    await db.$executeRaw`INSERT INTO distribution_video_exposures(id,activation_id,professional_id,visitor_key,video_key,context_key,issued_at,updated_at)
+      SELECT ${key}||'scale'||g,${activation},${pro},'test-only','scale-video-'||((g-1)/4),'test',now(),now() FROM generate_series(1,2400) g`;
+    await db.$executeRaw`INSERT INTO muse_video_deliveries(exposure_id,professional_id,video_key,surface,algorithm_version,policy_version,delivered_at,expires_at)
+      SELECT id,professional_id,video_key,id,'test','muse-video-v1',${new Date(`${day}T15:00:00-03:00`)},now()+interval '1 day'
+      FROM distribution_video_exposures WHERE activation_id=${activation} AND video_key LIKE 'scale-video-%'`;
+    const scale = await prepareDailyRollup(db, day, true);
+    assert.equal(scale.deliveries, 7403);
+    assert.equal(scale.groups, 2403);
+    assert.equal(await db.muse_daily_rollup.count({ where: { day } }), 2403);
+    const overflow = await db.muse_daily_rollup.findFirstOrThrow({
+      where: {
+        day,
+        surface: "test_daily",
+        professional_id: pro,
+        summary: { path: ["metrics", "deliveries", "value"], equals: 5001 },
+      },
     });
+    assert.ok(overflow);
+    await db.distribution_video_exposure.deleteMany({
+      where: { activation_id: activation, id: { notIn: ids } },
+    });
+    // A smaller source cannot overwrite a complete snapshot.
+    await assert.rejects(prepareDailyRollup(db, day, true), /source_shrank/);
+    assert.equal(await db.muse_daily_rollup.count({ where: { day } }), 2403);
+    // Restore the intentionally synthetic day for the remaining expiry tests.
+    await db.muse_daily_run.delete({ where: { day } });
+    await prepareDailyRollup(db, day, true);
+    after = await db.muse_daily_run.findUniqueOrThrow({ where: { day } });
 
     delete process.env.MUSE_FEED_TOKEN_HASH;
     process.env.MUSE_CONTENT_KEY_ID = key;

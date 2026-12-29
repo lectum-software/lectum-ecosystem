@@ -1,4 +1,6 @@
 export type MuseSignal =
+  | "feed_resource_pressure"
+  | "daily_resource_pressure"
   | "delivery_failed"
   | "delivery_dropped"
   | "measurement_failed"

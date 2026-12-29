@@ -84,7 +84,7 @@ export class PageViewTrackingRepository implements IPageViewTrackingRepository {
         utm_medium: input.utmMedium ?? null,
         utm_campaign: input.utmCampaign ?? null,
         utm_content: input.utmContent ?? null,
-        utm_term: input.utmTerm ?? null,
+        utm_term: null,
         page_kind: input.pageKind,
         target_type: input.targetType ?? null,
         target_id: input.targetId ?? null,

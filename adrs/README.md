@@ -866,3 +866,5 @@ Formato recomendado:
 - [ADR-0775 — Projeções de observabilidade do Muse](0775-muse-observability-read.md)
 
 - [ADR-0777 — Agregados diários e operação Muse](0777-muse-daily-operations.md)
+
+- [ADR-0778 — Mídia estruturada e escala Muse](0778-muse-structured-media.md)

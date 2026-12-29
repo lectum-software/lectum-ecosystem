@@ -43,8 +43,8 @@ test("confirmed campaigns survive independently; unknown field cannot erase good
     { utm_source: "google", utm_medium: "cpc", utm_campaign: "psicologos_br_pesquisa" },
     {},
   );
-  assert.equal(google.utm_source, null);
-  assert.equal(google.source_medium_status, "unapproved_or_missing");
+  assert.equal(google.utm_source, "google");
+  assert.equal(google.source_medium_status, "approved");
   assert.equal(campaignAttribution({}, {}).utm_campaign, null);
 });
 
@@ -83,4 +83,25 @@ test("mounted catalog reloads without deployment and fails explicitly on invalid
     unlinkSync(path);
     rmdirSync(dir);
   }
+});
+
+test("search term blocked even when an older catalog explicitly approves it", () => {
+  const value = campaignAttribution(
+    {
+      utm_source: "google",
+      utm_medium: "cpc",
+      utm_campaign: "psicologos_br_pesquisa",
+      utm_term: "terapia_online",
+    },
+    {
+      MUSE_CAMPAIGN_CATALOG_JSON: JSON.stringify({
+        version: "approved_test",
+        pairs: [{ source: "google", medium: "cpc" }],
+        reviewed_campaigns: ["psicologos_br_pesquisa"],
+        approved_terms: ["terapia_online"],
+      }),
+    },
+  );
+  assert.equal(value.utm_term, null);
+  assert.equal(value.utm_campaign, "psicologos_br_pesquisa");
 });

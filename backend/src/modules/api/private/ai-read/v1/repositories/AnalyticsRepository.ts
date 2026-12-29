@@ -27,7 +27,7 @@ export class AnalyticsRepository {
   `;
     const all = Prisma.sql`${bounds}, events AS(
    SELECT c.id AS event_ref,s.professional_id AS psychologist_code,s.received_at AS occurred_at,
-    s.page,s.attribution,s.click_ids,s.device_type,s.consent_coverage,
+    s.page,(s.attribution - 'utm_term') AS attribution,s.click_ids,s.device_type,s.consent_coverage,
     'canonical'::text AS series
    FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
    WHERE NOT c.deleted AND c.user_id IS DISTINCT FROM s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')

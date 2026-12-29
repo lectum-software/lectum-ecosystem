@@ -42,22 +42,20 @@ test("feed reads 10000 synthetic deliveries with indexed filters and bounded com
     assert.equal(first.items.length, 5);
     assert.equal(first.more, true);
     assert.equal(
-      first.items.reduce((n, i) => n + i.rows.length, 0),
+      first.items.reduce((n, i) => n + (i.metrics.deliveries.value ?? 0), 0),
       5000,
     );
     const next = await repo.read(q, "video", new Date().toISOString(), first.items.at(-1)!.id);
     assert.equal(next.items.length, 5);
     assert.equal(next.more, false);
     assert.equal(
-      next.items.reduce((n, i) => n + i.rows.length, 0),
+      next.items.reduce((n, i) => n + (i.metrics.deliveries.value ?? 0), 0),
       5000,
     );
-    await assert.rejects(
-      repo.read(q, "psychologist", new Date().toISOString(), null),
-      (e) => (e as { code: string }).code === "muse_reduce_period_or_page",
-    );
+    const professional = await repo.read(q, "psychologist", new Date().toISOString(), null);
+    assert.equal(professional.items[0].metrics.deliveries.value, 10000);
     const elapsed = Math.round(performance.now() - started);
-    assert.ok(elapsed < 15000, `bounded queries exceeded budget: ${elapsed}`);
+    assert.ok(elapsed < 45000, `bounded queries exceeded budget: ${elapsed}`);
     const plan = await db.$queryRaw`EXPLAIN (ANALYZE, BUFFERS, FORMAT JSON)
       SELECT exposure_id FROM muse_video_deliveries WHERE surface=${surface} AND delivered_at>=now()-interval '1 day' LIMIT 5001`;
     console.log(

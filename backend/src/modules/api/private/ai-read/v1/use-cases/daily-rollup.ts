@@ -1,8 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
 import type { Prisma, PrismaClient } from "@/external/generated/prisma/client";
+import { recordMuseSignal } from "@/modules/video-measurement/operational-signals";
 import { FeedRepository } from "../repositories/FeedRepository";
 import { localTimestamp } from "./analytics";
 import { projectFeedMetrics } from "./feed-metrics";
+import { mergeFeedMetrics } from "./merge-feed-metrics";
 export const DAILY_DEFINITION =
   "muse-daily-v1;delivery_cohort;observations_at_snapshot;not_final_events";
 export function dailyWindow(day: string, now: Date) {
@@ -37,43 +39,42 @@ export async function prepareDailyRollup(
   const days = apply ? dailyRetentionDays() : null;
   return db.$transaction(
     async (tx) => {
-      await tx.$executeRaw`SET LOCAL statement_timeout = '10s'`;
+      await tx.$executeRaw`SET LOCAL statement_timeout = '30s'`;
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(506, hashtext(${day}))`;
       const expired = await tx.muse_video_delivery.count({
         where: { delivered_at: { gte: window.start, lt: window.end }, expires_at: { lte: now } },
       });
       if (expired) throw new Error("daily_source_expired");
       const repo = new FeedRepository();
-      const snapshots: Prisma.muse_daily_rollupCreateManyInput[] = [];
+      const snapshots = new Map<string, Prisma.muse_daily_rollupCreateManyInput>();
       let after: string | null = null;
       let deliveries = 0;
-      for (let page = 0; page < 20; page++) {
-        const result = await repo.readInTransaction(
-          tx,
-          { from: day, to: window.to, limit: 5 },
-          "video",
-          now.toISOString(),
-          after,
-        );
-        for (const item of result.items) {
-          const groups = new Map<string, typeof item.rows>();
-          for (const row of item.rows) {
-            const dimensions = [
+      const started = Date.now();
+      const watchdog = setTimeout(() => recordMuseSignal("daily_resource_pressure"), 30000);
+      watchdog.unref();
+      try {
+        while (true) {
+          const rows = await repo.dailyBatch(tx, window.start, window.end, now, after);
+          if (!rows.length) break;
+          const groups = new Map<string, typeof rows>();
+          for (const row of rows) {
+            const key = JSON.stringify([
               row.video,
               row.professional,
               row.surface,
               row.community_slug,
               row.policy_version,
               row.algorithm_version,
-            ];
-            const key = JSON.stringify(dimensions);
-            const rows = groups.get(key) ?? [];
-            rows.push(row);
-            groups.set(key, rows);
+            ]);
+            const group = groups.get(key) ?? [];
+            group.push(row);
+            groups.set(key, group);
           }
-          for (const [key, rows] of groups) {
-            const row = rows[0];
-            snapshots.push({
+          for (const [key, group] of groups) {
+            const row = group[0],
+              previous = snapshots.get(key);
+            const summary = projectFeedMetrics(group);
+            snapshots.set(key, {
               id: `${day}:${createHash("sha256").update(key).digest("hex")}`,
               day,
               video_code: row.video,
@@ -82,16 +83,22 @@ export async function prepareDailyRollup(
               community: row.community_slug,
               policy_version: row.policy_version,
               algorithm_version: row.algorithm_version,
-              summary: projectFeedMetrics(rows) as Prisma.InputJsonValue,
+              summary: previous
+                ? (mergeFeedMetrics(
+                    previous.summary as unknown as ReturnType<typeof projectFeedMetrics>,
+                    summary,
+                  ) as Prisma.InputJsonValue)
+                : (summary as Prisma.InputJsonValue),
             });
-            deliveries += rows.length;
           }
+          deliveries += rows.length;
+          after = rows.at(-1)!.exposure_id;
+          if (deliveries >= 10000 || snapshots.size >= 1000 || Date.now() - started > 30000)
+            recordMuseSignal("daily_resource_pressure");
         }
-        if (!result.more) break;
-        if (page === 19) throw new Error("daily_batch_limit");
-        after = result.items.at(-1)!.id;
+      } finally {
+        clearTimeout(watchdog);
       }
-      if (snapshots.length > 1000) throw new Error("daily_batch_limit");
       const previous = await tx.muse_daily_run.findUnique({ where: { day } });
       if (previous && deliveries < previous.deliveries) throw new Error("daily_source_shrank");
       if (apply) {
@@ -102,7 +109,7 @@ export async function prepareDailyRollup(
             revision: randomUUID(),
             observed_at: now,
             expires_at: new Date(window.end.getTime() + days! * 86400000),
-            groups: snapshots.length,
+            groups: snapshots.size,
             deliveries,
             definition: DAILY_DEFINITION,
           },
@@ -110,25 +117,27 @@ export async function prepareDailyRollup(
             revision: randomUUID(),
             observed_at: now,
             expires_at: new Date(window.end.getTime() + days! * 86400000),
-            groups: snapshots.length,
+            groups: snapshots.size,
             deliveries,
             definition: DAILY_DEFINITION,
           },
         });
         await tx.muse_daily_rollup.deleteMany({ where: { day } });
-        if (snapshots.length) await tx.muse_daily_rollup.createMany({ data: snapshots });
+        const values = [...snapshots.values()];
+        for (let i = 0; i < values.length; i += 100)
+          await tx.muse_daily_rollup.createMany({ data: values.slice(i, i + 100) });
       }
       return {
         dry_run: !apply,
         day,
-        groups: snapshots.length,
+        groups: snapshots.size,
         deliveries,
         observed_at: now.toISOString(),
         retention_days: days,
         coverage: "persisted_evidence_only;absence_is_not_zero_traffic;late_events_require_refresh",
       };
     },
-    { isolationLevel: "RepeatableRead", timeout: 60000, maxWait: 1000 },
+    { isolationLevel: "RepeatableRead", timeout: 180000, maxWait: 1000 },
   );
 }
 export async function purgeDailyRollups(db: PrismaClient, apply = false, now = new Date()) {

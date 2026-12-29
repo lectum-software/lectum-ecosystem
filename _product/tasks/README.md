@@ -3089,3 +3089,5 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 504 | [TASK-504 - Bloqueadores de publicação do Muse](TASK-504-muse-publication-blockers.md) | Implementada localmente; aceite externo pendente |
 
 | 506 | [TASK-506 - Resumo diário e operação Muse](TASK-506-muse-daily-operations.md) | Implementada localmente; ativação pendente |
+
+| 507 | [TASK-507 - Mídia estruturada e escala Muse](TASK-507-muse-structured-media.md) | Validada localmente; conversão externa e ativação pendentes |

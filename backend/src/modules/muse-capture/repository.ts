@@ -42,7 +42,6 @@ export async function canonicalContact(
       utm_medium: true,
       utm_campaign: true,
       utm_content: true,
-      utm_term: true,
       entry_path: true,
       referrer_host: true,
     },

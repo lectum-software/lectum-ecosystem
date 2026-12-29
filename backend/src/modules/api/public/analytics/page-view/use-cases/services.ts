@@ -61,7 +61,7 @@ export const create = async (req: Request) => {
   const utmMedium = normalizeAnalyticsSlug(getUtm(data.b, "utm_medium"));
   const utmCampaign = normalizeAnalyticsSlug(getUtm(data.b, "utm_campaign"));
   const utmContent = normalizeAnalyticsSlug(getUtm(data.b, "utm_content"));
-  const utmTerm = normalizeAnalyticsSlug(getUtm(data.b, "utm_term"));
+  const utmTerm = null; // Search terms must never enter an individual journey.
   const traffic = normalizeTraffic(req, data.b.referrer, utmSource, utmMedium);
   const target = derivePageTarget(path);
   const session = await repository.upsertSession(visitorId, sessionId, userId);

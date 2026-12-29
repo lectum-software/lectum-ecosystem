@@ -47,6 +47,7 @@ export class AccessRepository {
     if (count !== 1) throw new MuseError(503, "muse_audit_unavailable");
   }
   async revision(domain: string = "content") {
+    if (domain === "search_terms") return "search-terms-v1";
     if (domain === "feed") return "feed-live-v1";
     if (domain === "monitoring") return "monitoring-live-v1";
     const [row] = await prisma.$queryRaw<

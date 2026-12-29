@@ -16,7 +16,7 @@ export async function meta(principal: Principal) {
     data: {
       schema_version: "1.0",
       timezone: "America/Sao_Paulo",
-      scopes: [`${principal.domain}:read`],
+      scopes: [`${principal.domain === "search_terms" ? "search-terms" : principal.domain}:read`],
       limits: {
         per_minute: 30,
         per_day: 1000,
@@ -26,11 +26,14 @@ export async function meta(principal: Principal) {
         feed_interval_days: 31,
         feed_daily_interval_days: 366,
         feed_daily_page_max: 100,
-        feed_deliveries_per_page_max: 5000,
-        feed_observations_per_page_max: 10000,
+        feed_deliveries_per_page_max: null,
+        feed_observations_per_page_max: null,
         content_page_max: 100,
         monitoring_page_max: 25,
         monitoring_period_days: [7, 30, 90],
+        search_terms_page_max: 100,
+        search_terms_retention_days: 730,
+        search_terms_fixed_period_days: [7, 28],
         analytics_page_max: 500,
         analytics_interval_days: 31,
         content_updated_since_days: 90,
@@ -44,7 +47,7 @@ export async function meta(principal: Principal) {
           "Sessão pseudonimizada + psicólogo + dia civil; fontes legadas nunca são somadas.",
         content_access: "Seleção interna; publicação exige aprovação do proprietário.",
         snapshot:
-          "Conteúdo/analytics: revisão da origem, alteração invalida o cursor com 410. Monitoring: leitura consistente por página, estado atual entre páginas; refresh completo.",
+          "Conteúdo/analytics: revisão da origem, alteração invalida o cursor com 410. Monitoring: fotografia consistente da varredura, mantida no cursor por até 24h; remoção de conta revalidada.",
         null: "Desconhecido/indisponível; diferente de zero observado.",
         timestamps: "ISO 8601; eventos em America/Sao_Paulo, cortes técnicos em UTC.",
       },
@@ -83,19 +86,21 @@ export async function meta(principal: Principal) {
             "Estado atual: not_answered, authorized ou refused; confirmação não é histórico, @ não comprova titularidade.",
           feed: "Evidência persistida, retenção de 30 dias; dia corrente parcial; sem sequência de sessão.",
           monitoring:
-            "Fatos atuais; refresh completo; consistência por página; períodos civis fechados ou dia atual parcial explícito; cobertura observada, sem inferência de renovação.",
+            "Fatos atuais; refresh completo; fotografia consistente por varredura; períodos civis fechados ou dia atual parcial explícito; cobertura observada, sem inferência de renovação.",
         },
       },
       enabled_endpoints:
-        principal.domain === "content"
-          ? ["meta", "content/videos", "content/videos/{id}"]
-          : principal.domain === "analytics"
-            ? ["meta", "analytics/whatsapp-clicks"]
-            : principal.domain === "monitoring"
-              ? ["meta", "psychologists/monitoring", "psychologists/{psychologist_code}/summary"]
-              : principal.domain === "feed"
-                ? ["meta", "feed/videos", "feed/psychologists", "feed/daily"]
-                : ["meta"],
+        principal.domain === "search_terms"
+          ? ["meta", "ads/search-terms"]
+          : principal.domain === "content"
+            ? ["meta", "content/videos", "content/videos/{id}"]
+            : principal.domain === "analytics"
+              ? ["meta", "analytics/whatsapp-clicks"]
+              : principal.domain === "monitoring"
+                ? ["meta", "psychologists/monitoring", "psychologists/{psychologist_code}/summary"]
+                : principal.domain === "feed"
+                  ? ["meta", "feed/videos", "feed/psychologists", "feed/daily"]
+                  : ["meta"],
     },
   };
 }

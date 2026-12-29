@@ -10,7 +10,23 @@ async function main() {
   const [command, day, ...flags] = process.argv.slice(2);
   const apply = flags.includes("--apply") || day === "--apply";
   if (flags.some((f) => f !== "--apply")) throw new Error("invalid_arguments");
-  if (command === "check") {
+  if (command === "refresh" && !day) {
+    if (process.env.MUSE_DAILY_REFRESH_ENABLED !== "true")
+      throw new Error("daily_refresh_disabled");
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(
+      new Date(),
+    );
+    // Explicit one-shot runner; no scheduler is registered and no provider is called.
+    for (const age of [3, 2, 1]) {
+      const target = new Date(Date.parse(`${today}T12:00:00Z`) - age * 86400000)
+        .toISOString()
+        .slice(0, 10);
+      console.log(JSON.stringify(await prepareDailyRollup(prisma, target, true)));
+    }
+    const result = await operationalHealth(prisma);
+    console.log(JSON.stringify(result));
+    if (result.alerts.length) process.exitCode = 2;
+  } else if (command === "check") {
     if (day) throw new Error("invalid_arguments");
     const result = await operationalHealth(prisma);
     console.log(JSON.stringify(result));
@@ -24,6 +40,7 @@ async function main() {
 main()
   .catch((cause: unknown) => {
     const codes = [
+      "daily_refresh_disabled",
       "daily_invalid_day",
       "daily_requires_closed_recent_day",
       "daily_retention_approval_required",

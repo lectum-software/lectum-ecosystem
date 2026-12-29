@@ -1045,7 +1045,7 @@
         "tags": [
           "feed:read"
         ],
-        "description": "Resumo de coorte de entregas. Evidências atuais por página; sem IDs de sessão. Até 5000 entregas e 10000 observações por página; excesso retorna 422 sem totais truncados. Período [from,to) civil, até 31 dias. Retenção limita disponibilidade. Campos position/fold/theme podem ser null.",
+        "description": "Resumo de coorte de entregas. Evidências atuais por página; sem IDs de sessão. Evidência processada em blocos sem teto de entregas/observações por página; timeouts operacionais falham sem truncar. Período [from,to) civil, até 31 dias. Retenção limita disponibilidade. Campos position/fold/theme podem ser null.",
         "security": [
           {
             "MuseDomainBearer": []
@@ -1206,7 +1206,7 @@
         "tags": [
           "feed:read"
         ],
-        "description": "Resumo de coorte de entregas. Evidências atuais por página; sem IDs de sessão. Até 5000 entregas e 10000 observações por página; excesso retorna 422 sem totais truncados. Período [from,to) civil, até 31 dias. Retenção limita disponibilidade. Campos position/fold/theme podem ser null.",
+        "description": "Resumo de coorte de entregas. Evidências atuais por página; sem IDs de sessão. Evidência processada em blocos sem teto de entregas/observações por página; timeouts operacionais falham sem truncar. Período [from,to) civil, até 31 dias. Retenção limita disponibilidade. Campos position/fold/theme podem ser null.",
         "security": [
           {
             "MuseDomainBearer": []
@@ -1541,6 +1541,63 @@
           }
         },
         "summary": "Fotografias diárias persistidas; série separada da leitura ao vivo"
+      }
+    },
+    "/api/ai-read/v1/ads/search-terms": {
+      "get": {
+        "summary": "Fonte Google Ads agregada, escopo independente search-terms:read; nunca combinar com jornada individual",
+        "parameters": [
+          {
+            "name": "period_start",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "schema_version, período fixo, items paginados, suppressed/excluded sem textos, cobertura e cursor"
+          },
+          "404": {
+            "description": "Leitura desligada ou período ausente/expirado"
+          },
+          "401": {
+            "description": "Credencial inválida"
+          },
+          "403": {
+            "description": "Escopo incompatível"
+          },
+          "410": {
+            "description": "Cursor expirado"
+          },
+          "429": {
+            "description": "Limite de requisição"
+          },
+          "503": {
+            "description": "Falha fechada de auditoria"
+          }
+        }
       }
     }
   }

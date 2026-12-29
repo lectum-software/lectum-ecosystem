@@ -1,5 +1,7 @@
 # Lectum → Muse — resumo diário e operação local, versão 0.1.1052
 
+> Estado histórico anterior à versão 0.1.1053. Limites, retenção e rotas atualizados em [MUSE-STRUCTURED-MEDIA.md](MUSE-STRUCTURED-MEDIA.md).
+
 28/12/2026, America/Sao_Paulo. Complemento ao relatório da versão 0.1.1051.
 Implementação exclusivamente local. Preferências sociais e algoritmo preservados.
 Nenhum push, merge, deploy, ativação, token real ou chamada ao provedor.

@@ -1,5 +1,5 @@
 {
-  "version": "muse_campaigns_v1",
+  "version": "muse_campaigns_v2",
   "pairs": [
     {
       "source": "meta",
@@ -8,11 +8,16 @@
     {
       "source": "instagram",
       "medium": "organic_social"
+    },
+    {
+      "source": "google",
+      "medium": "cpc"
     }
   ],
   "reviewed_campaigns": [
     "teste_psicologos_video_sp",
-    "bio_profile"
+    "bio_profile",
+    "psicologos_br_pesquisa"
   ],
   "approved_terms": []
 }

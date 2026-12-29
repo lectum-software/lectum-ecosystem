@@ -6,9 +6,11 @@ import { endpoint } from "./use-cases/controller";
 import { dailySummary } from "./use-cases/daily";
 import { feedSummary } from "./use-cases/feed";
 import { detailMonitoring, listMonitoring } from "./use-cases/monitoring";
+import { searchTerms } from "./use-cases/search-terms";
 import { meta } from "./use-cases/services";
 
 const routes = Router();
+routes.get("/ads/search-terms", endpoint("ads.search-terms", "search_terms", searchTerms));
 routes.get("/feed/daily", endpoint("feed.daily", "feed", dailySummary));
 routes.get("/feed/videos", endpoint("feed.videos", "feed", feedSummary("video")));
 routes.get(
