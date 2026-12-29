@@ -32,3 +32,17 @@ perfil. Remoção/indisponibilidade de conta revalidada a cada página.
 Live feed e diário percorrem evidências em blocos e recomputam taxas a partir de
 estatísticas suficientes. Timeouts continuam guardas operacionais explícitas,
 sem truncamento; não equivalem a promessa de capacidade ilimitada.
+
+
+## Fechamento adicional de 29/12/2026
+A base real permanece /api/private/ai-read/v1. Correção apenas documental.
+Analytics percorre agregados SQL por cursor de 250 grupos em transação somente
+leitura RepeatableRead; DISTINCT é calculado pelo PostgreSQL antes do fracionamento.
+Não somar únicos de campanhas para obter únicos globais. SQL10s/tx60s continuam
+guardas; erro cancela resposta inteira, nunca retorna fotografia parcial.
+Padrão dos termos passa a 28 dias; semana continua explícita e sujeita ao bloqueio
+de resolução existente. Fila operacional referencia índices do export, sem texto
+na API ou logs. Procedimento aprovado: Túlio revisa fila/catálogo a cada28 dias antes de importar;
+export/fila em pasta privada fora do Git, expurgo aos30 dias. Catálogo ativo pode
+perder termo sensível a qualquer momento. Remoção no catálogo não apaga payload
+antigo; desligar leitura até tratamento autorizado se houver dado já importado.

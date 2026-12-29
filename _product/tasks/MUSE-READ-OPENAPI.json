@@ -1543,7 +1543,7 @@
         "summary": "Fotografias diárias persistidas; série separada da leitura ao vivo"
       }
     },
-    "/api/ai-read/v1/ads/search-terms": {
+    "/api/private/ai-read/v1/ads/search-terms": {
       "get": {
         "summary": "Fonte Google Ads agregada, escopo independente search-terms:read; nunca combinar com jornada individual",
         "parameters": [

@@ -1,6 +1,6 @@
 # Lectum → Muse — lote estruturado e inventário de limites
 
-29/12/2026. Versão local 0.1.1053; base 80496b057, homolog, clone lectum-muse-feed.
+29/12/2026. Versão local 0.1.1054; fechamento sobre f7e01170d (0.1.1053); base original 80496b057, homolog, clone lectum-muse-feed.
 Nada publicado/ativado. Social e algoritmo intactos. Mais de 40 psicólogos é
 informação do usuário; volume real de tráfego não foi consultado. Pontos de quebra
 abaixo são do código, não afirmações sobre produção.
@@ -26,11 +26,11 @@ com flags; nenhum agendamento registrado. Alerta ainda precisa de destino.
 ## Termos do Google
 
 Retenção aprovada: 730 dias. Semana fixa segunda–domingo: 5 cliques mínimos;
-alternativa 28 dias fixos: 10 cliques. Blocos ancorados em 05/01/2026.
+padrão operacional de 28 dias fixos: 10 cliques. Blocos ancorados em 05/01/2026.
 Uma resolução por bloco, travada na primeira importação: quatro semanas OU
 28 dias. Não publicar as duas e não reagrupar semanas já divulgadas.
 Cada período é imutável, inclusive totais; reenvio igual é idempotente.
-Escolher 28 dias antecipadamente para baixo volume.
+Resolução omitida no importador assume 28_days. Semana exige escolha explícita; não muda blocos já travados.
 
 Contrato estrito: campanha ID, termo revisado, impressões, cliques, custo em
 micros/string, conversões da ação Google declarada. Não aceita sessão, visitante,
@@ -52,7 +52,7 @@ GET exclui períodos expirados. Purge remove payload/digest, mantendo só trava 
 período/resolução sem texto/contagens. Arquivos originais e catálogo exigem guarda
 restrita e expurgo operacional separado; arquivos do usuário não são apagados.
 
-## Rotas finais relativas a /api/ai-read/v1
+## Rotas finais relativas a /api/private/ai-read/v1
 
 | Rota | Escopo |
 |---|---|
@@ -68,7 +68,7 @@ excluded, cobertura, estado da conversão e cursor. Lista não contém download.
 GET nunca importa/prepara/captura nem chama provedor.
 
 Exemplo ilustrativo de célula, não dado real:
-    {"campaign_id":"123","term":"psicologo online","impressions":100,"clicks":5,"cost_micros":"10000000","conversions":null}
+    {"campaign_id":"123","term":"psicologo online","impressions":100,"clicks":10,"cost_micros":"10000000","conversions":null}
 
 ## Inventário: limite, consequência e decisão
 
@@ -95,7 +95,8 @@ tempo/memória requer teste representativo do ambiente real.
 | Monitoring períodos | 7/30/90 dias; filtro mínimo cliques até1.000.000 | 400 fora do contrato; não limita contagem retornada |
 | Conteúdo | 100/página, padrão50; updated_since até90 dias | Paginar; fora do intervalo400; full scan possível |
 | Analytics eventos | 500/página, padrão100; até31 dias | Paginar/dividir períodos; mantido |
-| Analytics campanhas | 1.000 grupos por resumo | 1.001 produz422, sem truncar; pendente, alerta HTTP422 |
+| Analytics campanhas | Cursor SQL de 250 grupos por FETCH, sem teto total de grupos | Snapshot RepeatableRead somente leitura; DISTINCT completo no banco antes do FETCH; sem truncamento |
+| Analytics recursos | SQL 10s, transação 60s, espera 1s; sinal em 5s ou 10.000 grupos | Falha retorna 503 sem resultado parcial; alerta depende de ativação/destino; resposta ocupa memória proporcional aos grupos |
 | Cursor | 24h, vínculo a credencial/filtros/revisão | 400 filtro trocado;410 vencido/mudança; reiniciar scan |
 | Limiter global existente | Padrão1.000 requisições/10min/IP, configurável; body1MiB padrão | 429/413 antes da rota; verificar proxy real, não alterado |
 | Pool Muse | 4 conexões; statement10s/lock3s padrão, overrides por operação | Espera/falha explícita; limites de concorrência da API não reservam pool exclusivo |
@@ -245,3 +246,64 @@ Status: trabalho local validado; não equivale a aceite de produção nem pacote
 externo concluído. Antes de publicar desligado: revisão deste diff, coordenação do
 lote com a outra frente, conferir flags/configuração/proxy e autorização separada.
 Sem push, merge, deploy, rotina agendada, provedor ou token real nesta entrega.
+
+
+## Fechamento dos três pontos — 29/12/2026
+
+Base real: /api/private/ai-read/v1, montada em backend/src/main/server/imports/write.ts.
+A base sem /private era erro de texto neste relatório e na entrada ads/search-terms
+do OpenAPI. Corrigidas ambas e as cópias entregues. Nenhuma mudança em montagem,
+auth, escopos ou auditoria: endpoint autentica, abre auditoria, exige domínio,
+revalida credencial e fecha auditoria antes de liberar resposta.
+
+Analytics: removido 422 por 1.001 grupos. Cursor SQL transmite 250 grupos por vez;
+PostgreSQL calcula os únicos completos por grupo. Total global é calculado
+separadamente; não soma únicos entre campanhas nem médias entre blocos.
+O resumo de campanhas permanece completo em cada página de cliques, portanto
+tempo/bytes/memória ainda crescem com o total de grupos. Não há promessa de
+capacidade ilimitada. Sinal analytics_resource_pressure após 5 s ou 10.000 grupos;
+flags/destino desligados. SQL10 s/tx 60 s limitam trabalho, com erro 503 sem parcial.
+
+### Procedimento operacional aprovado
+
+- Responsável: Túlio.
+- Revisar fila e catálogo ativo a cada 28 dias, antes de importar o período fechado.
+- Termos novos fora do catálogo permanecem em excluded (totais/células) e na fila
+  operacional. O dry-run e o resultado do importador incluem review_pending,
+  review_queue com row_index zero-based e motivo, e source_ref (SHA-256 do arquivo
+  original). A fila não contém texto do termo e não é devolvida ao Muse.
+- Resolver cada referência no export original. Aprovar somente termos não pessoais
+  no catálogo de strings exatas; rejeitar contato/identificador/informação pessoal.
+  Regex não substitui essa revisão. Confirmar source_ref antes de usar os índices.
+- Local operacional definido: C:/Users/tulio/Documents/Lectum-privado/Muse-termos,
+  fora do Git e dos artefatos públicos. Subpastas exports, review e catalog.
+  Pasta não criada nem permissões provisionadas nesta rodada. Antes de uso, Túlio
+  restringe acesso ao responsável e exclui sincronização/compartilhamento público.
+- Guardar export original e saída JSON da fila com data de criação/expiração em
+  registro privado. Apagar ambos, incluindo cópias de trabalho/lixeira/backups
+  acessíveis, até 30 dias após criação; não renovar prazo ao copiar ou revisar.
+  Túlio executa o expurgo manual no vencimento e registra somente quantidade/data,
+  sem termos. Revisão a cada 28 dias não adia vencimentos. Nenhuma rotina agendada.
+- Catálogo ativo: catalog/approved.json, apontado por MUSE_SEARCH_TERMS_REVIEWED_FILE.
+  Manter apenas versão ativa; não copiar termos removidos para histórico de catálogo.
+  Os 30 dias aprovados são do export/fila, não uma expiração automática do catálogo.
+- Remover termo sensível do catálogo a qualquer momento. Isso bloqueia importações
+  futuras, mas NÃO apaga um agregado já persistido. Se já importado, desligar leitura
+  de termos e tratar remoção do período afetado antes de reabrir; não reeditar um
+  período publicado para inferir células por diferença. Essa operação em ambiente
+  publicado exige autorização separada; não foi executada.
+- Fazer dry-run, revisar exclusões e fila, atualizar catálogo e repetir dry-run ANTES
+  de --apply. O período aplicado é imutável; termo aprovado depois entra somente em
+  período futuro, sem recompor silenciosamente a fotografia passada.
+- Agregados aprovados continuam com 730 dias. Importação, leitura e retenção
+  permanecem desligadas. Nenhum arquivo real do Google foi recebido/importado.
+
+### Evidência desta rodada
+
+Teste dedicado: 1.502 grupos,4.506 cliques,2 consultas em 179 ms neste PostgreSQL local.
+Cada campanha:3 cliques/2 únicos; total global:2 únicos, apesar de sessões repetidas
+entre campanhas. Incluídos grupo nulo, vazio e paginação HTTP de eventos.
+Oito testes direcionados passaram sem skips: escala, captura canônica/fuso,
+fundação de segurança/auditoria/limites, termos/escopo/cursor/revogação/retenção,
+padrão 28 dias e fila sem texto. Fixtures removidas ao terminar.
+Check raiz e build backend aprovados. Estado final: [MUSE-THREE-CLOSURES.md](MUSE-THREE-CLOSURES.md).

@@ -18,3 +18,14 @@ Decisão posterior: termos também 730 dias; 5 cliques/semana ou 10/28 dias, par
 Export histórico 18/12/2026 continua ausente. Divergência Ads/GA4 informada pelo usuário não é diagnóstico verificado.
 
 Evidências e inventário: [MUSE-STRUCTURED-MEDIA.md](MUSE-STRUCTURED-MEDIA.md). Validação local encerrada; configuração/conversão externa bloqueada por falta de acesso e autorização de alteração.
+
+
+## Fechamento adicional autorizado em 29/12/2026
+Base f7e01170d, 0.1.1053. Sem nova migration, social ou algoritmo.
+- [x] Conferir montagem real e corrigir base no relatório/OpenAPI.
+- [x] Remover teto de 1.000 campanhas com cursor SQL em snapshot consistente.
+- [x] Padrão 28 dias e fila operacional sem texto não aprovado na API.
+- [x] Registrar procedimento de guarda/revisão/expurgo escolhido pelo usuário.
+- [x] Testar, conferir flags/credenciais e fechar commit local.
+
+Fechamento 0.1.1054: [MUSE-THREE-CLOSURES.md](MUSE-THREE-CLOSURES.md). Check raiz e build backend aprovados; 8 testes dedicados sem skips. Sem migration nova.

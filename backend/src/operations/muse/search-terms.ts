@@ -1,4 +1,5 @@
 import "@/config/dotenv";
+import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import prisma from "@/modules/muse-capture/database";
 import { importTerms, purgeTerms } from "@/modules/muse-search-terms/repository";
@@ -18,15 +19,12 @@ async function main() {
   const approved: unknown = JSON.parse(readFileSync(catalog, "utf8"));
   if (!Array.isArray(approved) || !approved.every((v) => typeof v === "string"))
     throw new Error("invalid_catalog");
+  const source = readFileSync(file, "utf8");
   console.log(
-    JSON.stringify(
-      await importTerms(
-        prisma,
-        JSON.parse(readFileSync(file, "utf8")),
-        new Set<string>(approved),
-        apply,
-      ),
-    ),
+    JSON.stringify({
+      source_ref: createHash("sha256").update(source).digest("hex"),
+      ...(await importTerms(prisma, JSON.parse(source), new Set<string>(approved), apply)),
+    }),
   );
 }
 main()

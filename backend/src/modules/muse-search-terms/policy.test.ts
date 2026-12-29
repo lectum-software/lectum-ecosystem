@@ -66,3 +66,32 @@ test("reject individual fields, duplicate cells, impossible denominators without
   }
   assert.throws(() => prepareTerms({ ...input, visitor: "private" }, new Set([row.term]), now));
 });
+
+test("28-day default and review references keep unknown text out of persisted payload", () => {
+  const { resolution: _resolution, ...defaults } = input;
+  const result = prepareTerms(
+    {
+      ...defaults,
+      period_start: "2026-11-09",
+      rows: [
+        { ...row, clicks: 10 },
+        { ...row, term: "termo ainda nao revisado" },
+        { ...row, term: "nome@example.invalid" },
+      ],
+    },
+    new Set([row.term]),
+    now,
+  );
+  assert.equal(result.payload.resolution, "28_days");
+  assert.equal(result.payload.threshold, 10);
+  assert.equal(result.payload.rows.length, 1);
+  assert.equal(result.payload.excluded.cells, 2);
+  assert.equal(result.payload.excluded.clicks, 10);
+  assert.deepEqual(result.reviewQueue, [
+    { row_index: 1, reason: "not_in_exact_reviewed_catalog" },
+    { row_index: 2, reason: "not_in_exact_reviewed_catalog" },
+  ]);
+  assert.equal(JSON.stringify(result).includes("nome@example"), false);
+  assert.equal(JSON.stringify(result).includes("termo ainda"), false);
+  assert.equal("reviewQueue" in result.payload, false);
+});

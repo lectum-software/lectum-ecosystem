@@ -21,6 +21,9 @@ export async function importTerms(
       visible_cells: prepared.payload.rows.length,
       suppressed_cells: prepared.payload.suppressed.cells,
       excluded_cells: prepared.payload.excluded.cells,
+      excluded_totals: prepared.payload.excluded,
+      review_queue: prepared.reviewQueue,
+      review_pending: prepared.reviewQueue.length,
     };
   return db.$transaction(
     async (tx) => {
@@ -42,6 +45,10 @@ export async function importTerms(
         dry_run: false,
         unchanged: Boolean(existing),
         visible_cells: prepared.payload.rows.length,
+        excluded_cells: prepared.payload.excluded.cells,
+        excluded_totals: prepared.payload.excluded,
+        review_pending: prepared.reviewQueue.length,
+        review_queue: prepared.reviewQueue,
       };
     },
     { isolationLevel: "Serializable", timeout: 30000 },

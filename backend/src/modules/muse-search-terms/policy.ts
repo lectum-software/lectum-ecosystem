@@ -16,7 +16,7 @@ const schema = z
     schema_version: z.literal("1.0"),
     source: z.literal("google_ads_aggregate"),
     period_start: z.iso.date(),
-    resolution: z.enum(["week", "28_days"]),
+    resolution: z.enum(["week", "28_days"]).default("28_days"),
     currency: z.literal("BRL"),
     timezone: z.literal("America/Sao_Paulo"),
     conversion_action_id: z.string().regex(/^[0-9]{1,20}$/),
@@ -86,10 +86,16 @@ export function prepareTerms(input: unknown, reviewed: ReadonlySet<string>, now 
     if (data.conversion_verified && r.conversions !== null)
       total.conversions = (total.conversions ?? 0) + r.conversions;
   }
+  // References only: operator resolves these against the private source file.
+  const reviewQueue: Array<{ row_index: number; reason: string }> = [];
   const visible: TermCell[] = [];
   let excludedCells = 0,
     suppressedCells = 0;
+  let rowIndex = 0;
   for (const r of cells.values()) {
+    const sourceIndex = rowIndex++;
+    if (!reviewed.has(r.term))
+      reviewQueue.push({ row_index: sourceIndex, reason: "not_in_exact_reviewed_catalog" });
     if (!safeReviewedTerm(r.term, reviewed)) {
       add(excluded, r);
       excludedCells++;
@@ -106,6 +112,7 @@ export function prepareTerms(input: unknown, reviewed: ReadonlySet<string>, now 
     (a, b) => a.campaign_id.localeCompare(b.campaign_id) || a.term.localeCompare(b.term),
   );
   return {
+    reviewQueue,
     period,
     payload: {
       schema_version: "1.0",
