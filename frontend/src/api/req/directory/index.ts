@@ -18,7 +18,7 @@ import { handleReq } from "@/api/handle";
 import { prepareDistributionContact } from "@/components/analytics/distribution-contact-binding";
 import type { DistributionContactSource } from "@/components/analytics/distribution-contact-transport";
 import { googleActionScope, trackGoogleEvent } from "@/components/analytics/google-runtime";
-import { museContactSnapshot } from "@/components/analytics/muse-contact";
+import { prepareMuseContact } from "@/components/analytics/muse-contact-ticket";
 import {
   hasInternalMeasurementConsent,
   internalMeasurementConsentScope,
@@ -86,7 +86,6 @@ export const createDirectoryPsychologistContact = async (
       ...body,
       ...(allowed ? origin : {}),
       measurement_allowed: allowed,
-      ...(allowed ? { muse_snapshot: museContactSnapshot(allowed) } : {}),
       ...(allowed ? { visitor_id: getOrCreateAnalyticsIdentity()?.visitorId } : {}),
     },
   });
@@ -105,14 +104,17 @@ export const createDirectoryPsychologistContactClick = async (
 ) => {
   const googleScope = googleActionScope();
   const scope = internalMeasurementConsentScope();
-  const origin = await prepareDistributionContact(id, contactConfirmed, source);
+  const muse = await prepareMuseContact(id, scope);
+  const origin = muse?.smoke ? {} : await prepareDistributionContact(id, contactConfirmed, source);
   const allowed = scope !== null && hasInternalMeasurementConsent(scope);
   const handle = callEndpoint({
     route: "/api/private/directory/psychologists/:id/contact-click",
     method: "POST",
     body: {
       measurement_allowed: allowed,
-      ...(allowed ? { muse_snapshot: museContactSnapshot(allowed) } : {}),
+      ...(allowed && muse
+        ? { muse_snapshot: muse.raw, ...(muse.guest ? { muse_guest_token: muse.guest } : {}) }
+        : {}),
       contact_confirmed: contactConfirmed,
       ...(allowed ? origin : {}),
       ...(allowed ? { visitor_id: getOrCreateAnalyticsIdentity()?.visitorId } : {}),
@@ -125,8 +127,14 @@ export const createDirectoryPsychologistContactClick = async (
     hideError: true,
     signOutOnUnauthorized: false,
   });
-  if (result?.whatsapp_url) void trackGoogleEvent("whatsapp_click", googleScope);
-  return result;
+  if (
+    result?.whatsapp_url &&
+    !result.muse_smoke &&
+    !muse?.smoke &&
+    hasInternalMeasurementConsent(scope)
+  )
+    void trackGoogleEvent("whatsapp_click", googleScope);
+  return result && muse?.smoke ? { ...result, muse_smoke: true } : result;
 };
 
 export const trackDirectoryPsychologistProfileView = async (id: string) => {

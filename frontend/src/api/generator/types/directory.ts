@@ -117,6 +117,7 @@ export type DirectoryPsychologistContactPayload = {
 };
 
 export type DirectoryPsychologistContactResponse = {
+  muse_smoke?: boolean;
   contact_request_id: string | null;
   psychologist_id: string;
   tracked: boolean;

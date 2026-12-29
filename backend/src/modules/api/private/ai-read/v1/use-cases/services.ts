@@ -5,7 +5,7 @@ export async function meta(principal: Principal) {
   const [dates] = await prisma.$queryRaw<
     Array<{ first_contact: Date | null; inventory_observed: Date | null }>
   >`
- SELECT (SELECT min(received_at) FROM ai_contact_snapshot) AS first_contact,
+ SELECT (SELECT min(received_at) FROM ai_contact_active) AS first_contact,
  (SELECT min(changed_at) FROM ai_content_catalog) AS inventory_observed`;
   const [history] = await prisma.$queryRaw<
     Array<{ enabled: boolean; enabled_since: Date | null; activation_count: number }>

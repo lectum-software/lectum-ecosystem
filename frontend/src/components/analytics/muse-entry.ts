@@ -33,7 +33,11 @@ export function observeMuseEntry(
     /* Storage unavailability means unknown. */
   }
 }
-export function readMuseEntry(storage: StoragePort | null, sessionId: string): MuseClickIds | null {
+export function readMuseEntry(
+  storage: StoragePort | null,
+  sessionId: string,
+  permissionSince = 0,
+): MuseClickIds | null {
   try {
     const row = JSON.parse(storage?.getItem(key) ?? "null");
     if (
@@ -41,6 +45,7 @@ export function readMuseEntry(storage: StoragePort | null, sessionId: string): M
       row.sessionId !== sessionId ||
       !Number.isFinite(row.observedAt) ||
       row.observedAt > Date.now() ||
+      row.observedAt < permissionSince ||
       Date.now() - row.observedAt > 86400000
     )
       return null;

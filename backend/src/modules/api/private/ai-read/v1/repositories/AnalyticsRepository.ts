@@ -36,13 +36,13 @@ export class AnalyticsRepository {
    SELECT c.id AS event_ref,s.professional_id AS psychologist_code,s.received_at AS occurred_at,
     s.page,(s.attribution - 'utm_term') AS attribution,s.click_ids,s.device_type,s.consent_coverage,
     'canonical'::text AS series
-   FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
+   FROM ai_contact_active s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
    WHERE NOT c.deleted AND c.user_id IS DISTINCT FROM s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')
    UNION ALL
    SELECT c.id,c.psychologist_id,c.created_at AT TIME ZONE 'UTC',NULL,NULL,NULL,NULL,NULL,'legacy_contacts'
    FROM contact_requests c CROSS JOIN b WHERE NOT c.deleted AND c.channel='whatsapp'
     AND c.created_at >= b.lo AT TIME ZONE 'UTC' AND c.created_at < b.hi AT TIME ZONE 'UTC'
-    AND EXISTS(SELECT 1 FROM users u WHERE u.id=c.psychologist_id AND u.role='psicologo') AND c.user_id IS DISTINCT FROM c.psychologist_id AND NOT EXISTS(SELECT 1 FROM ai_contact_snapshot s WHERE s.contact_id=c.id)
+    AND EXISTS(SELECT 1 FROM users u WHERE u.id=c.psychologist_id AND u.role='psicologo') AND c.user_id IS DISTINCT FROM c.psychologist_id AND NOT c.muse_canonical AND NOT EXISTS(SELECT 1 FROM ai_contact_active s WHERE s.contact_id=c.id)
    UNION ALL
    SELECT a.id,a.professional,a.occurred_at AT TIME ZONE 'UTC',a.path,NULL,NULL,NULL,NULL,'legacy_analytics'
    FROM legacy_actions a WHERE a.professional IS NOT NULL AND a.user_id IS DISTINCT FROM a.professional)
@@ -68,11 +68,11 @@ export class AnalyticsRepository {
    'canonical',(SELECT jsonb_build_object('total_clicks',count(*),
     'unique_session_professional_day',count(DISTINCT (s.session_key,s.professional_id,(s.received_at AT TIME ZONE 'America/Sao_Paulo')::date)),
     'unclassified_traffic',count(*) FILTER(WHERE s.traffic='unclassified'))
-    FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
+    FROM ai_contact_active s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
     WHERE NOT c.deleted AND c.user_id IS DISTINCT FROM s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')),
-   'canonical_self_contacts',(SELECT count(*) FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
+   'canonical_self_contacts',(SELECT count(*) FROM ai_contact_active s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
      WHERE NOT c.deleted AND c.user_id=s.professional_id AND s.received_at>=b.lo AND s.received_at<b.hi),
-   'canonical_excluded',(SELECT count(*) FROM ai_contact_snapshot s CROSS JOIN b WHERE s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic IN('internal','known_bot','test')),
+   'canonical_excluded',(SELECT count(*) FROM ai_contact_active s CROSS JOIN b WHERE s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic IN('internal','known_bot','test')),
    'contacts_total',(SELECT count(*) FROM contact_requests c CROSS JOIN b WHERE NOT c.deleted AND c.channel='whatsapp'
     AND c.created_at>=b.lo AT TIME ZONE 'UTC' AND c.created_at<b.hi AT TIME ZONE 'UTC'),
    'analytics_total',(SELECT count(*) FROM legacy_actions),
@@ -81,10 +81,11 @@ export class AnalyticsRepository {
    'legacy_analytics_eligible',(SELECT count(*) FROM legacy_actions WHERE professional IS NOT NULL AND user_id IS DISTINCT FROM professional),
    'legacy_analytics_unique_session_professional_day',(SELECT count(DISTINCT(visitor_id,session_id,professional,(occurred_at AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo')::date))
     FROM legacy_actions WHERE professional IS NOT NULL AND user_id IS DISTINCT FROM professional AND visitor_id<>'' AND session_id<>''),
+   'smoke_excluded',(SELECT count(*) FROM ai_contact_smoke s CROSS JOIN b WHERE s.received_at>=b.lo AND s.received_at<b.hi),
    'matched_pairs',NULL,'unmatched_contacts',NULL,'unmatched_analytics',NULL,
    'reconciliation_status','unavailable_no_deterministic_cross_source_key',
    'unique_visitor_professional_30d',NULL,'visitor_30d_coverage','pending_privacy_retention_decision',
-   'first_canonical_observed_at',(SELECT min(received_at) FROM ai_contact_snapshot)
+   'first_canonical_observed_at',(SELECT min(received_at) FROM ai_contact_active)
    ) AS value`;
 
           // PostgreSQL computes whole-group DISTINCT before FETCH; batches never split a group.
@@ -97,7 +98,7 @@ export class AnalyticsRepository {
         'total_clicks',count(*),
         'unique_session_professional_day',count(DISTINCT(s.session_key,s.professional_id,
           (s.received_at AT TIME ZONE 'America/Sao_Paulo')::date))) AS value
-      FROM ai_contact_snapshot s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
+      FROM ai_contact_active s JOIN contact_requests c ON c.id=s.contact_id CROSS JOIN b
       WHERE NOT c.deleted AND c.user_id IS DISTINCT FROM s.professional_id
         AND s.received_at>=b.lo AND s.received_at<b.hi AND s.traffic NOT IN('internal','known_bot','test')
       GROUP BY s.attribution->>'utm_source',s.attribution->>'utm_medium',

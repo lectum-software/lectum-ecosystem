@@ -452,9 +452,11 @@ export const PsychologistWhatsAppRedirectButton = ({
     const allowedAtStart = hasInternalMeasurementConsent();
     const guestTokenAtStart = allowedAtStart ? guestMeasurementToken() : null;
     let nextUrl: string;
+    let museSmoke = false;
     try {
       const data = await tracking.mutateAsync(true);
       if (!isCurrent()) return;
+      museSmoke = data.muse_smoke === true;
       nextUrl = preserveFallbackWhatsAppText(fallbackUrl, data.whatsapp_url, psychologist);
     } catch (error) {
       if (!isCurrent()) return;
@@ -470,7 +472,7 @@ export const PsychologistWhatsAppRedirectButton = ({
     }
     const measurementAllowed = allowedAtStart && hasInternalMeasurementConsent();
     const analyticsIdentity = measurementAllowed ? getOrCreateAnalyticsIdentity() : null;
-    if (analyticsIdentity) {
+    if (analyticsIdentity && !museSmoke) {
       void importantActionTracking
         .mutateAsync({
           event_id: crypto.randomUUID(),

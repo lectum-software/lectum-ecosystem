@@ -1,8 +1,10 @@
 import { createHmac } from "node:crypto";
 import { z } from "zod";
+import { captureDeadlineValid } from "./lifecycle-policy";
 export const captureSchema = z
   .object({
     event_id: z.uuid(),
+    ticket_id: z.uuid().optional(),
     session_id: z.string().regex(/^[A-Za-z0-9._:-]{8,128}$/),
     path: z.string().max(512),
     click_ids: z
@@ -16,6 +18,7 @@ export type Traffic = "internal" | "known_bot" | "test" | "unclassified";
 export function captureEnabled(env = process.env) {
   return (
     env.MUSE_CONTACT_CAPTURE_ENABLED === "true" &&
+    captureDeadlineValid(env) &&
     (env.MUSE_CAPTURE_PSEUDONYM_KEY?.length ?? 0) >= 32
   );
 }

@@ -1552,3 +1552,7 @@ A leitura Muse reutiliza psychologist_profiles.social_sharing_authorized,
 instagram_collaboration_requested, instagram_username e social_sharing_confirmed_at.
 Campos e migration pertencem à implementação de perfil (c22cefa4d); sem cópia
 de decisões em tabela Muse. Confirmação nula não é recusa. TASK-503 / ADR-0774.
+
+## Muse P2 (TASK-509)
+
+Migration 20261229180000_muse_contact_lifecycle: contact_requests.muse_canonical preserva a fonte após expurgo; ai_contact_snapshot.permission_key permite exclusão por revogação; ai_contact_active aplica TTL de 30 dias. ai_contact_control mantém OFF/deadline; ai_contact_lifecycle guarda apenas estado/prazo/contagem; ai_contact_tickets guarda vínculo pseudonimizado por cinco minutos; ai_contact_smoke guarda evidência segregada por 30 minutos. Expurgo físico depende de execução autorizada; filtros não comprovam exclusão física. Triggers de revogação e marcador são aditivos. Não há backfill de atribuição ou identidade histórica.

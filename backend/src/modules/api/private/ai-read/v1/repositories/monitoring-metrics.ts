@@ -21,12 +21,12 @@ export async function monitoringMetrics(
     AND NOT EXISTS(SELECT 1 FROM post_replies parent WHERE parent.id=r.parent_reply_id AND parent.deleted)),
   videos AS (SELECT a.id,a.created_at,a.ready_at FROM video_assets a
     WHERE a.owner_id=${id} AND muse_video_public(a.id)),
-  canonical AS (SELECT s.received_at AT TIME ZONE 'UTC' AS at,s.session_key,s.traffic FROM ai_contact_snapshot s
+  canonical AS (SELECT s.received_at AT TIME ZONE 'UTC' AS at,s.session_key,s.traffic FROM ai_contact_active s
     JOIN contact_requests c ON c.id=s.contact_id WHERE s.professional_id=${id} AND NOT c.deleted
     AND c.user_id IS DISTINCT FROM ${id}),
   legacy_contacts AS (SELECT c.created_at AS at FROM contact_requests c WHERE c.psychologist_id=${id}
     AND NOT c.deleted AND c.channel='whatsapp' AND c.user_id IS DISTINCT FROM ${id}
-    AND NOT EXISTS(SELECT 1 FROM ai_contact_snapshot s WHERE s.contact_id=c.id)),
+    AND NOT c.muse_canonical AND NOT EXISTS(SELECT 1 FROM ai_contact_active s WHERE s.contact_id=c.id)),
   actions AS (SELECT a.occurred_at AS at,a.visitor_id,a.session_id FROM important_action_events a
     LEFT JOIN community_posts p ON a.target_type IN('post','community_post') AND p.id=a.target_id
     LEFT JOIN post_replies r ON a.target_type IN('reply','post_reply') AND r.id=a.target_id
@@ -58,9 +58,9 @@ export async function monitoringMetrics(
 'public_video_assets_created',(SELECT count(*) FROM videos v WHERE v.created_at>=b.lo AND v.created_at<b.hi),
       'clicks',jsonb_build_object(
         'canonical',jsonb_build_object(
-          'total_clicks',CASE WHEN EXISTS(SELECT 1 FROM ai_contact_snapshot) THEN
+          'total_clicks',CASE WHEN EXISTS(SELECT 1 FROM ai_contact_active) THEN
             (SELECT count(*) FROM canonical s WHERE s.at>=b.lo AND s.at<b.hi AND s.traffic NOT IN('internal','known_bot','test')) ELSE NULL END,
-          'unique_session_professional_day',CASE WHEN EXISTS(SELECT 1 FROM ai_contact_snapshot) THEN
+          'unique_session_professional_day',CASE WHEN EXISTS(SELECT 1 FROM ai_contact_active) THEN
             (SELECT count(DISTINCT(s.session_key,(s.at AT TIME ZONE 'UTC' AT TIME ZONE 'America/Sao_Paulo')::date)) FROM canonical s
              WHERE s.at>=b.lo AND s.at<b.hi AND s.traffic NOT IN('internal','known_bot','test')) ELSE NULL END,
           'excluded',(SELECT count(*) FROM canonical s WHERE s.at>=b.lo AND s.at<b.hi AND s.traffic IN('internal','known_bot','test')),
@@ -72,7 +72,7 @@ export async function monitoringMetrics(
              FROM actions a WHERE a.at>=b.lo AND a.at<b.hi AND a.visitor_id<>'' AND a.session_id<>''))
       ))) FROM bounds b),
     'coverage',jsonb_build_object('collection_started_at',NULL,
-      'first_canonical_observed_at',(SELECT min(received_at) FROM ai_contact_snapshot),
+      'first_canonical_observed_at',(SELECT min(received_at) FROM ai_contact_active),
       'canonical','observed_only_collection_continuity_unknown',
       'legacy','stored_records_only_exclusions_and_continuity_unknown',
       'zero','zero_stored_records_does_not_prove_zero_real_activity',

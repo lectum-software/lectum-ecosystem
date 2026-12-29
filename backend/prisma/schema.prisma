@@ -1229,6 +1229,7 @@ model distribution_initial_position {
 }
 
 model contact_request {
+  muse_canonical Boolean @default(false)
   muse_snapshot ai_contact_snapshot?
   id              String    @id @default(cuid())
   deleted         Boolean   @default(false)
@@ -2694,6 +2695,8 @@ model ai_content_downloads {
 
 
 model ai_contact_snapshot {
+ permission_key String?
+ @@index([permission_key],map:"ai_contact_permission_idx")
  contact_id String @id
  event_key String @unique
  professional_id String
@@ -2819,4 +2822,41 @@ model muse_search_terms_period {
  @@index([block_start], map: "muse_search_terms_block_idx")
  @@index([expires_at], map: "muse_search_terms_expiry_idx")
  @@map("muse_search_terms_periods")
+}
+
+model ai_contact_control {
+ id Int @id
+ enabled Boolean @default(false)
+ enabled_until DateTime? @db.Timestamptz
+ changed_at DateTime @default(now()) @db.Timestamptz
+}
+model ai_contact_lifecycle {
+ id BigInt @id @default(autoincrement())
+ kind String
+ at DateTime @default(now()) @db.Timestamptz
+ deadline DateTime? @db.Timestamptz
+ affected Int @default(0)
+ @@index([at],map:"ai_contact_lifecycle_at_idx")
+}
+model ai_contact_tickets {
+ id String @id
+ professional_id String
+ session_key String
+ visitor_key String
+ permission_key String
+ consent_version String
+ smoke Boolean @default(false)
+ used Boolean @default(false)
+ contact_id String?
+ expires_at DateTime @db.Timestamptz
+ @@index([expires_at],map:"ai_contact_ticket_expiry_idx")
+ @@index([permission_key],map:"ai_contact_ticket_permission_idx")
+}
+model ai_contact_smoke {
+ ticket_id String @id
+ permission_key String
+ payload Json
+ received_at DateTime @default(now()) @db.Timestamptz
+ @@index([received_at],map:"ai_contact_smoke_expiry_idx")
+ @@index([permission_key],map:"ai_contact_smoke_permission_idx")
 }
