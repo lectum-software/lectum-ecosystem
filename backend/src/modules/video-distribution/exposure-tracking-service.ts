@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { videoAssetIdFromReference } from "@/infra/video-stream/reference";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
+import { recordMeasurementDelivery } from "@/modules/video-measurement/delivery";
 import type { DistributionViewer } from "./contacted-professionals-repository";
 import { type ExposureSurface, exposureContextKey } from "./exposure-context";
 import { DistributionExposureRepository } from "./exposure-repository";
@@ -47,6 +48,7 @@ type Delivery = Locator & {
   id: string;
   issuedAt: Date;
   expectedMediaUrl?: string;
+  deferMeasurement?: boolean;
   surface: ExposureSurface;
 };
 
@@ -115,6 +117,15 @@ export class DistributionExposureTracking {
       },
       [],
     );
+    if ((status === "created" || status === "unchanged") && !delivery.deferMeasurement) {
+      recordMeasurementDelivery(this.db, {
+        exposureId: delivery.id,
+        videoAssetId: assetId,
+        communitySlug: candidate.kind === "presentation" ? null : candidate.communitySlug,
+        surface: delivery.surface,
+        reason: "catalog_delivery",
+      });
+    }
     return status === "created" || status === "unchanged" ? { exposureId: delivery.id } : null;
   }
 

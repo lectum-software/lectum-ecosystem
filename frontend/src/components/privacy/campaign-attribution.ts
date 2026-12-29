@@ -42,6 +42,7 @@ export function permittedBrowserCampaigns(
   const params = new URLSearchParams(search);
   const result: Campaigns = {};
   for (const key of CAMPAIGN_KEYS) {
+    if (key === "utm_term") continue;
     const value = params.get(key);
     if (value && /^[A-Za-z0-9_-]{1,128}$/.test(value) && catalog[key]?.includes(value))
       result[key] = value;
@@ -178,7 +179,9 @@ export class BrowserAttribution {
         token: sent.token,
         accepted: true,
         document_version: sent.version,
-        campaigns,
+        campaigns: Object.fromEntries(
+          Object.entries(campaigns).filter(([key]) => key !== "utm_term"),
+        ),
       });
       const current = this.read();
       if (current?.claimed) return;

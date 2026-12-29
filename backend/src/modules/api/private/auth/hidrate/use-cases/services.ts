@@ -1,3 +1,4 @@
+import prisma from "@/infra/database/prisma";
 //Repository
 
 //Types
@@ -44,6 +45,14 @@ export default async (data: IHidrateDTO): Promise<Resolve> => {
     };
   }
 
+  const sharingProfile =
+    user.role === "psicologo"
+      ? await prisma.psychologist_profile.findFirst({
+          where: { user_id: user.id, deleted: false },
+          select: { social_sharing_confirmed_at: true },
+        })
+      : null;
+
   return {
     allowAuthTokens: true,
     status: 200,
@@ -52,6 +61,9 @@ export default async (data: IHidrateDTO): Promise<Resolve> => {
     }),
     data: {
       ...user,
+      social_sharing_confirmation_required: Boolean(
+        sharingProfile && !sharingProfile.social_sharing_confirmed_at,
+      ),
       user_tokens: [
         {
           ...newestDeviceToken,

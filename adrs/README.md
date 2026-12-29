@@ -857,5 +857,17 @@ Formato recomendado:
 - [ADR-0768 — Ordenacao contextual independente de medicao](0768-contextual-feed-without-measurement.md)
 - [ADR-0769 — Shell unico durante validacao de acesso](0769-registration-loading-shell.md)
 - [ADR-0770 — Auxiliar de contrato no builder backend](0770-backend-builder-contract-helper.md)
+- [ADR-0771 — Retorno ao diretório](0771-psychologists-navigation-return.md)
+- [ADR-0776 — API de leitura Muse](0776-muse-read-api.md)
+- [ADR-0773 — Medição independente por entrega](0773-muse-video-measurement.md)
 
-- [ADR-0771 — Continuidade na navegacao de psicologos](0771-psychologists-navigation-return.md)
+- [ADR-0774 — Preferência social autoritativa na leitura Muse](0774-muse-social-sharing.md)
+
+- [ADR-0775 — Projeções de observabilidade do Muse](0775-muse-observability-read.md)
+
+- [ADR-0777 — Agregados diários e operação Muse](0777-muse-daily-operations.md)
+
+- [ADR-0778 — Mídia estruturada e escala Muse](0778-muse-structured-media.md)
+
+- [ADR-0772 — Confirmação de compartilhamento social](0772-profile-social-sharing.md)
+- [ADR-0779 — Consolidação e publicação Muse desligado](0779-muse-off-release-candidate.md)

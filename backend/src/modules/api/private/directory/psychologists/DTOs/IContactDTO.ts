@@ -11,7 +11,9 @@ export interface IContactDTO {
   p: {
     id: string;
   };
+  museTraffic?: import("@/modules/muse-capture/policy").Traffic;
   b: {
+    muse_snapshot?: string;
     patient_phone: string;
     consent_accepted: boolean;
     measurement_allowed?: boolean;
@@ -24,7 +26,9 @@ export interface IContactDTO {
 }
 
 export interface IContactClickDTO {
+  museTraffic?: import("@/modules/muse-capture/policy").Traffic;
   b?: {
+    muse_snapshot?: string;
     visitor_id?: string;
     measurement_allowed?: boolean;
     contact_confirmed?: boolean;

@@ -263,6 +263,14 @@ export const toFreeProfessionalProfilePayload = (
     specialty_ids: values.specialty_ids,
     service_ids: values.service_ids,
     approach_ids: values.approach_ids,
+    social_sharing: {
+      authorized: values.social_sharing_authorized,
+      instagram_collaboration: values.social_sharing_authorized && values.instagram_collaboration,
+      instagram_username:
+        values.social_sharing_authorized && values.instagram_collaboration
+          ? values.instagram_username
+          : null,
+    },
     published: values.published,
   };
 };

@@ -143,6 +143,8 @@ const isAllowedSignedMediaUrl = (
 
 const shouldRemoveKey = (key: string, value: unknown, options: SanitizeOptions) => {
   const normalizedKey = normalizeSensitiveKey(key);
+  if (normalizedKey === "reuseauthorization" && (value === null || typeof value === "boolean"))
+    return false;
 
   if (safeCredentialMetadataKeys.has(normalizedKey) && typeof value === "boolean") {
     return false;

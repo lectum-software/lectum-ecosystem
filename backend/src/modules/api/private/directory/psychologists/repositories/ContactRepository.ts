@@ -2,6 +2,8 @@ import { parsePhoneNumberFromString } from "libphonenumber-js";
 import type { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
+import { readCapture } from "@/modules/muse-capture/policy";
+import { canonicalContact } from "@/modules/muse-capture/repository";
 import {
   resolveVideoContactOrigin,
   retainVideoContactOrigin,
@@ -175,8 +177,23 @@ export class ContactRepository implements IContactRepository {
           id: true,
         },
       });
-    const contact = origin ? await prisma.$transaction(createContact) : await createContact(prisma);
-
+    const contact =
+      origin || readCapture(data.b?.muse_snapshot)
+        ? await prisma.$transaction((tx) =>
+            canonicalContact(
+              tx,
+              {
+                raw: data.b?.muse_snapshot,
+                visitorId: data.b?.visitor_id,
+                professionalId: psychologist.id,
+                actorId,
+                allowed: true,
+                traffic: data.museTraffic,
+              },
+              () => createContact(tx),
+            ),
+          )
+        : await createContact(prisma);
     if (data.b?.contact_confirmed === true) void recordDistributionContactSafely(contact.id);
     return {
       ok: true,
@@ -280,20 +297,32 @@ export class ContactRepository implements IContactRepository {
         });
       }
 
-      return tx.contact_request.create({
-        data: {
-          ...(await retainVideoContactOrigin(tx, origin)),
-          createdAt: occurredAt,
-          user_id: actorId,
-          visitor_key: hashWhatsappVisitor(data.b.visitor_id),
-          psychologist_id: psychologist.id,
-          channel: "whatsapp",
-          distribution_confirmed: distributionConfirmed,
+      return canonicalContact(
+        tx,
+        {
+          raw: data.b.muse_snapshot,
+          visitorId: data.b.visitor_id,
+          professionalId: psychologist.id,
+          actorId,
+          allowed: distributionConfirmed,
+          traffic: data.museTraffic,
         },
-        select: {
-          id: true,
-        },
-      });
+        async () =>
+          tx.contact_request.create({
+            data: {
+              ...(await retainVideoContactOrigin(tx, origin)),
+              createdAt: occurredAt,
+              user_id: actorId,
+              visitor_key: hashWhatsappVisitor(data.b.visitor_id),
+              psychologist_id: psychologist.id,
+              channel: "whatsapp",
+              distribution_confirmed: distributionConfirmed,
+            },
+            select: {
+              id: true,
+            },
+          }),
+      );
     });
 
     if (distributionConfirmed) void recordDistributionContactSafely(contact.id);

@@ -229,7 +229,6 @@ export const classifyTrafficSource = (entry: TrafficPageViewRecord): TrafficSour
   const campaignValues = [
     normalizeSourceValue(entry.utm_campaign),
     normalizeSourceValue(entry.utm_content),
-    normalizeSourceValue(entry.utm_term),
     ...mediumValues,
   ].filter(Boolean);
   const primarySource = sourceValues[0] || "direct";

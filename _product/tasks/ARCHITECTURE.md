@@ -566,3 +566,15 @@ Regras obrigatórias:
   preservar objetos R2, capas e regras de visibilidade/propriedade existentes.
 - Arquivos temporários de processamento FFmpeg continuam no volume do serviço dedicado, sem
   converter esse volume em bucket público nem introduzir upload de vídeo R2.
+
+### Integração externa Muse (TASK-490 / ADR-0776)
+
+API somente leitura por domínio em /api/private/ai-read/v1, com credenciais
+independentes e projeções explícitas. Cursores/revisões e auditoria em PostgreSQL;
+nenhum acesso genérico a modelos. Captura e preparo começam desligados.
+Contrato e operação em [MUSE-READ.md](MUSE-READ.md).
+
+A API Muse inclui acompanhamento individual em psychologists/monitoring e
+psychologists/{psychologist_code}/summary, domínio monitoring:read independente.
+Lê fatos existentes em snapshot por página, com refresh completo; não altera coleta,
+schema, feed ou contatos. Ver MUSE-READ.md para cobertura e consistência.

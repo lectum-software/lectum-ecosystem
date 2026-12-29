@@ -18,6 +18,7 @@ import { handleReq } from "@/api/handle";
 import { prepareDistributionContact } from "@/components/analytics/distribution-contact-binding";
 import type { DistributionContactSource } from "@/components/analytics/distribution-contact-transport";
 import { googleActionScope, trackGoogleEvent } from "@/components/analytics/google-runtime";
+import { museContactSnapshot } from "@/components/analytics/muse-contact";
 import {
   hasInternalMeasurementConsent,
   internalMeasurementConsentScope,
@@ -85,6 +86,7 @@ export const createDirectoryPsychologistContact = async (
       ...body,
       ...(allowed ? origin : {}),
       measurement_allowed: allowed,
+      ...(allowed ? { muse_snapshot: museContactSnapshot(allowed) } : {}),
       ...(allowed ? { visitor_id: getOrCreateAnalyticsIdentity()?.visitorId } : {}),
     },
   });
@@ -110,6 +112,7 @@ export const createDirectoryPsychologistContactClick = async (
     method: "POST",
     body: {
       measurement_allowed: allowed,
+      ...(allowed ? { muse_snapshot: museContactSnapshot(allowed) } : {}),
       contact_confirmed: contactConfirmed,
       ...(allowed ? origin : {}),
       ...(allowed ? { visitor_id: getOrCreateAnalyticsIdentity()?.visitorId } : {}),

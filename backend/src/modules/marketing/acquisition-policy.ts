@@ -40,6 +40,7 @@ export function permittedCampaignAttribution(
   if (!hasAdvertisingConsent(consent, now)) return {};
   const result: CampaignAttribution = {};
   for (const key of CAMPAIGN_KEYS) {
+    if (key === "utm_term") continue;
     const value = input[key];
     if (
       typeof value === "string" &&

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { error500, send } from "@/helpers/return";
+import { classifyTraffic } from "@/modules/muse-capture/policy";
 import service, {
   contactClick as contactClickService,
   contact as contactService,
@@ -52,6 +53,9 @@ export const reviews = async (req: Request, res: Response) => {
 };
 
 export const contact = async (req: Request, res: Response) => {
+  Object.assign(req, {
+    museTraffic: classifyTraffic(req.get("user-agent"), Boolean(req.admin?.id)),
+  });
   try {
     const resolve = await contactService(req as unknown as Parameters<typeof contactService>[0]);
 
@@ -62,6 +66,9 @@ export const contact = async (req: Request, res: Response) => {
 };
 
 export const contactClick = async (req: Request, res: Response) => {
+  Object.assign(req, {
+    museTraffic: classifyTraffic(req.get("user-agent"), Boolean(req.admin?.id)),
+  });
   try {
     const resolve = await contactClickService(
       req as unknown as Parameters<typeof contactClickService>[0],

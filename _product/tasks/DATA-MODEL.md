@@ -1532,3 +1532,23 @@ state/revision/lease_token/lease_until/cutoff, capture_verified, refunds_cursor/
 disputes_cursor, flags de paginas completas, last_error_code fechado e observed_at
 /timestamps. Sem cascade removendo fatos/recibos existentes, sem afetar filas
 financeiras/fiscais. Cobertura point-in-time/parcial, nao custo completo da conta.
+
+## Muse: projeções somente leitura (TASK-490)
+
+ai_read_access: orçamento/auditoria por credencial, sem PII; ai_read_cursors:
+cursor opaco/estado mínimo com TTL; ai_read_state: revisão invalidante por domínio.
+ai_content_catalog: IDs já públicos e elegibilidade atual (tombstones preservados);
+ai_content_downloads: readiness observada/lease/tentativas, sem URL assinada.
+ai_contact_snapshot: evento canônico idempotente vinculado ao contact_request,
+atribuição mínima, sessão/visitante pseudonimizados internos, booleanos de click IDs,
+classificação sem IP/UA. Não reconstituir histórico anterior à instrumentação.
+
+## TASK-505: medição por entrega
+Tabelas aditivas muse_video_deliveries e muse_video_measurements. Ledger vinculado por exposure_id; snapshots validados por observação/revisão, sessão diária pseudonimizada. Sem identidade de paciente, IP, UA ou texto. Ver ADR-0773.
+
+
+### Preferência social no Muse
+A leitura Muse reutiliza psychologist_profiles.social_sharing_authorized,
+instagram_collaboration_requested, instagram_username e social_sharing_confirmed_at.
+Campos e migration pertencem à implementação de perfil (c22cefa4d); sem cópia
+de decisões em tabela Muse. Confirmação nula não é recusa. TASK-503 / ADR-0774.

@@ -49,6 +49,12 @@ export type FreeProfessionalProfile = {
     avatar: string | null;
   };
   profile: {
+    social_sharing?: {
+      authorized: boolean;
+      instagram_collaboration: boolean;
+      instagram_username: string | null;
+      confirmed_at: string | null;
+    };
     id: string;
     professional_first_name: string | null;
     professional_last_name: string | null;
@@ -117,6 +123,11 @@ export type FreeProfessionalProfile = {
 };
 
 export type FreeProfessionalProfilePayload = {
+  social_sharing?: {
+    authorized: boolean;
+    instagram_collaboration: boolean;
+    instagram_username: string | null;
+  };
   name: string;
   professional_first_name: string;
   professional_last_name: string;

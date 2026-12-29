@@ -16,9 +16,10 @@ import { isAdminViewAsActive } from "@/utils/admin-view-as";
 import { ANALYTICS_ATTRIBUTION_KEY, ANALYTICS_REFERRER_SENT_KEY } from "@/utils/analytics-session";
 import { getBrowserStorage } from "@/utils/browser-storage";
 import { documentHasUserAttention } from "./attention";
+import { observeMuseEntry } from "./muse-entry";
 import { getOrCreateAnalyticsIdentity, safeGetItem, safeSetItem } from "./storage";
 
-const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content"] as const;
 const MAX_REFERRER_LENGTH = 2048;
 
 type UtmKey = (typeof UTM_KEYS)[number];
@@ -61,7 +62,14 @@ const safeReadAttribution = (): SessionAttribution => {
 
   try {
     const parsed = JSON.parse(value) as SessionAttribution;
-    return parsed && typeof parsed === "object" ? parsed : {};
+    const safe =
+      parsed && typeof parsed === "object"
+        ? Object.fromEntries(
+            UTM_KEYS.filter((k) => typeof parsed[k] === "string").map((k) => [k, parsed[k]]),
+          )
+        : {};
+    safeSetItem(storage, ANALYTICS_ATTRIBUTION_KEY, JSON.stringify(safe));
+    return safe;
   } catch {
     return {};
   }
@@ -226,6 +234,16 @@ export const PageViewTracker = () => {
     const identity = getOrCreateAnalyticsIdentity();
     if (!identity) return;
 
+    if (process.env.NEXT_PUBLIC_MUSE_CONTACT_CAPTURE_ENABLED === "true") {
+      const storage = getBrowserStorage("sessionStorage");
+      observeMuseEntry(
+        storage,
+        identity.sessionId,
+        search,
+        safeGetItem(storage, ANALYTICS_REFERRER_SENT_KEY) !== "true",
+        hasLocalCampaignConsent(store.getState().user?.id || null),
+      );
+    }
     const attribution = resolveAttribution(new URLSearchParams(search));
     const startedAt = Date.now();
     const requestKey = trackingKey;

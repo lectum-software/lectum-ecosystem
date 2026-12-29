@@ -3080,5 +3080,17 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 498 | [TASK-498 - Fila contextual sem medicao](TASK-498-contextual-feed-without-measurement.md) | Validada localmente; sem publicacao |
 | 499 | [TASK-499 - Espera estavel de sessao e cadastro](TASK-499-registration-loading-shell.md) | Validada localmente; sem publicacao |
 | 500 | [TASK-500 - Auxiliar de contrato no builder](TASK-500-backend-builder-contract-helper.md) | Validada localmente; correcao de deploy |
+| 490 | [TASK-490 - Leitura Muse e acompanhamento](TASK-490-muse-read.md) | Implementada localmente; aceite externo pendente |
+| 501 | [TASK-501 - Retorno ao diretório](TASK-501-psychologists-navigation-return.md) | Validada e publicada pela outra frente |
+| 505 | [TASK-505 - Medição independente por vídeo](TASK-505-muse-video-measurement.md) | Implementada localmente; ativação pendente |
 
-| 501 | [TASK-501 - Retorno a listagem de psicologos](TASK-501-psychologists-navigation-return.md) | Validada localmente; publicacao autorizada |
+| 503 | [TASK-503 - Preferências sociais no Muse](TASK-503-muse-social-sharing.md) | Implementada localmente; ativação pendente |
+
+| 504 | [TASK-504 - Bloqueadores de publicação do Muse](TASK-504-muse-publication-blockers.md) | Implementada localmente; aceite externo pendente |
+
+| 506 | [TASK-506 - Resumo diário e operação Muse](TASK-506-muse-daily-operations.md) | Implementada localmente; ativação pendente |
+
+| 507 | [TASK-507 - Mídia estruturada e escala Muse](TASK-507-muse-structured-media.md) | Validada localmente; conversão externa e ativação pendentes |
+
+| 502 | [TASK-502 - Preferências de compartilhamento social](TASK-502-profile-social-sharing.md) | Validada localmente; sem publicacao |
+| 508 | [TASK-508 - Candidato consolidado Muse desligado](TASK-508-muse-off-release-candidate.md) | Validada localmente; gate remoto pendente |

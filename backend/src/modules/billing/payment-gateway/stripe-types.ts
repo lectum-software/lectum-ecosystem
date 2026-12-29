@@ -30,6 +30,7 @@ export type StripeCanonicalSubscription = StripeIdentity & {
   trialEnd: Date | null;
   defaultPaymentMethodId: string | null;
   latestInvoiceId: string | null;
+  latestInvoiceBillingReason?: string | null;
   latestInvoicePaid: boolean;
   latestInvoiceAmountPaid: number;
   latestInvoicePaidAt: Date | null;
