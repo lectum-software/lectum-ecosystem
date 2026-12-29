@@ -67,6 +67,7 @@ export type user = {
   has_seen_patient_privacy_notice?: boolean;
   has_seen_community_post_tip?: boolean;
   provider?: string | null;
+  social_sharing_confirmation_required?: boolean;
   need_reset?: boolean | null;
   user_tokens?: user_token[];
   patient_profile?: patient_profile | null;

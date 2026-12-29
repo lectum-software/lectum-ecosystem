@@ -19,6 +19,7 @@ import {
   normalizeProfessionalDisplayName,
   normalizeProfessionalNamePart,
 } from "@/utils/professional-name";
+import { instagramProfileUrl } from "@/utils/profile-social-sharing";
 import {
   CRP_REGION_OPTIONS,
   GENDER_OPTIONS,
@@ -35,6 +36,9 @@ export type AcademicFormationForm = {
 };
 
 export type FreeProfileForm = {
+  social_sharing_authorized: boolean;
+  instagram_collaboration: boolean;
+  instagram_username: string;
   professional_first_name: string;
   professional_last_name: string;
   gender: string;
@@ -84,6 +88,9 @@ const stringArray = (message: string) => z.array(z.string(), { error: message })
 
 export const freeProfileSchema = z
   .object({
+    social_sharing_authorized: z.boolean(),
+    instagram_collaboration: z.boolean(),
+    instagram_username: z.string(),
     professional_first_name: requiredText("Nome é obrigatório")
       .min(2, "Informe seu nome")
       .max(80, "O nome deve ter no máximo 80 caracteres"),
@@ -200,6 +207,17 @@ export const freeProfileSchema = z
     available_days: stringArray("Dias disponíveis devem estar em uma lista válida"),
   })
   .superRefine((data, context) => {
+    if (
+      data.social_sharing_authorized &&
+      data.instagram_collaboration &&
+      !instagramProfileUrl(data.instagram_username)
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["instagram_username"],
+        message: "Informe um @ válido do Instagram",
+      });
+    }
     const name = [
       normalizeProfessionalNamePart(data.professional_first_name),
       normalizeProfessionalNamePart(data.professional_last_name),
@@ -245,6 +263,13 @@ export const createFields = ({
   religionOptions = RELIGION_OPTIONS,
 }: ProfileCatalogFieldOptions = {}) =>
   [
+    {
+      name: "instagram_username",
+      field: "input",
+      label: "Seu Instagram",
+      placeholder: "@seu.usuario",
+      autoComplete: "off",
+    },
     {
       name: "professional_first_name",
       field: "input",
@@ -499,6 +524,13 @@ export const getDefaultValues = (data?: FreeProfessionalProfile | null): FreePro
     birthdate: toBirthdateInput(data?.profile.birthdate),
     crp_region: data?.profile.crp_region || "",
     crp_number: data?.profile.crp_number || "",
+    social_sharing_authorized: data?.profile.social_sharing?.confirmed_at
+      ? data.profile.social_sharing.authorized
+      : true,
+    instagram_collaboration: data?.profile.social_sharing?.confirmed_at
+      ? data.profile.social_sharing.instagram_collaboration
+      : true,
+    instagram_username: data?.profile.social_sharing?.instagram_username ?? "",
     countryCode,
     whatsapp: toWhatsappPhoneInput(data?.profile.whatsapp, countryCode),
     headline: data?.profile.headline || "",

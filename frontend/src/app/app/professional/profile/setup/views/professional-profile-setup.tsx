@@ -39,6 +39,7 @@ import {
 } from "../components/profile-setup-shell";
 import { ProfileVideoReadRecovery } from "../components/profile-video-read-recovery";
 import { ProfileVideoUploadProgress } from "../components/profile-video-upload-progress";
+import { SocialSharingFields } from "../components/social-sharing-fields";
 import { useProfessionalProfileSetupController } from "../hooks/use-professional-profile-setup-controller";
 import {
   PROFESSIONAL_PROFILE_MENU_HREF,
@@ -618,6 +619,7 @@ export const ProfessionalProfileSetupLogic = () => {
                 </p>
               </div>
             </SectionCard>
+            <SocialSharingFields form={form.hook} renderField={renderField} />
             <section className="rounded-[var(--lectum-card-radius)] border border-border bg-surface p-5 shadow-[var(--lectum-shadow-soft)]">
               <div
                 className={cn(

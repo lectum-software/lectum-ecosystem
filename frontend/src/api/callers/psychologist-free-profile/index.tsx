@@ -76,9 +76,11 @@ export const usePsychologistFreeProfile = ({
 
   const update = useMutation({
     mutationFn: (body: FreeProfessionalProfilePayload) => api.updatePsychologistFreeProfile(body),
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: keys.psychologistFreeProfile.root() });
-      queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === "auth_hydrate" });
+      await queryClient.invalidateQueries({
+        predicate: (query) => query.queryKey[0] === "auth_hydrate",
+      });
       queryClient.invalidateQueries({ queryKey: keys.directory.psychologistsRoot() });
       queryClient.invalidateQueries({ queryKey: keys.directory.psychologistRoot(data.user.id) });
       callbacks?.update?.onSuccess?.(data);

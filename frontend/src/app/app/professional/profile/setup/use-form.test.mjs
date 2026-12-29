@@ -263,3 +263,102 @@ test("selecoes de catalogo acima do limite usam normalizacao do backend apos dow
     ["a", "b"],
   );
 });
+
+const sharing = await import("../../../../../utils/profile-social-sharing.ts");
+test("compartilhamento exige arroba apenas com autorização e colaboração", async () => {
+  for (const [authorized, collaboration, username, accepted] of [
+    [true, true, "", false],
+    [true, true, "@psi.exemplo", true],
+    [true, false, "", true],
+    [false, true, "", true],
+    [true, true, "https://evil.invalid", false],
+  ]) {
+    const form = localForm({
+      social_sharing_authorized: authorized,
+      instagram_collaboration: collaboration,
+      instagram_username: username,
+    });
+    form.register("instagram_username");
+    assert.equal(await form.trigger("instagram_username"), accepted);
+  }
+  const defaults = getDefaultValues();
+  assert.equal(defaults.social_sharing_authorized, true);
+  assert.equal(defaults.instagram_collaboration, true);
+});
+test("gate distingue confirmação, papel e prioridades sem ciclos", () => {
+  const user = { role: "psicologo", social_sharing_confirmation_required: true };
+  assert.equal(sharing.needsSocialSharingRedirect(user, "/", true, null), true);
+  assert.equal(
+    sharing.needsSocialSharingRedirect(
+      user,
+      "/app/profissional/assinatura/gerenciar",
+      true,
+      null,
+      true,
+    ),
+    false,
+  );
+  for (const path of [sharing.SOCIAL_SHARING_PROFILE_PATH, "/app/settings/account"])
+    assert.equal(sharing.needsSocialSharingRedirect(user, path, true, null), false);
+  assert.equal(
+    sharing.needsSocialSharingRedirect({ ...user, need_reset: true }, "/", true, null),
+    false,
+  );
+  assert.equal(sharing.needsSocialSharingRedirect(user, "/", false, null), false);
+  assert.equal(sharing.needsSocialSharingRedirect(user, "/", true, "/app/profissional/cfp"), false);
+  assert.equal(
+    sharing.needsSocialSharingRedirect({ ...user, role: "paciente" }, "/", true, null),
+    false,
+  );
+  assert.equal(
+    sharing.needsSocialSharingRedirect(
+      { ...user, social_sharing_confirmation_required: false },
+      "/",
+      true,
+      null,
+    ),
+    false,
+  );
+  assert.equal(sharing.needsSocialSharingRedirect({ role: "psicologo" }, "/", true, null), false);
+  assert.equal(sharing.needsSocialSharingRedirect(null, "/", true, null), false);
+});
+test("conferência do Instagram nunca abre origem arbitrária", () => {
+  assert.equal(
+    sharing.instagramProfileUrl(" @Psi.Exemplo "),
+    "https://www.instagram.com/psi.exemplo/",
+  );
+  for (const value of ["", "https://evil.invalid", "user/other", "user?next=bad", "a..b"])
+    assert.equal(sharing.instagramProfileUrl(value), null);
+});
+test("escolha salva mantém recusa e payload não envia colaboração sem autorização", () => {
+  const saved = {
+    user: { name: "Perfil de teste" },
+    profile: {
+      social_sharing: {
+        authorized: false,
+        instagram_collaboration: false,
+        instagram_username: null,
+        confirmed_at: "2026-12-28T00:00:00Z",
+      },
+      languages: [],
+      address: {},
+      academic_formations: [],
+      academic: {},
+    },
+    plan: { is_free: true },
+    selected: { specialties: [], services: [], approaches: [] },
+  };
+  const values = getDefaultValues(saved);
+  assert.equal(values.social_sharing_authorized, false);
+  assert.equal(values.instagram_collaboration, false);
+  const payload = profileSupport.toFreeProfessionalProfilePayload({
+    ...values,
+    instagram_collaboration: true,
+    instagram_username: "@anterior",
+  });
+  assert.deepEqual(payload.social_sharing, {
+    authorized: false,
+    instagram_collaboration: false,
+    instagram_username: null,
+  });
+});

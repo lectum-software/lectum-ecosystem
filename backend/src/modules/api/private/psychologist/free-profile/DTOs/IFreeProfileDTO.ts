@@ -1,4 +1,5 @@
 import type { user } from "@/interfaces/objects";
+import type { SocialSharingInput } from "@/utils/profile-social-sharing";
 
 export type FreeProfileCatalogItem = {
   active?: boolean;
@@ -51,6 +52,7 @@ export type FreeProfessionalProfileResponse = {
     avatar: string | null;
   };
   profile: {
+    social_sharing?: SocialSharingInput & { confirmed_at: Date | null };
     id: string;
     professional_first_name: string | null;
     professional_last_name: string | null;
@@ -119,6 +121,7 @@ export type FreeProfessionalProfileResponse = {
 };
 
 export type FreeProfessionalProfileUpdateBody = {
+  social_sharing?: SocialSharingInput | null;
   name?: string;
   professional_first_name?: string | null;
   professional_last_name?: string | null;

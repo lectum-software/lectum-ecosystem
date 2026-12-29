@@ -3,6 +3,7 @@ import prisma from "@/infra/database/prisma";
 import { retireOwnedVideoAssetReference } from "@/modules/video-assets/lifecycle";
 import { withSerializableTransaction } from "@/utils/prisma-transaction";
 import { automaticRegistryIdentityWhere } from "@/utils/professional-registry-write";
+import { socialSharingData } from "@/utils/profile-social-sharing";
 import type {
   FreeProfessionalProfileResponse,
   FreeProfessionalProfileUpdateBody,
@@ -76,6 +77,7 @@ export class FreeProfileRepository implements IFreeProfileRepository {
       await tx.psychologist_profile.update({
         where: { id: profile.id },
         data: {
+          ...socialSharingData(body.social_sharing),
           professional_first_name: body.professional_first_name,
           professional_last_name: body.professional_last_name,
           headline: body.headline,

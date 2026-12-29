@@ -140,6 +140,7 @@ export const update = async (data: IFreeProfessionalProfileUpdateDTO) => {
   }
 
   const body: Required<FreeProfessionalProfileUpdateBody> = {
+    social_sharing: parsed.data.social_sharing ?? null,
     name: buildProfessionalFullDisplayName({
       fallbackName: parsed.data.name,
       firstName: professionalFirstName,

@@ -868,3 +868,6 @@ Formato recomendado:
 - [ADR-0777 — Agregados diários e operação Muse](0777-muse-daily-operations.md)
 
 - [ADR-0778 — Mídia estruturada e escala Muse](0778-muse-structured-media.md)
+
+- [ADR-0772 — Confirmação de compartilhamento social](0772-profile-social-sharing.md)
+- [ADR-0779 — Consolidação e publicação Muse desligado](0779-muse-off-release-candidate.md)

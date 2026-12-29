@@ -3091,3 +3091,6 @@ Preparacao local de 12/11: [TASK-333 - Conversoes Meta e bloqueio de conformidad
 | 506 | [TASK-506 - Resumo diário e operação Muse](TASK-506-muse-daily-operations.md) | Implementada localmente; ativação pendente |
 
 | 507 | [TASK-507 - Mídia estruturada e escala Muse](TASK-507-muse-structured-media.md) | Validada localmente; conversão externa e ativação pendentes |
+
+| 502 | [TASK-502 - Preferências de compartilhamento social](TASK-502-profile-social-sharing.md) | Validada localmente; sem publicacao |
+| 508 | [TASK-508 - Candidato consolidado Muse desligado](TASK-508-muse-off-release-candidate.md) | Validada localmente; gate remoto pendente |

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { error } from "@/helpers/translate";
+import { socialSharingSchema } from "@/utils/profile-social-sharing";
 import type {
   FreeProfessionalProfileAcademic,
   FreeProfessionalProfileAddress,
@@ -138,6 +139,7 @@ export const normalizeAddress = (
 });
 
 export const updateSchema = z.object({
+  social_sharing: socialSharingSchema.optional(),
   name: z.string().trim().min(2).max(160),
   professional_first_name: z.string().trim().min(2).max(80),
   professional_last_name: z.string().trim().min(1).max(120),

@@ -37,6 +37,11 @@ import { COMMUNITY_CREATE_POST_HREF } from "@/utils/community";
 import { markCommunityPublishTipSeen } from "@/utils/community-publish-tip";
 import { recordAppNavigationPoint } from "@/utils/navigation-history";
 import {
+  needsSocialSharingRedirect,
+  SOCIAL_SHARING_ANCHOR,
+  SOCIAL_SHARING_PROFILE_PATH,
+} from "@/utils/profile-social-sharing";
+import {
   getProfessionalRegistrationRequirementPath,
   PSYCHOLOGIST_ONBOARDING_PATHS,
 } from "@/utils/psychologist-onboarding";
@@ -144,6 +149,20 @@ const PrivateTemplateContent = ({
     (!registrationCheckReady ||
       (registrationRequirement !== null &&
         !canStayDuringPaidOnboarding(normalizedPathname, registrationRequirement)));
+  const sharingBlocksPage =
+    hasToken &&
+    !hidrate.isError &&
+    needsSocialSharingRedirect(
+      sessionUser,
+      normalizedPathname,
+      registrationCheckReady,
+      registrationRequirement,
+      isRegistrationManagementPath,
+    );
+  useEffect(() => {
+    if (sharingBlocksPage)
+      router.replace(`${SOCIAL_SHARING_PROFILE_PATH}#${SOCIAL_SHARING_ANCHOR}`);
+  }, [router, sharingBlocksPage]);
   const navigationContextPathname = getNavigationContextPathname(normalizedPathname);
   const shouldRenderMobileNavigation =
     shouldShowNavigation &&
@@ -607,6 +626,14 @@ const PrivateTemplateContent = ({
         </PageShell>
         {navigationMarkup}
       </>
+    );
+  }
+
+  if (sharingBlocksPage) {
+    return (
+      <PageShell>
+        <LoadingState label="Abrindo preferências de compartilhamento" />
+      </PageShell>
     );
   }
 
