@@ -52,7 +52,9 @@ export class DistributionFeedCandidatesRepository {
       active: true,
       deleted: false,
       role: "psicologo",
-      psychologist_profile: { is: { deleted: false, ...verifiedProfessionalProfileWhere() } },
+      psychologist_profile: {
+        is: { deleted: false, published: true, ...verifiedProfessionalProfileWhere() },
+      },
     };
     for (let offset = 0; offset < postIds.length; offset += 500) {
       const post: Prisma.community_postWhereInput = {
@@ -175,7 +177,9 @@ export class DistributionFeedCandidatesRepository {
       active: true,
       deleted: false,
       role: "psicologo",
-      psychologist_profile: { is: { deleted: false, ...verifiedProfessionalProfileWhere() } },
+      psychologist_profile: {
+        is: { deleted: false, published: true, ...verifiedProfessionalProfileWhere() },
+      },
     };
     const postWhere: Prisma.community_postWhereInput = {
       deleted: false,

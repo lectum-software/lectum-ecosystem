@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@/external/generated/prisma/client";
 import { allowsInternalMeasurement } from "@/modules/marketing/internal-measurement";
+import { pausedDurationAfter } from "@/modules/profile-visibility/policy";
 import { orderProfessionalQueue } from "./queue-policy";
 import { type ProfessionalResults, summarizeResults } from "./result-policy";
 import { lockLearningOwners } from "./video-memory-repository";
@@ -248,13 +249,31 @@ export class DistributionContactResults {
         }
         const results = new Map<string, ProfessionalResults>();
         for (const [id, list] of instants) results.set(id, summarizeResults(list));
+        const pauses = await tx.profile_visibility_pause.findMany({
+          where: { profile: { user_id: { in: [...eligibleIds] } } },
+          include: { profile: { select: { user_id: true } } },
+        });
+        const hidden = await tx.psychologist_profile.findMany({
+          where: { user_id: { in: [...eligibleIds] }, published: false },
+          select: { user_id: true },
+        });
+        const activeIds = new Set(eligibleIds);
+        for (const profile of hidden) activeIds.delete(profile.user_id);
         const positions = activation.positions.map((row) => ({
           professionalId: row.professional_id,
           initialPosition: row.position,
           enteredAt: (row.entered_at ?? activation.activated_at).getTime(),
+          pausedMs: pausedDurationAfter(
+            Math.max(
+              (row.entered_at ?? activation.activated_at).getTime(),
+              results.get(row.professional_id)?.lastRoundCompletedAt ?? 0,
+            ),
+            pauses.filter((pause) => pause.profile.user_id === row.professional_id),
+            Date.now(),
+          ),
         }));
         return {
-          professionalIds: orderProfessionalQueue(positions, results, eligibleIds),
+          professionalIds: orderProfessionalQueue(positions, results, activeIds),
           results,
         };
       },

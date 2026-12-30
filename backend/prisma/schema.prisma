@@ -466,6 +466,7 @@ model psychologist_profile {
   instagram_collaboration_requested Boolean @default(false)
   instagram_username               String?
   social_sharing_confirmed_at       DateTime?
+  editing_draft                   Json?
   id                              String                        @id @default(cuid())
   deleted                         Boolean                       @default(false)
   deletedAt                       DateTime?                     @map("deleted_at")
@@ -517,11 +518,43 @@ model psychologist_profile {
   subscriptions                   professional_subscription[]   @relation("professional_subscription_psychologist")
   registry_checks                 professional_registry_check[] @relation("professional_registry_check_psychologist")
   subscription_history            professional_subscription_history[]
+  visibility_pauses               profile_visibility_pause[]
 
   @@index([user_id])
   @@index([published, deleted])
   @@index([published, deleted, cfp_verified_at])
   @@map("psychologist_profiles")
+}
+
+model profile_visibility_pause {
+  id             String @id @default(cuid())
+  profile_id     String
+  hidden_at      DateTime @default(now())
+  resumed_at     DateTime?
+  reason         String?
+  note           String?
+  return_date    String?
+  return_mode    String?
+  due_at         DateTime?
+  default_delay  Boolean @default(false)
+  state          String @default("none")
+  revision       Int @default(0)
+  profile        psychologist_profile @relation(fields: [profile_id], references: [id], onDelete: Cascade)
+  events         profile_visibility_event[]
+
+  @@index([profile_id, hidden_at])
+  @@index([state, due_at])
+}
+
+model profile_visibility_event {
+  id          String @id @default(cuid())
+  pause_id    String
+  created_at  DateTime @default(now())
+  kind        String
+  detail      Json?
+  pause       profile_visibility_pause @relation(fields: [pause_id], references: [id], onDelete: Cascade)
+
+  @@index([pause_id, created_at])
 }
 
 model professional_registry_check {

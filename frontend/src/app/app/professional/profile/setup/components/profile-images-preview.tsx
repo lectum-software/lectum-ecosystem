@@ -47,12 +47,13 @@ export const ProfileImagesPreview = ({
           Imagens do perfil
         </h1>
         <p className="mt-1 text-xs leading-5 text-muted">
-          Adicione uma capa horizontal e uma foto profissional.
+          Adicione uma capa horizontal e uma foto de perfil.
         </p>
       </div>
 
       <div className="relative pb-12">
         <button
+          data-profile-field="profile_cover"
           aria-label="Selecionar imagem de capa do perfil"
           className="relative block aspect-[16/6] w-full overflow-hidden rounded-[24px] border border-border/70 bg-gradient-to-br from-primary-soft/70 via-surface to-surface-muted p-0 text-left shadow-inner transition hover:border-primary/40 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-80"
           disabled={!profile.data || uploadCoverImage.isPending || deleteCoverImage.isPending}
@@ -82,79 +83,84 @@ export const ProfileImagesPreview = ({
                   Adicionar capa
                 </span>
                 <span className="mt-0.5 block text-[11px] font-semibold text-muted">
-                  JPG, PNG ou WebP
+                  JPG, PNG ou WebP · Proporção 16:6
                 </span>
               </span>
             </span>
           )}
         </button>
 
-        <div className="absolute right-3 top-3">
-          <button
-            aria-expanded={coverImageActionsOpen}
-            aria-haspopup="menu"
-            aria-label="Editar imagem de capa"
-            className="grid h-9 w-9 place-items-center rounded-full border border-border/70 bg-surface/90 text-foreground shadow-sm backdrop-blur transition hover:bg-primary-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
-            disabled={!profile.data || uploadCoverImage.isPending || deleteCoverImage.isPending}
-            onClick={() => setCoverImageActionsOpen((current) => !current)}
-            type="button"
-          >
-            {uploadCoverImage.isPending || deleteCoverImage.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <PencilLine className="h-4 w-4" aria-hidden="true" />
-            )}
-          </button>
-
-          {coverImageActionsOpen ? (
-            <div
-              className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-2xl border border-border bg-surface text-left shadow-[var(--lectum-shadow-soft)]"
-              role="menu"
+        {visibleCoverImageSrc ? (
+          <div className="absolute right-3 top-3">
+            <button
+              aria-expanded={coverImageActionsOpen}
+              aria-haspopup="menu"
+              aria-label="Editar imagem de capa"
+              className="grid h-9 w-9 place-items-center rounded-full border border-border/70 bg-surface/90 text-foreground shadow-sm backdrop-blur transition hover:bg-primary-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={!profile.data || uploadCoverImage.isPending || deleteCoverImage.isPending}
+              onClick={() => setCoverImageActionsOpen((current) => !current)}
+              type="button"
             >
-              <button
-                className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-foreground transition hover:bg-primary-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-45"
-                disabled={!profile.data || uploadCoverImage.isPending || deleteCoverImage.isPending}
-                onClick={openCoverImageFilePicker}
-                role="menuitem"
-                type="button"
+              {uploadCoverImage.isPending || deleteCoverImage.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <PencilLine className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+
+            {coverImageActionsOpen ? (
+              <div
+                className="absolute right-0 top-11 z-20 w-44 overflow-hidden rounded-2xl border border-border bg-surface text-left shadow-[var(--lectum-shadow-soft)]"
+                role="menu"
               >
-                <UploadCloud className="h-4 w-4" aria-hidden="true" />
-                Alterar capa
-              </button>
-              <button
-                className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-danger transition hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-45"
-                disabled={
-                  (!profile.data?.profile.cover_image_url && !coverImageDraftUrl) ||
-                  uploadCoverImage.isPending ||
-                  deleteCoverImage.isPending
-                }
-                onClick={handleCoverImageRemoval}
-                role="menuitem"
-                type="button"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-                Excluir capa
-              </button>
-            </div>
-          ) : null}
-        </div>
+                <button
+                  className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-foreground transition hover:bg-primary-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-45"
+                  disabled={
+                    !profile.data || uploadCoverImage.isPending || deleteCoverImage.isPending
+                  }
+                  onClick={openCoverImageFilePicker}
+                  role="menuitem"
+                  type="button"
+                >
+                  <UploadCloud className="h-4 w-4" aria-hidden="true" />
+                  Alterar capa
+                </button>
+                <button
+                  className="flex w-full items-center gap-2 px-4 py-3 text-xs font-semibold text-danger transition hover:bg-danger/10 disabled:cursor-not-allowed disabled:opacity-45"
+                  disabled={
+                    (!profile.data?.profile.cover_image_url && !coverImageDraftUrl) ||
+                    uploadCoverImage.isPending ||
+                    deleteCoverImage.isPending
+                  }
+                  onClick={handleCoverImageRemoval}
+                  role="menuitem"
+                  type="button"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  Excluir capa
+                </button>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
 
         <div className="absolute left-4 -bottom-1 flex items-end gap-3 sm:left-6">
           <div className="relative h-24 w-24 shrink-0">
             <button
-              aria-label="Selecionar foto profissional"
+              data-profile-field="profile_avatar"
+              aria-label={visibleAvatarSrc ? "Alterar foto de perfil" : "Adicionar foto"}
               className={cn(
                 "relative grid h-24 w-24 place-items-center overflow-hidden rounded-full border-4 border-surface bg-primary p-0 text-2xl font-bold text-primary-foreground shadow-[var(--lectum-shadow-soft)] transition hover:ring-4 hover:ring-primary/15 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-80",
                 avatarDraft && "ring-4 ring-primary/20",
               )}
               disabled={isSavingMedia}
               onClick={openAvatarFilePicker}
-              title="Selecionar foto profissional"
+              title={visibleAvatarSrc ? "Alterar foto de perfil" : "Adicionar foto"}
               type="button"
             >
               {visibleAvatarSrc ? (
                 <Image
-                  alt={avatarDraft ? "Pré-visualização da foto profissional" : "Foto profissional"}
+                  alt={avatarDraft ? "Pré-visualização da foto de perfil" : "Foto de perfil"}
                   className="object-cover"
                   fill
                   sizes="96px"
@@ -172,21 +178,23 @@ export const ProfileImagesPreview = ({
                 </span>
               )}
             </button>
-            <button
-              aria-expanded={avatarActionsOpen}
-              aria-haspopup="menu"
-              aria-label="Editar foto"
-              className="absolute right-0 bottom-0 grid h-8 w-8 place-items-center rounded-full border-2 border-surface bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
-              disabled={isSavingMedia}
-              onClick={() => setAvatarActionsOpen((current) => !current)}
-              type="button"
-            >
-              {isSavingMedia ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
-                <PencilLine className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
+            {visibleAvatarSrc ? (
+              <button
+                aria-expanded={avatarActionsOpen}
+                aria-haspopup="menu"
+                aria-label="Editar foto"
+                className="absolute right-0 bottom-0 grid h-8 w-8 place-items-center rounded-full border-2 border-surface bg-primary text-primary-foreground shadow-sm transition hover:bg-primary/90 disabled:opacity-60"
+                disabled={isSavingMedia}
+                onClick={() => setAvatarActionsOpen((current) => !current)}
+                type="button"
+              >
+                {isSavingMedia ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <PencilLine className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            ) : null}
 
             {avatarActionsOpen ? (
               <div
@@ -224,6 +232,8 @@ export const ProfileImagesPreview = ({
           ) : null}
         </div>
       </div>
+
+      <p className="mt-3 text-xs text-muted">Imagens e vídeos enviados são salvos imediatamente.</p>
 
       <input
         accept="image/jpeg,image/png,image/webp"

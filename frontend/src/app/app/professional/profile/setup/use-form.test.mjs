@@ -11,6 +11,102 @@ const profileForm = await import("./use-form.tsx");
 const { freeProfileSchema, getDefaultValues, toWhatsappPhoneE164 } = profileForm;
 const profileSupport = await import("./modules/profile-setup-support.ts");
 const { normalizeCatalogSelectionForPlanLimit } = profileSupport;
+const { getProfileChecklist } = await import("./modules/profile-checklist.ts");
+const { formatAcademicPeriod } = await import("../../../../../utils/academic-period.ts");
+
+test("rascunho privado restaura edição sem substituir identidade ou publicar", () => {
+  const data = {
+    user: { name: "Pessoa Teste" },
+    profile: {
+      cpf: "12345678901",
+      crp_region: "06",
+      crp_number: "12345",
+      published: false,
+      languages: [],
+      address: {},
+      academic: {},
+      academic_formations: [],
+    },
+    selected: { specialties: [], services: [], approaches: [] },
+    plan: { is_free: true },
+    editing_draft: {
+      headline: "rascunho",
+      cpf: "99999999999",
+      crp_region: "99",
+      crp_number: "99999",
+      published: true,
+      specialty_ids: [123],
+      professional_first_name: "",
+    },
+  };
+  const values = getDefaultValues(data);
+  assert.equal(values.headline, "rascunho");
+  assert.equal(values.professional_first_name, "");
+  assert.equal(values.cpf, "12345678901");
+  assert.equal(values.crp_region, "06");
+  assert.equal(values.crp_number, "12345");
+  assert.equal(values.published, false);
+  assert.deepEqual(values.specialty_ids, []);
+  data.profile.identity_fields_locked = false;
+  assert.equal(getDefaultValues(data).cpf, "99999999999");
+});
+
+test("foto, bio e formação vazias são recomendações, não requisitos novos", () => {
+  const result = getProfileChecklist(getDefaultValues(), {
+    video: true,
+    avatar: false,
+    cover: false,
+  });
+  for (const target of ["headline", "bio", "profile_avatar", "academic_formations"]) {
+    assert.equal(
+      result.required.some((item) => item.target === target),
+      false,
+    );
+    assert.equal(
+      result.recommended.some((item) => item.target === target),
+      true,
+    );
+  }
+  assert.equal(new Set(result.required.map((item) => item.target)).size, result.required.length);
+});
+
+test("formação opcional valida período e permite em andamento", () => {
+  const schema = freeProfileSchema.shape.academic_formations;
+  assert.equal(schema.safeParse([]).success, true);
+  const base = { title: "Psicologia", institution: "Universidade", graduation_year: "2020" };
+  assert.equal(schema.safeParse([base]).success, true);
+  assert.equal(schema.safeParse([{ ...base, start_year: "2015", ongoing: false }]).success, true);
+  assert.equal(
+    schema.safeParse([{ ...base, start_year: "2022", graduation_year: "", ongoing: true }]).success,
+    true,
+  );
+  for (const row of [
+    { ...base, start_year: "2021" },
+    { ...base, graduation_year: "1949" },
+    { ...base, graduation_year: "9999" },
+    { ...base, institution: "" },
+    { ...base, ongoing: true, start_year: "" },
+  ])
+    assert.equal(schema.safeParse([row]).success, false);
+  assert.equal(formatAcademicPeriod({ start_year: "2022", ongoing: true }), "2022 – em andamento");
+});
+
+test("Instagram aceita usuário, arroba e URL somente do próprio domínio", async () => {
+  const { instagramProfileUrl } = await import("../../../../../utils/profile-social-sharing.ts");
+  for (const input of [
+    "psi.teste",
+    "@psi.teste",
+    "https://www.instagram.com/psi.teste/?utm_source=test",
+    "instagram.com/psi.teste",
+  ])
+    assert.equal(instagramProfileUrl(input), "https://www.instagram.com/psi.teste/");
+  for (const input of [
+    "https://instagram.com.evil.invalid/psi.teste",
+    "https://evil.invalid/psi.teste",
+    "https://instagram.com/p/123",
+  ])
+    assert.equal(instagramProfileUrl(input), null);
+});
 
 const localForm = (values = {}) =>
   createFormControl({

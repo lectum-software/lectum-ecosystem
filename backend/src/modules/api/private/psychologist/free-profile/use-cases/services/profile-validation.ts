@@ -84,11 +84,57 @@ export const paidRegistryVerificationRequired = () => ({
   ...error("professional_registry_verification_required", {}),
 });
 
-export const academicFormationSchema = z.object({
-  title: z.string().trim().max(160).nullable().optional(),
-  institution: z.string().trim().max(160).nullable().optional(),
-  graduation_year: z.string().trim().max(20).nullable().optional(),
-});
+export const academicFormationSchema = z
+  .object({
+    start_year: z.string().trim().max(4).nullable().optional(),
+    ongoing: z.boolean().optional(),
+    title: z.string().trim().max(160).nullable().optional(),
+    institution: z.string().trim().max(160).nullable().optional(),
+    graduation_year: z.string().trim().max(20).nullable().optional(),
+  })
+  .superRefine((item, ctx) => {
+    // Legacy payloads remain readable; the new structured period is validated when present.
+    if (item.start_year === undefined && item.ongoing === undefined) return;
+    if (
+      !item.title &&
+      !item.institution &&
+      !item.start_year &&
+      !item.graduation_year &&
+      !item.ongoing
+    )
+      return;
+    for (const key of ["title", "institution"] as const) {
+      if (!item[key])
+        ctx.addIssue({
+          code: "custom",
+          path: [key],
+          message: "Complete a formação ou remova este item",
+        });
+    }
+    for (const key of ["start_year", "graduation_year"] as const) {
+      const year = item[key];
+      if (key === "graduation_year" && item.ongoing) continue;
+      if (!year && key === "start_year" && !item.ongoing) continue;
+      if (
+        !year ||
+        !/^\d{4}$/.test(year) ||
+        Number(year) < 1950 ||
+        Number(year) > new Date().getFullYear()
+      )
+        ctx.addIssue({ code: "custom", path: [key], message: "Ano de formação inválido" });
+    }
+    if (
+      !item.ongoing &&
+      item.start_year &&
+      item.graduation_year &&
+      Number(item.start_year) > Number(item.graduation_year)
+    )
+      ctx.addIssue({
+        code: "custom",
+        path: ["graduation_year"],
+        message: "Conclusão anterior ao início",
+      });
+  });
 
 export const academicSchema = academicFormationSchema.optional();
 
@@ -112,6 +158,13 @@ export const normalizeAcademic = (
   title: trimToNull(value?.title),
   institution: trimToNull(value?.institution),
   graduation_year: trimToNull(value?.graduation_year),
+  ...(value?.start_year !== undefined ? { start_year: trimToNull(value.start_year) } : {}),
+  ...(value?.ongoing !== undefined
+    ? {
+        ongoing: value.ongoing,
+        graduation_year: value.ongoing ? null : trimToNull(value.graduation_year),
+      }
+    : {}),
 });
 
 export const hasAcademicContent = (value: FreeProfessionalProfileAcademic) => {

@@ -1,5 +1,6 @@
-import type { Prisma } from "@/external/generated/prisma/client";
+import { Prisma } from "@/external/generated/prisma/client";
 import prisma from "@/infra/database/prisma";
+import { currentVisibilityPause } from "@/modules/profile-visibility/preferences";
 import { retireOwnedVideoAssetReference } from "@/modules/video-assets/lifecycle";
 import { withSerializableTransaction } from "@/utils/prisma-transaction";
 import { automaticRegistryIdentityWhere } from "@/utils/professional-registry-write";
@@ -37,7 +38,13 @@ export class FreeProfileRepository implements IFreeProfileRepository {
   async show(userId: string): Promise<FreeProfessionalProfileResponse | null> {
     const item = await getUserWithProfile(userId);
     if (!item) return null;
-    return toResponse(item);
+    const response = await toResponse(item);
+    if (!response) return null;
+    return {
+      ...response,
+      editing_draft: item.psychologist_profile?.editing_draft ?? null,
+      visibility_pause: await currentVisibilityPause(userId),
+    };
   }
 
   async update(
@@ -109,6 +116,7 @@ export class FreeProfileRepository implements IFreeProfileRepository {
           professional_address_city: body.address.city,
           professional_address_state: body.address.state,
           published: body.published,
+          editing_draft: Prisma.DbNull,
         },
       });
 

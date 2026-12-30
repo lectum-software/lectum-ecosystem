@@ -38,7 +38,6 @@ import { markCommunityPublishTipSeen } from "@/utils/community-publish-tip";
 import { recordAppNavigationPoint } from "@/utils/navigation-history";
 import {
   needsSocialSharingRedirect,
-  SOCIAL_SHARING_ANCHOR,
   SOCIAL_SHARING_PROFILE_PATH,
 } from "@/utils/profile-social-sharing";
 import {
@@ -149,7 +148,7 @@ const PrivateTemplateContent = ({
     (!registrationCheckReady ||
       (registrationRequirement !== null &&
         !canStayDuringPaidOnboarding(normalizedPathname, registrationRequirement)));
-  const sharingBlocksPage =
+  const showSharingReminder =
     hasToken &&
     !hidrate.isError &&
     needsSocialSharingRedirect(
@@ -159,10 +158,6 @@ const PrivateTemplateContent = ({
       registrationRequirement,
       isRegistrationManagementPath,
     );
-  useEffect(() => {
-    if (sharingBlocksPage)
-      router.replace(`${SOCIAL_SHARING_PROFILE_PATH}#${SOCIAL_SHARING_ANCHOR}`);
-  }, [router, sharingBlocksPage]);
   const navigationContextPathname = getNavigationContextPathname(normalizedPathname);
   const shouldRenderMobileNavigation =
     shouldShowNavigation &&
@@ -629,14 +624,6 @@ const PrivateTemplateContent = ({
     );
   }
 
-  if (sharingBlocksPage) {
-    return (
-      <PageShell>
-        <LoadingState label="Abrindo preferências de compartilhamento" />
-      </PageShell>
-    );
-  }
-
   if (registrationBlocksPage) {
     return (
       <>
@@ -671,6 +658,17 @@ const PrivateTemplateContent = ({
       <NotificationManager />
       <PageShell contentClassName={pageShellClassName} style={pageShellStyle}>
         <CourtesyExpiryBanner enabled={Boolean(hasToken && sessionUser?.role === "psicologo")} />
+        {showSharingReminder ? (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--lectum-card-radius)] border border-border bg-surface px-4 py-3 text-sm">
+            <span>Seu perfil tem informações pendentes.</span>
+            <Link
+              className="inline-flex min-h-11 items-center font-semibold text-primary"
+              href={SOCIAL_SHARING_PROFILE_PATH}
+            >
+              Completar perfil
+            </Link>
+          </div>
+        ) : null}
         {children}
       </PageShell>
       {navigationMarkup}

@@ -33,6 +33,8 @@ export type AcademicFormationForm = {
   title: string;
   institution: string;
   graduation_year: string;
+  start_year?: string;
+  ongoing?: boolean;
 };
 
 export type FreeProfileForm = {
@@ -147,20 +149,68 @@ export const freeProfileSchema = z
     show_experience_tag: z.boolean({ error: "Informe se deseja exibir tempo de experiência" }),
     academic_formations: z
       .array(
-        z.object({
-          title: z
-            .string({ error: "Título deve ser um texto válido" })
-            .trim()
-            .max(160, "O título deve ter no máximo 160 caracteres"),
-          institution: z
-            .string({ error: "Instituição deve ser um texto válido" })
-            .trim()
-            .max(160, "A instituição deve ter no máximo 160 caracteres"),
-          graduation_year: z
-            .string({ error: "Ano de formação deve ser um texto válido" })
-            .trim()
-            .max(20, "O ano de formação deve ter no máximo 20 caracteres"),
-        }),
+        z
+          .object({
+            title: z
+              .string({ error: "Título deve ser um texto válido" })
+              .trim()
+              .max(160, "O título deve ter no máximo 160 caracteres"),
+            institution: z
+              .string({ error: "Instituição deve ser um texto válido" })
+              .trim()
+              .max(160, "A instituição deve ter no máximo 160 caracteres"),
+            graduation_year: z
+              .string({ error: "Ano de formação deve ser um texto válido" })
+              .trim()
+              .max(20, "O ano de formação deve ter no máximo 20 caracteres"),
+            start_year: z.string().optional(),
+            ongoing: z.boolean().optional(),
+          })
+          .superRefine((item, ctx) => {
+            if (
+              !item.title &&
+              !item.institution &&
+              !item.graduation_year &&
+              !item.start_year &&
+              !item.ongoing
+            )
+              return;
+            for (const field of ["title", "institution"] as const) {
+              if (!item[field])
+                ctx.addIssue({
+                  code: "custom",
+                  path: [field],
+                  message: "Complete a formação ou remova este item",
+                });
+            }
+            for (const field of ["start_year", "graduation_year"] as const) {
+              const year = item[field];
+              if (field === "graduation_year" && item.ongoing) continue;
+              if (!year && field === "start_year" && !item.ongoing) continue;
+              if (
+                !year ||
+                !/^\d{4}$/.test(year) ||
+                Number(year) < 1950 ||
+                Number(year) > new Date().getFullYear()
+              )
+                ctx.addIssue({
+                  code: "custom",
+                  path: [field],
+                  message: `Informe um ano entre 1950 e ${new Date().getFullYear()}`,
+                });
+            }
+            if (
+              !item.ongoing &&
+              item.start_year &&
+              item.graduation_year &&
+              Number(item.start_year) > Number(item.graduation_year)
+            )
+              ctx.addIssue({
+                code: "custom",
+                path: ["graduation_year"],
+                message: "Conclusão deve ser igual ou posterior ao início",
+              });
+          }),
         { error: "Formações acadêmicas devem ser informadas em uma lista válida" },
       )
       .max(5, "Adicione no máximo 5 formações"),
@@ -361,14 +411,16 @@ export const createFields = ({
       field: "input",
       label: "Bio",
       placeholder: "Ex.: Especialista em Relacionamentos",
-      description: "Escreva brevemente a sua proposta de valor",
+      description:
+        "Breve, como a bio do Instagram. Aparece no seu perfil e no vídeo de apresentação.",
       max: 120,
       showCounter: true,
     },
     {
       name: "bio",
       field: "textarea",
-      label: "Apresentação de texto",
+      label: "Sobre você",
+      description: "Texto completo do perfil",
       placeholder: "Conte sobre sua trajetória, experiência e como você ajuda seus pacientes.",
       rows: 6,
     },
@@ -446,6 +498,8 @@ const getAcademicFormations = (data?: FreeProfessionalProfile | null): AcademicF
       title: item.title || "",
       institution: item.institution || "",
       graduation_year: item.graduation_year || "",
+      start_year: item.start_year || "",
+      ongoing: Boolean(item.ongoing),
     })) || [];
 
   if (formations.length > 0) return formations;
@@ -459,16 +513,6 @@ const getAcademicFormations = (data?: FreeProfessionalProfile | null): AcademicF
   return hasAcademicFormationContent(legacyFormation)
     ? [legacyFormation]
     : [emptyAcademicFormation()];
-};
-
-const hasConfiguredProfile = (data?: FreeProfessionalProfile | null) => {
-  return Boolean(
-    data?.profile.headline ||
-      data?.profile.bio ||
-      data?.profile.modality ||
-      data?.selected.specialties.length ||
-      data?.selected.services.length,
-  );
 };
 
 const humanizeCatalogValue = (value: string) =>
@@ -507,7 +551,7 @@ const splitProfessionalNameFallback = (fullName?: string | null) => {
     lastName: parts.length > 1 ? parts.slice(1).join(" ") : "",
   };
 };
-export const getDefaultValues = (data?: FreeProfessionalProfile | null): FreeProfileForm => {
+export const getSavedProfileValues = (data?: FreeProfessionalProfile | null): FreeProfileForm => {
   const countryCode = findCountryCallingCode(data?.profile.whatsapp);
   const fallbackName = splitProfessionalNameFallback(data?.user.name);
 
@@ -537,7 +581,7 @@ export const getDefaultValues = (data?: FreeProfessionalProfile | null): FreePro
     bio: data?.profile.bio || "",
     modality: (data?.profile.modality as FreeProfileForm["modality"]) || "",
     languages: data?.profile.languages.length ? data.profile.languages : ["Português"],
-    published: data ? Boolean(data.profile.published || !hasConfiguredProfile(data)) : true,
+    published: Boolean(data?.profile.published),
     discount_first_session: Boolean(data?.profile.discount_first_session),
     social_value: Boolean(data?.profile.social_value),
     accepts_insurance: Boolean(data?.profile.accepts_insurance),
@@ -558,6 +602,44 @@ export const getDefaultValues = (data?: FreeProfessionalProfile | null): FreePro
     target_audience: data?.profile.target_audience || [],
     available_days: data?.profile.available_days || [],
   };
+};
+
+export const getDefaultValues = (data?: FreeProfessionalProfile | null): FreeProfileForm => {
+  const values = getSavedProfileValues(data);
+  const draft = data?.editing_draft;
+  if (!draft) return values;
+  // Draft data is private, versioned by its shape, and cannot replace verified identity or visibility.
+  for (const key of Object.keys(values) as (keyof FreeProfileForm)[]) {
+    if (key === "published") continue;
+    if (
+      ["cpf", "crp_region", "crp_number"].includes(key) &&
+      data?.profile.identity_fields_locked !== false
+    )
+      continue;
+    const value = draft[key];
+    if (key === "academic_formations") {
+      if (
+        Array.isArray(value) &&
+        value.length <= 5 &&
+        value.every(
+          (item) =>
+            item &&
+            typeof item.title === "string" &&
+            typeof item.institution === "string" &&
+            typeof item.graduation_year === "string" &&
+            (item.start_year === undefined || typeof item.start_year === "string") &&
+            (item.ongoing === undefined || typeof item.ongoing === "boolean"),
+        )
+      )
+        values[key] = value;
+    } else if (Array.isArray(values[key])) {
+      if (Array.isArray(value) && value.every((item) => typeof item === "string"))
+        Object.assign(values, { [key]: value });
+    } else if (typeof value === typeof values[key]) {
+      Object.assign(values, { [key]: value });
+    }
+  }
+  return values;
 };
 
 export const useFreeProfileForm = (data?: FreeProfessionalProfile | null) => {

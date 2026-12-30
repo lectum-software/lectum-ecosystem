@@ -11,6 +11,7 @@ import {
 import { type MouseEvent as ReactMouseEvent, useLayoutEffect, useRef, useState } from "react";
 import type { DirectoryPsychologistProfile } from "@/api/generator/types/directory";
 import { cn } from "@/lib/utils";
+import { formatAcademicPeriod } from "@/utils/academic-period";
 
 import {
   formatAttendanceLabel,
@@ -192,7 +193,7 @@ export const FormationSection = ({ profile }: { profile: DirectoryPsychologistPr
         <div className="mt-3 grid gap-2.5">
           {formations.map((formation, index) => {
             const institutionLine = formatList(
-              [formation.institution || "", formation.graduation_year || ""],
+              [formation.institution || "", formatAcademicPeriod(formation)],
               "Instituição e data não informadas",
             );
 

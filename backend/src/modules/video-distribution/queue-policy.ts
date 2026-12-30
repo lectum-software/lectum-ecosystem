@@ -4,6 +4,7 @@ export type QueuePosition = {
   professionalId: string;
   initialPosition: number;
   enteredAt: number;
+  pausedMs?: number;
 };
 
 // Persisted positions are never rewritten by context filtering. A temporarily
@@ -43,7 +44,7 @@ export function orderProfessionalQueue(
     .filter((position) => eligibleIds.has(position.professionalId))
     .map((position) => ({
       ...position,
-      turnAt: turn(position),
+      turnAt: turn(position) + (position.pausedMs ?? 0),
       completed: results.get(position.professionalId)?.lastRoundCompletedAt != null ? 1 : 0,
     }))
     .sort(

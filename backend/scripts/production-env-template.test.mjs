@@ -144,6 +144,8 @@ test("todas as envs canonicas estao cobertas ou excluidas com justificativa expl
     // Port override for the isolated local database, never a production setting.
     "EDITORIAL_DB_TEST_PORT",
     "PROFILE_WATCH_LOCAL_INTEGRATION",
+    // Profile editor/visibility fixtures require the isolated local PostgreSQL.
+    "PROFILE_UX_LOCAL_INTEGRATION",
     "LECTUM_STRIPE_DB_TESTS",
     "LECTUM_GOOGLE_DB_TESTS",
     "LECTUM_COURTESY_DB_TESTS",
