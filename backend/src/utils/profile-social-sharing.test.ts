@@ -36,9 +36,21 @@ describe("preferências de compartilhamento social", () => {
     });
     assert.equal(socialSharingData(value).instagram_username, "psi.exemplo");
     for (const username of [
+      "psi.exemplo",
+      "https://instagram.com/psi.exemplo",
+      "https://www.instagram.com/psi.exemplo/?utm_source=test",
+      "instagram.com/psi.exemplo",
+    ]) {
+      const parsed = socialSharingSchema.parse({ ...value, instagram_username: username });
+      assert.equal(socialSharingData(parsed).instagram_username, "psi.exemplo");
+    }
+    for (const username of [
       "",
       "@",
-      "https://instagram.com/user",
+      "https://instagram.com.evil.invalid/user",
+      "https://evil.invalid/user",
+      "https://instagram.com/p/123",
+      "https://user:password@instagram.com/user",
       "user/other",
       "u..x",
       "x".repeat(31),

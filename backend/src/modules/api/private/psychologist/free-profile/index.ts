@@ -4,10 +4,12 @@ import { UPLOAD_LIMITS } from "@/config/multer/limits";
 import {
   abortProfileVideoMultipartUpload,
   completeProfileVideoMultipartUpload,
+  hideProfile,
   initiateProfileVideoMultipartUpload,
   removeAvatar,
   removeCoverImage,
   removeVideo,
+  saveDraft,
   show,
   update,
   uploadAvatar,
@@ -26,6 +28,8 @@ const routes = Router();
 
 routes.get("", show);
 routes.put("", update);
+routes.put("/draft", saveDraft);
+routes.delete("/visibility", hideProfile);
 routes.post(
   "/avatar",
   multer({

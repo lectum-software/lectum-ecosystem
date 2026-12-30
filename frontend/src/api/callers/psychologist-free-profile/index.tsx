@@ -77,6 +77,7 @@ export const usePsychologistFreeProfile = ({
   const update = useMutation({
     mutationFn: (body: FreeProfessionalProfilePayload) => api.updatePsychologistFreeProfile(body),
     onSuccess: async (data) => {
+      queryClient.setQueryData(keys.psychologistFreeProfile.root(), data);
       queryClient.invalidateQueries({ queryKey: keys.psychologistFreeProfile.root() });
       await queryClient.invalidateQueries({
         predicate: (query) => query.queryKey[0] === "auth_hydrate",
@@ -86,6 +87,21 @@ export const usePsychologistFreeProfile = ({
       callbacks?.update?.onSuccess?.(data);
     },
     onError: callbacks?.update?.onError,
+  });
+
+  const refreshProfile = (data: FreeProfessionalProfile) => {
+    queryClient.setQueryData(keys.psychologistFreeProfile.root(), data);
+    queryClient.invalidateQueries({ predicate: (query) => query.queryKey[0] === "auth_hydrate" });
+    queryClient.invalidateQueries({ queryKey: keys.directory.psychologistsRoot() });
+    queryClient.invalidateQueries({ queryKey: keys.directory.psychologistRoot(data.user.id) });
+  };
+  const saveDraft = useMutation({
+    mutationFn: api.savePsychologistProfileDraft,
+    onSuccess: refreshProfile,
+  });
+  const hideProfile = useMutation({
+    mutationFn: api.hidePsychologistProfile,
+    onSuccess: refreshProfile,
   });
 
   const uploadAvatar = useMutation({
@@ -225,6 +241,8 @@ export const usePsychologistFreeProfile = ({
 
   return {
     profile,
+    saveDraft,
+    hideProfile,
     update,
     uploadAvatar,
     deleteAvatar,

@@ -1,6 +1,32 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { normalizeWhatsapp, updateSchema } from "./profile-validation";
+import {
+  academicFormationSchema,
+  normalizeAcademic,
+  normalizeWhatsapp,
+  updateSchema,
+} from "./profile-validation";
+
+it("período acadêmico preserva legado e valida controles novos", () => {
+  assert.equal(academicFormationSchema.safeParse({ title: "Legado" }).success, true);
+  const base = {
+    title: "Psicologia",
+    institution: "Universidade",
+    graduation_year: "2020",
+    start_year: "2015",
+    ongoing: false,
+  };
+  assert.equal(academicFormationSchema.safeParse(base).success, true);
+  for (const item of [
+    { ...base, start_year: "2021" },
+    { ...base, graduation_year: "9999" },
+    { ...base, institution: "" },
+  ])
+    assert.equal(academicFormationSchema.safeParse(item).success, false);
+  const ongoing = { ...base, start_year: "2022", ongoing: true, graduation_year: null };
+  assert.equal(academicFormationSchema.safeParse(ongoing).success, true);
+  assert.equal(normalizeAcademic(ongoing).graduation_year, null);
+});
 
 describe("contato do perfil sem truncamento", () => {
   it("preserva DDI, DDD e todos os dígitos ao normalizar", () => {

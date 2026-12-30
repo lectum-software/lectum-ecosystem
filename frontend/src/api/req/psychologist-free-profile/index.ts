@@ -18,6 +18,15 @@ import { videoAssetIdFromReference } from "@/utils/video-stream";
 
 const route = "/api/private/psychologist/free-profile";
 
+export const savePsychologistProfileDraft = async (body: Record<string, unknown>) => {
+  const handle = callEndpoint({ route: `${route}/draft`, method: "PUT", body });
+  return handleReq<FreeProfessionalProfile>({ ...handle, hideError: true });
+};
+export const hidePsychologistProfile = async () => {
+  const handle = callEndpoint({ route: `${route}/visibility`, method: "DELETE" });
+  return handleReq<FreeProfessionalProfile>({ ...handle, hideError: true });
+};
+
 export const getPsychologistFreeProfile = async () => {
   const handle = callEndpoint({ route });
   return handleReq<FreeProfessionalProfile>(handle);

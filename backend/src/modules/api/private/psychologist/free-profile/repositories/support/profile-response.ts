@@ -78,6 +78,8 @@ export const normalizeAcademicFormations = (
     return {
       title: typeof academic.title === "string" ? academic.title : null,
       institution: typeof academic.institution === "string" ? academic.institution : null,
+      start_year: typeof academic.start_year === "string" ? academic.start_year : null,
+      ongoing: academic.ongoing === true,
       graduation_year:
         typeof academic.graduation_year === "string" ? academic.graduation_year : null,
     };
@@ -204,6 +206,7 @@ export const getUserWithProfile = (userId: string) => {
       avatar: true,
       psychologist_profile: {
         select: {
+          editing_draft: true,
           id: true,
           updatedAt: true,
           professional_first_name: true,

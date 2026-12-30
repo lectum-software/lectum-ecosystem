@@ -466,6 +466,7 @@ model psychologist_profile {
   instagram_collaboration_requested Boolean @default(false)
   instagram_username               String?
   social_sharing_confirmed_at       DateTime?
+  editing_draft                   Json?
   id                              String                        @id @default(cuid())
   deleted                         Boolean                       @default(false)
   deletedAt                       DateTime?                     @map("deleted_at")

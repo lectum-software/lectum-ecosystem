@@ -17,7 +17,11 @@ export const PROFESSIONAL_PROFILE_MENU_HREF = "/app/perfil";
 export const PSYCHOLOGIST_PROFILE_VIDEO_TIP_SELECTOR =
   '[data-psychologist-tip-target="profile-video"]';
 
-export type ProfileSetupScrollTarget = keyof FreeProfileForm | "profile_video";
+export type ProfileSetupScrollTarget =
+  | keyof FreeProfileForm
+  | "profile_video"
+  | "profile_avatar"
+  | "profile_cover";
 
 export const PROFILE_SETUP_SCROLL_TARGETS = [
   "professional_first_name",
@@ -37,7 +41,7 @@ export const PROFILE_SETUP_SCROLL_TARGETS = [
   "modality",
   "address_state",
   "address_city",
-] satisfies ProfileSetupScrollTarget[];
+] as const;
 
 const PROFILE_SETUP_SCROLL_OFFSET_PX = 96;
 
@@ -249,6 +253,8 @@ export const toFreeProfessionalProfilePayload = (
       title: item.title || null,
       institution: item.institution || null,
       graduation_year: item.graduation_year || null,
+      start_year: item.start_year || null,
+      ongoing: Boolean(item.ongoing),
     })),
     available_days: values.available_days,
     address: {

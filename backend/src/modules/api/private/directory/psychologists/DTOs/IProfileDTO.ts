@@ -9,6 +9,8 @@ export type DirectoryProfileCatalogItem = {
 };
 
 export type DirectoryPsychologistAcademicFormation = {
+  start_year?: string | null;
+  ongoing?: boolean;
   title: string | null;
   institution: string | null;
   graduation_year: string | null;

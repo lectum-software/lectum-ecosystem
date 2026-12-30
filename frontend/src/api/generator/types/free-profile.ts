@@ -27,6 +27,8 @@ export type FreeProfessionalProfileAddress = {
 };
 
 export type FreeProfessionalProfileAcademic = {
+  start_year?: string | null;
+  ongoing?: boolean;
   title: string | null;
   institution: string | null;
   graduation_year: string | null;
@@ -43,6 +45,7 @@ export type FreeProfessionalProfileActivation = {
 };
 
 export type FreeProfessionalProfile = {
+  editing_draft?: Record<string, unknown> | null;
   user: {
     id: string;
     name: string;

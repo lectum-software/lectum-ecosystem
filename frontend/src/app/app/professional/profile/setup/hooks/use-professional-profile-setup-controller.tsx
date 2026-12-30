@@ -1,5 +1,4 @@
 "use client";
-import { useRouter } from "next/navigation";
 import {
   type ChangeEvent,
   type PointerEvent as ReactPointerEvent,
@@ -34,11 +33,8 @@ import {
 import {
   compareCatalogItems,
   createOrderedSpecialtyGroups,
-  handleProfileSetupInvalidSubmit,
-  PROFESSIONAL_PROFILE_MENU_HREF,
   PSYCHOLOGIST_PROFILE_VIDEO_TIP_SELECTOR,
   resolveApiError,
-  submitProfileSetupForm,
 } from "../modules/profile-setup-support";
 import { openProfileVideoInput } from "../modules/profile-video-file-picker";
 import {
@@ -48,9 +44,10 @@ import {
   useFreeProfileForm,
 } from "../use-form";
 import { useCatalogPlanLimitNormalization } from "./use-catalog-plan-limit-normalization";
+import { useProfilePublication } from "./use-profile-publication";
 import { useProfileVideoUpload } from "./use-profile-video-upload";
 export const useProfessionalProfileSetupController = () => {
-  const router = useRouter();
+  const [removingImage, setRemovingImage] = useState<"avatar" | "cover" | null>(null);
   const currentUser = useAppSelector((state) => state.user);
   const isPsychologistUser = currentUser?.role === "psicologo";
   const accountTips = useAccount({
@@ -82,19 +79,14 @@ export const useProfessionalProfileSetupController = () => {
     deleteVideo,
     profile,
     update,
+    saveDraft,
+    hideProfile,
     uploadAvatar,
     uploadCoverImage,
     uploadVideo,
     uploadVideoCover,
   } = usePsychologistFreeProfile({
     callbacks: {
-      update: {
-        onSuccess: () => {
-          toast.success("Perfil profissional atualizado");
-          router.replace(PROFESSIONAL_PROFILE_MENU_HREF);
-        },
-        onError: (error) => toast.error(resolveApiError(error)),
-      },
       avatar: {
         onSuccess: () => toast.success("Foto atualizada"),
         onError: (error) => toast.error(resolveApiError(error)),
@@ -149,7 +141,7 @@ export const useProfessionalProfileSetupController = () => {
   const selectedTargets = form.hook.watch("target_audience") || [];
   const selectedLanguages = form.hook.watch("languages") || [];
   const selectedDays = form.hook.watch("available_days") || [];
-  const published = form.hook.watch("published");
+  const published = Boolean(profile.data?.profile.published);
   const whatsappPhone = form.hook.watch("whatsapp");
   const countryCode = form.hook.watch("countryCode");
   const avatarSrc = resolvePublicMediaUrl(profile.data?.user.avatar);
@@ -243,10 +235,6 @@ export const useProfessionalProfileSetupController = () => {
           options: [{ label: crpRegionValue, value: crpRegionValue }, ...crpRegionOptions],
         }
       : lockedIdentityFieldProps;
-  const showInactiveProfileBanner = Boolean(
-    profile.data?.activation && !profile.data.activation.active && published,
-  );
-  const showHiddenProfileBanner = Boolean(profile.data && !published);
   const isSavingMedia =
     uploadAvatar.isPending ||
     deleteAvatar.isPending ||
@@ -255,10 +243,8 @@ export const useProfessionalProfileSetupController = () => {
     videoUpload.videoUploadBusy ||
     uploadVideoCover.isPending ||
     deleteVideo.isPending;
-  const isSubmitting = update.isPending || isSavingMedia;
-  const publicProfileHref = profile.data?.user.id
-    ? `/psicologos/${profile.data.user.id}`
-    : undefined;
+  const isSubmitting =
+    update.isPending || saveDraft.isPending || hideProfile.isPending || isSavingMedia;
   const addressState = form.hook.watch("address_state");
   const addressCity = form.hook.watch("address_city");
   const baseCityOptions = useMemo(() => CITY_OPTIONS_BY_STATE[addressState] || [], [addressState]);
@@ -346,12 +332,15 @@ export const useProfessionalProfileSetupController = () => {
 
   const renderAcademicField = (
     index: number,
-    name: keyof AcademicFormationForm,
+    name: Exclude<keyof AcademicFormationForm, "ongoing">,
     label: string,
     placeholder: string,
   ) =>
     renderProfileSetupAcademicField({
       control: form.hook.control,
+      disabled:
+        name === "graduation_year" &&
+        Boolean(form.hook.watch(`academic_formations.${index}.ongoing`)),
       index,
       label,
       name,
@@ -409,9 +398,7 @@ export const useProfessionalProfileSetupController = () => {
 
   const handleAvatarRemoval = () => {
     setAvatarActionsOpen(false);
-    clearAvatarDraft();
-    if (!profile.data?.user.avatar) return;
-    deleteAvatar.mutate();
+    setRemovingImage("avatar");
   };
 
   const handleAvatarPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -508,9 +495,7 @@ export const useProfessionalProfileSetupController = () => {
 
   const handleCoverImageRemoval = () => {
     setCoverImageActionsOpen(false);
-    clearCoverImageDraft();
-    if (!profile.data?.profile.cover_image_url) return;
-    deleteCoverImage.mutate();
+    setRemovingImage("cover");
   };
 
   const openCoverImageFilePicker = () => {
@@ -588,19 +573,34 @@ export const useProfessionalProfileSetupController = () => {
     openProfileVideoInput(videoInputRef.current);
   };
 
-  const submit = form.hook.handleSubmit(
-    (values) =>
-      submitProfileSetupForm({
-        lockProfessionalIdentity: shouldLockProfessionalIdentityFields,
-        profile: profile.data,
-        updateProfile: update.mutate,
-        values,
-        videoSrc,
-      }),
-    handleProfileSetupInvalidSubmit,
-  );
+  const confirmImageRemoval = () => {
+    if (isSubmitting) return;
+    if (removingImage === "avatar") {
+      clearAvatarDraft();
+      deleteAvatar.mutate(undefined, { onSuccess: () => setRemovingImage(null) });
+    } else if (removingImage === "cover") {
+      clearCoverImageDraft();
+      deleteCoverImage.mutate(undefined, { onSuccess: () => setRemovingImage(null) });
+    }
+  };
+
+  const publication = useProfilePublication({
+    form,
+    profile,
+    update,
+    saveDraft,
+    hideProfile,
+    isSubmitting,
+    published,
+    videoSrc,
+    shouldLockProfessionalIdentityFields,
+  });
 
   return {
+    ...publication,
+    removingImage,
+    setRemovingImage,
+    confirmImageRemoval,
     Form,
     academicFormations,
     addressCity,
@@ -651,7 +651,6 @@ export const useProfessionalProfileSetupController = () => {
     orderedSpecialtyGroups,
     orderedTargetAudienceOptions,
     profile,
-    publicProfileHref,
     published,
     renderAcademicField,
     renderField,
@@ -672,10 +671,7 @@ export const useProfessionalProfileSetupController = () => {
     setShowProfileVideoTip,
     setVideoActionsOpen,
     setVideoRemovalConfirmOpen,
-    showInactiveProfileBanner,
-    showHiddenProfileBanner,
     showProfileVideoTip,
-    submit,
     targetAudienceError,
     update,
     uploadAvatar,

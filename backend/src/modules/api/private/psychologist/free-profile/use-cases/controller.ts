@@ -1,6 +1,26 @@
 import type { Request, Response } from "express";
 import { error500, send } from "@/helpers/return";
 import {
+  hideProfile as hideProfileService,
+  saveDraft as saveDraftService,
+} from "./services/profile-draft";
+
+export const saveDraft = async (req: Request, res: Response) => {
+  try {
+    return send(res, await saveDraftService({ auth: req.auth, b: req.body }));
+  } catch (err) {
+    return error500(res, "psychologist_profile_draft", err);
+  }
+};
+export const hideProfile = async (req: Request, res: Response) => {
+  try {
+    return send(res, await hideProfileService({ auth: req.auth }));
+  } catch (err) {
+    return error500(res, "psychologist_profile_hide", err);
+  }
+};
+
+import {
   abortProfileVideoMultipartUpload as abortProfileVideoMultipartUploadService,
   completeProfileVideoMultipartUpload as completeProfileVideoMultipartUploadService,
   initiateProfileVideoMultipartUpload as initiateProfileVideoMultipartUploadService,

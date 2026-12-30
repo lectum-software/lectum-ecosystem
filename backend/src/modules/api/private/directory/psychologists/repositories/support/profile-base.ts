@@ -326,6 +326,8 @@ export const normalizeAcademicFormation = (
   return {
     title: trimToNull(academic.title),
     institution: trimToNull(academic.institution),
+    start_year: trimToNull(academic.start_year),
+    ongoing: academic.ongoing === true,
     graduation_year: trimToNull(academic.graduation_year),
   };
 };

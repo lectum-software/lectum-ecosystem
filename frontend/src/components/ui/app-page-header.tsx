@@ -9,6 +9,7 @@ type AppPageHeaderProps = {
   onBack?: () => void;
   className?: string;
   rightActionHref?: string;
+  onRightAction?: () => void;
   rightActionIcon?: ReactNode;
   rightActionLabel?: string;
   title: string;
@@ -20,6 +21,7 @@ export const AppPageHeader = ({
   onBack,
   className,
   rightActionHref,
+  onRightAction,
   rightActionIcon,
   rightActionLabel,
   title,
@@ -51,7 +53,17 @@ export const AppPageHeader = ({
     <h1 className="min-w-0 text-center text-base font-extrabold tracking-[-0.02em] text-foreground">
       {title}
     </h1>
-    {rightActionHref && rightActionLabel && rightActionIcon ? (
+    {onRightAction && rightActionLabel && rightActionIcon ? (
+      <button
+        aria-label={rightActionLabel}
+        title={rightActionLabel}
+        className="grid h-11 w-11 place-items-center justify-self-end rounded-full bg-primary-soft text-primary transition hover:bg-primary-soft/80"
+        onClick={onRightAction}
+        type="button"
+      >
+        {rightActionIcon}
+      </button>
+    ) : rightActionHref && rightActionLabel && rightActionIcon ? (
       <Link
         aria-label={rightActionLabel}
         className="grid h-10 w-10 place-items-center justify-self-end rounded-full bg-primary-soft text-primary transition hover:bg-primary-soft/80"

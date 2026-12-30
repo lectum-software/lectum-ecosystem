@@ -1,7 +1,25 @@
 export const SOCIAL_SHARING_PROFILE_PATH = "/app/profissional/perfil/configurar";
 export const SOCIAL_SHARING_ANCHOR = "social-sharing";
-export const normalizeInstagramUsername = (value: string) =>
-  value.trim().replace(/^@/, "").toLowerCase();
+export const normalizeInstagramUsername = (value: string) => {
+  const input = value.trim();
+  if (/^(?:https?:\/\/|(?:www\.)?instagram\.com\/)/i.test(input)) {
+    try {
+      const url = new URL(/^https?:\/\//i.test(input) ? input : `https://${input}`);
+      const parts = url.pathname.split("/").filter(Boolean);
+      if (
+        !["instagram.com", "www.instagram.com"].includes(url.hostname.toLowerCase()) ||
+        parts.length !== 1 ||
+        url.username ||
+        url.password
+      )
+        return input;
+      return parts[0].replace(/^@/, "").toLowerCase();
+    } catch {
+      return input;
+    }
+  }
+  return input.replace(/^@/, "").toLowerCase();
+};
 export const instagramProfileUrl = (value: string) => {
   const username = normalizeInstagramUsername(value);
   return /^[a-z0-9_](?:[a-z0-9._]{0,28}[a-z0-9_])?$/.test(username) && !username.includes("..")
