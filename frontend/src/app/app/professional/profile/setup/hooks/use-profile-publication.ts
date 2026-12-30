@@ -30,6 +30,7 @@ export function useProfilePublication({
   const publicationDetailsRef = useRef<HTMLDetailsElement>(null);
   const savingRef = useRef(false);
   const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
+  const [visibilityReasonOpen, setVisibilityReasonOpen] = useState(false);
   const saveChanges = async (publish = false, forceDraft = false) => {
     if (isSubmitting || savingRef.current) return false;
     const snapshot = form.hook.getValues();
@@ -82,6 +83,7 @@ export function useProfilePublication({
       try {
         await hideProfile.mutateAsync();
         form.hook.setValue("published", false);
+        setVisibilityReasonOpen(true);
         toast.success("Perfil oculto para pacientes");
       } catch (error) {
         toast.error(resolveApiError(error));
@@ -105,6 +107,8 @@ export function useProfilePublication({
   };
 
   return {
+    visibilityReasonOpen,
+    setVisibilityReasonOpen,
     publicationDetailsRef,
     publishConfirmOpen,
     setPublishConfirmOpen,

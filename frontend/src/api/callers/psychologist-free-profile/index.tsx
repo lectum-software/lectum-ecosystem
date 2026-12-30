@@ -99,6 +99,10 @@ export const usePsychologistFreeProfile = ({
     mutationFn: api.savePsychologistProfileDraft,
     onSuccess: refreshProfile,
   });
+  const visibilityPreferences = useMutation({
+    mutationFn: api.saveVisibilityPreferences,
+    onSuccess: refreshProfile,
+  });
   const hideProfile = useMutation({
     mutationFn: api.hidePsychologistProfile,
     onSuccess: refreshProfile,
@@ -240,6 +244,7 @@ export const usePsychologistFreeProfile = ({
   });
 
   return {
+    visibilityPreferences,
     profile,
     saveDraft,
     hideProfile,

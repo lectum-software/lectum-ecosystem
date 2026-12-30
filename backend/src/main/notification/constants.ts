@@ -29,6 +29,10 @@ const resolveBillingNoticeStage = (data: Record<string, unknown>) => {
 };
 
 export const messages = {
+  profile_visibility_return: (data: Record<string, unknown>) => ({
+    title: typeof data.title === "string" ? data.title : "Visibilidade do perfil",
+    body: typeof data.body === "string" ? data.body : "Confira seu perfil na Lectum.",
+  }),
   courtesy_expiring: (data: Record<string, unknown>) => ({
     title: typeof data.title === "string" ? data.title : "Sua cortesia está chegando ao fim",
     body: typeof data.body === "string" ? data.body : "Confira sua assinatura na Lectum.",

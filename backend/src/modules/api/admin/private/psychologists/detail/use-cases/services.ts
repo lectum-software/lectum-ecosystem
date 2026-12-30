@@ -4,6 +4,7 @@ import {
   isStripeFinancialContract,
   stripePaidPeriodAt,
 } from "@/modules/billing/subscription-financial-values";
+import { visibilityHistory } from "@/modules/profile-visibility/history";
 import { crpExperienceYears } from "@/utils/professional-experience";
 import {
   buildProfessionalFullDisplayName,
@@ -419,7 +420,10 @@ const buildDetail = async (
   const status = mapStatus(profile, now);
   const normalizedCrp = normalizeStoredCrp(profile.crp);
   const { regional_crp, registration_number } = splitCrp(profile.crp);
-  const accountHistory = buildAccountHistory(profile, currentSubscription);
+  const accountHistory = [
+    ...buildAccountHistory(profile, currentSubscription),
+    ...(await visibilityHistory(profile.id)),
+  ].sort((left, right) => left.created_at.getTime() - right.created_at.getTime());
   const recentActivity: AdminPsychologistDetailEvent[] = (activityFeed?.activities ?? [])
     .slice(0, 6)
     .map((activity) => ({

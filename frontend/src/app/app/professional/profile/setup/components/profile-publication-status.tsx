@@ -1,7 +1,7 @@
 "use client";
 
 import { ChevronDown, ChevronRight, Eye, TriangleAlert } from "lucide-react";
-import type { RefObject } from "react";
+import type { ReactNode, RefObject } from "react";
 import { Button } from "@/registry/new-york-v4/ui/button";
 import type { getProfileChecklist } from "../modules/profile-checklist";
 import { scrollToProfileSetupField } from "../modules/profile-setup-support";
@@ -13,6 +13,8 @@ export function ProfilePublicationStatus({
   onActivate,
   disabled,
   detailsRef,
+  description,
+  children,
 }: {
   checklist: ReturnType<typeof getProfileChecklist>;
   published: boolean;
@@ -20,6 +22,8 @@ export function ProfilePublicationStatus({
   onActivate: () => void;
   disabled: boolean;
   detailsRef: RefObject<HTMLDetailsElement | null>;
+  description?: ReactNode;
+  children?: ReactNode;
 }) {
   if (published && active && checklist.required.length === 0) return null;
   const count = checklist.required.length;
@@ -36,11 +40,12 @@ export function ProfilePublicationStatus({
               : "Perfil não visível para pacientes"}
           </p>
           <p className="mt-1 text-sm leading-6 text-foreground/80">
-            {published && active
-              ? "Seu perfil atual continua visível. Confira as pendências antes de salvar."
-              : published
-                ? "Complete as informações pendentes para publicar seu perfil."
-                : "Seu perfil está oculto. Ative a visibilidade para voltar a aparecer para pacientes."}
+            {description ??
+              (published && active
+                ? "Seu perfil atual continua visível. Confira as pendências antes de salvar."
+                : published
+                  ? "Complete as informações pendentes para publicar seu perfil."
+                  : "Seu perfil está oculto. Ative a visibilidade para voltar a aparecer para pacientes.")}
           </p>
         </div>
         {!published ? (
@@ -55,6 +60,7 @@ export function ProfilePublicationStatus({
           </Button>
         ) : null}
       </div>
+      {children}
       {count || checklist.recommended.length ? (
         <details className="group mt-4 border-t border-danger/20 pt-2" ref={detailsRef}>
           <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-bold [&::-webkit-details-marker]:hidden">

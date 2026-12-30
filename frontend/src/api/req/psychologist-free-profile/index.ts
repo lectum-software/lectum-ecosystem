@@ -10,6 +10,7 @@ import type {
   FreeProfessionalProfileVideoRemoval,
   FreeProfessionalProfileVideoUpload,
 } from "@/api/generator/types/free-profile";
+import type { VisibilityPreferences } from "@/api/generator/types/visibility-pause";
 import { handleReq } from "@/api/handle";
 import { deleteVideoAsset } from "@/api/req/video-assets";
 import { withProfileVideoFileType } from "@/utils/profile-video-upload";
@@ -17,6 +18,17 @@ import { uploadVideoAsset } from "@/utils/video-asset-upload";
 import { videoAssetIdFromReference } from "@/utils/video-stream";
 
 const route = "/api/private/psychologist/free-profile";
+export const saveVisibilityPreferences = async (input: {
+  body: VisibilityPreferences;
+  cancel?: boolean;
+}) => {
+  const handle = callEndpoint({
+    route: `${route}/visibility/preferences`,
+    method: input.cancel ? "DELETE" : "PUT",
+    body: input.body,
+  });
+  return handleReq<FreeProfessionalProfile>({ ...handle, hideError: true });
+};
 
 export const savePsychologistProfileDraft = async (body: Record<string, unknown>) => {
   const handle = callEndpoint({ route: `${route}/draft`, method: "PUT", body });

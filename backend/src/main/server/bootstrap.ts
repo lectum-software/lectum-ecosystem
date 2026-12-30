@@ -33,6 +33,10 @@ import {
   stopMetaDeliveryScheduler,
 } from "@/modules/marketing/delivery-scheduler";
 import {
+  startVisibilityReturns,
+  stopVisibilityReturns,
+} from "@/modules/profile-visibility/scheduler";
+import {
   startAutomaticCaptions,
   stopAutomaticCaptions,
 } from "@/modules/video-assets/captions/scheduler";
@@ -63,6 +67,7 @@ const server = app.listen(env.PORT, () => {
   startMetaDeliveryScheduler();
   startDistributionResults();
   startPerformanceRetention();
+  startVisibilityReturns();
 });
 
 let shuttingDown = false;
@@ -84,6 +89,7 @@ const shutdown = async () => {
   await stopMetaDeliveryScheduler();
   await stopDistributionResults();
   await stopPerformanceRetention();
+  await stopVisibilityReturns();
   soc?.disconnectSockets(true);
 
   const forceCloseTimer = setTimeout(() => {

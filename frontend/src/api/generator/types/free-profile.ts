@@ -1,3 +1,5 @@
+import type { VisibilityPause } from "./visibility-pause";
+
 export type FreeProfileCatalogItem = {
   active?: boolean;
   category?: FreeProfileCatalogCategory | null;
@@ -46,6 +48,7 @@ export type FreeProfessionalProfileActivation = {
 
 export type FreeProfessionalProfile = {
   editing_draft?: Record<string, unknown> | null;
+  visibility_pause?: VisibilityPause | null;
   user: {
     id: string;
     name: string;

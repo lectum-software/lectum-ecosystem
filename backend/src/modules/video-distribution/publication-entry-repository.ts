@@ -13,7 +13,9 @@ const professionalWhere = (): Prisma.userWhereInput => ({
   role: "psicologo",
   active: true,
   deleted: false,
-  psychologist_profile: { is: { deleted: false, ...verifiedProfessionalProfileWhere() } },
+  psychologist_profile: {
+    is: { deleted: false, published: true, ...verifiedProfessionalProfileWhere() },
+  },
 });
 const visiblePostWhere = (): Prisma.community_postWhereInput => ({
   deleted: false,
