@@ -104,6 +104,8 @@ export type DirectoryPsychologistsQuery = {
 };
 
 export type DirectoryPsychologistProfile = DirectoryPsychologist & {
+  private_preview?: boolean;
+  preview_hidden?: boolean;
   cover_image_url: string | null;
   address_city: string | null;
   address_state: string | null;

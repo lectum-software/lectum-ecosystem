@@ -45,11 +45,11 @@ export const useInfiniteDirectoryPsychologists = (
   });
 };
 
-export const useDirectoryPsychologist = (id: string) => {
+export const useDirectoryPsychologist = (id: string, enabled = true) => {
   return useQuery({
     queryKey: keys.directory.psychologist(id),
     queryFn: () => api.getDirectoryPsychologist(id),
-    enabled: Boolean(id),
+    enabled: Boolean(id) && enabled,
     refetchOnWindowFocus: false,
     retry: false,
   });

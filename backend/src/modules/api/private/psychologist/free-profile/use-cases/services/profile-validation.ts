@@ -114,7 +114,7 @@ export const academicFormationSchema = z
     for (const key of ["start_year", "graduation_year"] as const) {
       const year = item[key];
       if (key === "graduation_year" && item.ongoing) continue;
-      if (!year && key === "start_year" && !item.ongoing) continue;
+      if (!year && key === "start_year") continue;
       if (
         !year ||
         !/^\d{4}$/.test(year) ||

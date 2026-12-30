@@ -22,7 +22,7 @@ export const ProfileStickyBar = ({
   const showContact = visible && Boolean(profile.whatsapp_url) && !profile.read_only;
 
   return (
-    <div className="pointer-events-none sticky top-0 z-30 h-0 min-w-0">
+    <div className="pointer-events-none sticky top-[var(--profile-preview-banner-height,0px)] z-30 h-0 min-w-0">
       <div
         aria-hidden={!showContact}
         inert={!showContact}

@@ -37,18 +37,22 @@ export function ProfilePublicationStatus({
           <p className="text-sm font-extrabold text-danger">
             {published && active
               ? "Alterações com pendências"
-              : "Perfil não visível para pacientes"}
+              : count
+                ? "Perfil com informações obrigatórias pendentes"
+                : "Perfil não visível para pacientes"}
           </p>
           <p className="mt-1 text-sm leading-6 text-foreground/80">
             {description ??
               (published && active
                 ? "Seu perfil atual continua visível. Confira as pendências antes de salvar."
                 : published
-                  ? "Complete as informações pendentes para publicar seu perfil."
-                  : "Seu perfil está oculto. Ative a visibilidade para voltar a aparecer para pacientes.")}
+                  ? "A visibilidade está ativada. Confira as informações e a situação do cadastro para aparecer para pacientes."
+                  : count
+                    ? "Complete as informações pendentes para publicar seu perfil."
+                    : "Seu perfil está oculto. Ative a visibilidade para voltar a aparecer para pacientes.")}
           </p>
         </div>
-        {!published ? (
+        {!published && count === 0 ? (
           <Button
             className="w-full sm:w-auto"
             type="button"
