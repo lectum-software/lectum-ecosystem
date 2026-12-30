@@ -1,6 +1,6 @@
 "use client";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useImportantActionTracking } from "@/api/callers/analytics";
 import {
   useDirectoryPsychologist,
@@ -10,9 +10,14 @@ import {
 } from "@/api/callers/directory";
 import { usePatient } from "@/api/callers/patient";
 import { usePsychologistFreeProfile } from "@/api/callers/psychologist-free-profile";
-import type { DirectoryReviewSummary } from "@/api/generator/types/directory";
+import type {
+  DirectoryPsychologistProfile,
+  DirectoryReviewSummary,
+} from "@/api/generator/types/directory";
 import type { PostListPost } from "@/api/generator/types/posts";
 import type { ImportantActionTrackingRequest } from "@/api/req/analytics";
+import { buildProfilePreview } from "@/app/app/professional/profile/setup/modules/profile-preview";
+import { getDefaultValues } from "@/app/app/professional/profile/setup/use-form";
 import { getOrCreateAnalyticsIdentity } from "@/components/analytics/storage";
 import { useProgressiveConversion } from "@/components/conversion/progressive-conversion-provider";
 import { hasInternalMeasurementConsent } from "@/components/privacy/internal-measurement";
@@ -36,7 +41,6 @@ import profileContentStyles from "./components/profile-content.module.css";
 import { ProfileHeader } from "./components/profile-header";
 import { ProfileTabs } from "./components/profile-tabs";
 import { PostsTab } from "./components/publications";
-import { InactivePublicProfileState } from "./components/shared";
 import { updateProfileSearchParams } from "./modules/profile-tab-navigation";
 import {
   currentAnalyticsPath,
@@ -54,7 +58,15 @@ import {
   scrollProfileContentIntoView,
 } from "./modules/support";
 
-export const PsychologistProfileLogic = () => {
+const PreviewShell = ({ children }: ComponentProps<typeof PrivateTemplate>) => <>{children}</>;
+
+export const PsychologistProfileLogic = ({
+  previewProfile,
+  onPreviewClose,
+}: {
+  previewProfile?: DirectoryPsychologistProfile;
+  onPreviewClose?: () => void;
+} = {}) => {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -65,21 +77,22 @@ export const PsychologistProfileLogic = () => {
   const trackedTabOpenRef = useRef<string | null>(null);
   const currentUser = useAppSelector((state) => state.user);
   const conversion = useProgressiveConversion();
-  const id = params.id;
+  const id = previewProfile?.id ?? params.id;
   const canInspectInactiveOwnProfile = currentUser?.role === "psicologo" && currentUser.id === id;
   const ownFreeProfile = usePsychologistFreeProfile({
-    enabled: Boolean(canInspectInactiveOwnProfile),
+    enabled: Boolean(canInspectInactiveOwnProfile && !previewProfile),
   });
 
   const urlParams = useMemo(() => new URLSearchParams(searchParamsString), [searchParamsString]);
-  const activeTab = useMemo(() => normalizeTab(urlParams.get("tab")), [urlParams]);
+  const [previewTab, setPreviewTab] = useState<ProfileTab>("geral");
+  const activeTab = previewProfile ? previewTab : normalizeTab(urlParams.get("tab"));
   useEffect(() => {
-    if (urlParams.get("tab") !== "avaliacoes") return;
+    if (previewProfile || urlParams.get("tab") !== "avaliacoes") return;
     updateProfileSearchParams((next) => next.set("tab", "depoimentos"));
-  }, [urlParams]);
+  }, [urlParams, previewProfile]);
   const infiniteListQuery = useMemo(() => ({ limit: PAGE_LIMIT }), []);
 
-  const profileQuery = useDirectoryPsychologist(id);
+  const profileQuery = useDirectoryPsychologist(id, !previewProfile);
   const { mutate: trackProfileView } = useDirectoryPsychologistProfileView(id);
   const importantActionTracking = useImportantActionTracking();
   const { shareLectumTarget } = useLectumShareDialog({
@@ -88,8 +101,19 @@ export const PsychologistProfileLogic = () => {
       window.setTimeout(() => setShareFeedback(false), 2500);
     },
   });
-  const profile = profileQuery.data;
-  const isReadOnly = profile?.read_only === true;
+  const ownPreview =
+    canInspectInactiveOwnProfile &&
+    ownFreeProfile.profile.data &&
+    (profileQuery.isError || !ownFreeProfile.profile.data.activation.active)
+      ? buildProfilePreview(
+          ownFreeProfile.profile.data,
+          getDefaultValues(ownFreeProfile.profile.data),
+          {},
+          profileQuery.data,
+        )
+      : undefined;
+  const profile = previewProfile ?? ownPreview ?? profileQuery.data;
+  const isReadOnly = profile?.read_only === true || profile?.private_preview === true;
   const loadedProfileId = profile?.id;
   const isViewingLoadedOwnProfile = Boolean(
     currentUser?.id && profile?.id && currentUser.id === profile.id,
@@ -207,6 +231,10 @@ export const PsychologistProfileLogic = () => {
 
   const setActiveTab = useCallback(
     (tab: ProfileTab, options?: ProfileTabNavigationOptions) => {
+      if (previewProfile) {
+        setPreviewTab(tab);
+        return;
+      }
       if (tab === activeTab) {
         setPendingScrollTab(null);
         return;
@@ -225,7 +253,7 @@ export const PsychologistProfileLogic = () => {
         next.delete("reviewsPage");
       }, options?.history ?? "replace");
     },
-    [activeTab],
+    [activeTab, previewProfile],
   );
 
   useEffect(() => {
@@ -299,6 +327,7 @@ export const PsychologistProfileLogic = () => {
   }, [conversion, currentUser?.id, favoritePsychologist, isReadOnly, profile]);
 
   const shareProfile = async () => {
+    if (profile?.private_preview) return;
     if (typeof window === "undefined") return;
 
     const url = window.location.href;
@@ -340,6 +369,7 @@ export const PsychologistProfileLogic = () => {
   };
 
   const goBack = () => {
+    if (onPreviewClose) return onPreviewClose();
     navigateBackWithFallback(router, getRememberedPsychologistsFeedHref(id) ?? "/psicologos");
   };
 
@@ -348,6 +378,7 @@ export const PsychologistProfileLogic = () => {
   };
 
   const goToProfileEdit = () => {
+    if (onPreviewClose) return onPreviewClose();
     router.push("/app/profissional/perfil/configurar");
   };
 
@@ -361,19 +392,13 @@ export const PsychologistProfileLogic = () => {
     profileQuery.isError &&
     Boolean(canInspectInactiveOwnProfile) &&
     ownFreeProfile.profile.isLoading;
-  const showInactiveOwnProfileState = Boolean(
-    profileQuery.isError &&
-      canInspectInactiveOwnProfile &&
-      ownFreeProfile.profile.data &&
-      !ownFreeProfile.profile.data.activation.active,
-  );
   const showInitialLoading = (profileQuery.isLoading && !profile) || isCheckingInactiveOwnProfile;
   const profileErrorMessage =
-    profileQuery.isError && !showInactiveOwnProfileState
+    profileQuery.isError && !profile
       ? resolveErrorMessage(profileQuery.error, "Não foi possível carregar o perfil profissional.")
       : null;
   const isViewingOwnProfile = isViewingLoadedOwnProfile;
-  const canEditProfile = !isReadOnly && currentUser?.role === "psicologo" && isViewingOwnProfile;
+  const canEditProfile = currentUser?.role === "psicologo" && isViewingOwnProfile;
   const canInteractWithPosts = !isReadOnly && Boolean(currentUser?.id);
   const canReviewProfile = !isReadOnly && !isViewingOwnProfile;
   const favoriteDisabledReason = isReadOnly
@@ -392,15 +417,33 @@ export const PsychologistProfileLogic = () => {
     [profile?.rating_avg, profile?.rating_count],
   );
 
+  const Shell = previewProfile ? PreviewShell : PrivateTemplate;
   return (
-    <PrivateTemplate
+    <Shell
       allowAnonymous
       contentClassName="!pt-0 bg-background sm:!pt-0"
       desktopSidebarDefaultCollapsed
       showNavigation
       showMobileNavigation={false}
     >
-      <div className="-mx-5 overflow-x-clip bg-background">
+      {profile?.private_preview && profile.preview_hidden ? (
+        <div
+          className="sticky top-0 z-40 flex min-h-12 w-full items-center justify-center bg-danger px-4 py-3 text-center text-sm font-bold text-primary-foreground"
+          role="status"
+        >
+          Seu perfil não está visível para pacientes.
+        </div>
+      ) : null}
+      <div
+        className={
+          previewProfile ? "overflow-x-clip bg-background" : "-mx-5 overflow-x-clip bg-background"
+        }
+        style={
+          profile?.private_preview && profile.preview_hidden
+            ? ({ "--profile-preview-banner-height": "48px" } as import("react").CSSProperties)
+            : undefined
+        }
+      >
         <section className="mx-auto grid w-screen max-w-[430px] bg-background sm:max-w-[430px] lg:max-w-[760px]">
           <div className="grid gap-0 pb-10">
             {shareFeedback ? (
@@ -417,13 +460,7 @@ export const PsychologistProfileLogic = () => {
               </div>
             ) : null}
 
-            {!showInitialLoading && showInactiveOwnProfileState ? (
-              <InactivePublicProfileState
-                pendingFields={ownFreeProfile.profile.data?.activation.pending_fields ?? []}
-              />
-            ) : null}
-
-            {!showInitialLoading && !showInactiveOwnProfileState && profileErrorMessage ? (
+            {!showInitialLoading && profileErrorMessage ? (
               <div className="mx-3 grid gap-4 bg-background px-0 py-8">
                 <InlineAlert title="Perfil indisponível" variant="error">
                   {profileErrorMessage}
@@ -434,12 +471,9 @@ export const PsychologistProfileLogic = () => {
               </div>
             ) : null}
 
-            {!showInitialLoading &&
-            !showInactiveOwnProfileState &&
-            !profileErrorMessage &&
-            profile ? (
+            {!showInitialLoading && !profileErrorMessage && profile ? (
               <>
-                {isReadOnly ? (
+                {profile.read_only ? (
                   <p className="px-4 py-2 text-center text-xs text-muted" role="status">
                     Prévia pública · somente leitura
                   </p>
@@ -525,7 +559,7 @@ export const PsychologistProfileLogic = () => {
           </div>
         </section>
       </div>
-    </PrivateTemplate>
+    </Shell>
   );
 };
 

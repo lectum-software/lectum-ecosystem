@@ -54,7 +54,21 @@ import {
 } from "./support/profile-response";
 
 export class ProfileRepository implements IProfileRepository {
-  async hasPublishedProfile(psychologistId: string): Promise<boolean> {
+  async hasPublishedProfile(psychologistId: string, viewerId?: string | null): Promise<boolean> {
+    if (viewerId === psychologistId) {
+      return Boolean(
+        await prisma.user.findFirst({
+          where: {
+            id: psychologistId,
+            role: "psicologo",
+            active: true,
+            deleted: false,
+            psychologist_profile: { is: { deleted: false } },
+          },
+          select: { id: true },
+        }),
+      );
+    }
     const item = await prisma.user.findFirst({
       where: publishedProfileWhere(psychologistId),
       select: {
@@ -110,7 +124,16 @@ export class ProfileRepository implements IProfileRepository {
         };
 
     const item = await prisma.user.findFirst({
-      where: publishedProfileWhere(data.p.id),
+      where:
+        viewerId === data.p.id
+          ? {
+              id: data.p.id,
+              role: "psicologo",
+              active: true,
+              deleted: false,
+              psychologist_profile: { is: { deleted: false } },
+            }
+          : publishedProfileWhere(data.p.id),
       select: {
         id: true,
         name: true,
@@ -221,7 +244,7 @@ export class ProfileRepository implements IProfileRepository {
 
     const profile = item?.psychologist_profile;
     if (!item || !profile) return null;
-    if (!hasPublishedProfileRequirements(item, profile)) return null;
+    if (viewerId !== data.p.id && !hasPublishedProfileRequirements(item, profile)) return null;
     const normalizedCrp = normalizeStoredCrp(profile.crp);
     const { crp_number, crp_region } = parseStoredCrp(profile.crp);
     const displayName = buildProfessionalFullDisplayName({

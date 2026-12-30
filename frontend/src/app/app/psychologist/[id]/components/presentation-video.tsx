@@ -22,6 +22,7 @@ import {
   PRESENTATION_VIDEO_RETENTION_BUCKETS,
   toPsychologistWhatsAppIdentity,
 } from "../modules/support";
+import { WhatsAppCta } from "./whatsapp-cta";
 
 const MAX_TRACKED_SECONDS = 24 * 60 * 60;
 const PRESENTATION_VIDEO_PREVIEW_FRAME_SECONDS = 0.8;
@@ -51,7 +52,7 @@ export const PresentationVideo = ({ profile }: { profile: DirectoryPsychologistP
     professionalId: profile.id,
     mediaUrl: videoSrc,
     surface: "profile",
-    active: Boolean(videoSrc && !profile.read_only),
+    active: Boolean(videoSrc && !profile.read_only && !profile.private_preview),
   });
   const handleDistributionVideoReady = presentationDelivery.handleVideoReady;
   const { handleVideoReady: handleContactVideoReady, expanded: contactExpanded } =
@@ -65,7 +66,9 @@ export const PresentationVideo = ({ profile }: { profile: DirectoryPsychologistP
   } = useCommunityVideoAutoplay(Boolean(videoSrc));
   const videoCoverSrc = resolvePublicMediaUrl(profile.video_cover_url);
   const [generatedPoster, setGeneratedPoster] = useState<{ src: string; url: string } | null>(null);
-  const shouldTrack = Boolean(videoSrc && currentUser?.id !== profile.id);
+  const shouldTrack = Boolean(
+    videoSrc && !profile.private_preview && currentUser?.id !== profile.id,
+  );
   const displayName = getPsychologistDisplayName(profile) || profile.name || "Profissional";
   const generatedPosterUrl =
     generatedPoster && generatedPoster.src === videoSrc ? generatedPoster.url : null;
@@ -397,16 +400,20 @@ export const PresentationVideo = ({ profile }: { profile: DirectoryPsychologistP
             expandOnClick
             bottomOverlay={
               !profile.read_only && profile.whatsapp_url ? (
-                <CommunityWhatsAppCta
-                  overVideo
-                  videoLabelExpanded={contactExpanded}
-                  psychologist={toPsychologistWhatsAppIdentity(profile)}
-                  trackingContext={{
-                    pageKind: "psychologist_profile",
-                    targetId: profile.id,
-                    targetType: "psychologist",
-                  }}
-                />
+                profile.private_preview ? (
+                  <WhatsAppCta profile={profile} />
+                ) : (
+                  <CommunityWhatsAppCta
+                    overVideo
+                    videoLabelExpanded={contactExpanded}
+                    psychologist={toPsychologistWhatsAppIdentity(profile)}
+                    trackingContext={{
+                      pageKind: "psychologist_profile",
+                      targetId: profile.id,
+                      targetType: "psychologist",
+                    }}
+                  />
+                )
               ) : null
             }
             bottomOverlayExpandedOnly

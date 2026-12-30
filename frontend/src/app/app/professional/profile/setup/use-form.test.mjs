@@ -85,10 +85,47 @@ test("formação opcional valida período e permite em andamento", () => {
     { ...base, graduation_year: "1949" },
     { ...base, graduation_year: "9999" },
     { ...base, institution: "" },
-    { ...base, ongoing: true, start_year: "" },
   ])
     assert.equal(schema.safeParse([row]).success, false);
   assert.equal(formatAcademicPeriod({ start_year: "2022", ongoing: true }), "2022 – em andamento");
+  assert.equal(
+    schema.safeParse([{ ...base, ongoing: true, start_year: "", graduation_year: "" }]).success,
+    true,
+  );
+});
+
+test("data de retorno usa dia, mes e ano sem aceitar datas inexistentes", async () => {
+  const { returnDateIso } = await import("./modules/return-date.ts");
+  assert.equal(returnDateIso("20/01/2027"), "2027-01-20");
+  for (const input of ["", "2027-01-20", "30/02/2027", "31/04/2027", "1/1/2027"])
+    assert.equal(returnDateIso(input), null);
+});
+
+test("previa mapeia dados publicos sem incluir dados de faturamento ou identidade privada", async () => {
+  const { buildProfilePreview } = await import("./modules/profile-preview.ts");
+  const values = {
+    ...getDefaultValues(),
+    professional_first_name: "Ana",
+    professional_last_name: "Lima",
+    crp_region: "06",
+    crp_number: "12345",
+    cpf: "12345678901",
+    address_street: "Endereco privado",
+  };
+  const data = {
+    user: { id: "owner", name: "Ana", avatar: null },
+    profile: { published: false, crp: null },
+    plan: { is_free: true },
+    activation: { active: false },
+    catalogs: { specialties: [], services: [], approaches: [] },
+  };
+  const result = buildProfilePreview(data, values);
+  assert.equal(result.name, "Ana Lima");
+  assert.equal(result.crp, "06/12345");
+  assert.equal(result.private_preview, true);
+  assert.equal(result.preview_hidden, true);
+  for (const key of ["cpf", "birthdate", "address_street", "address_number", "address_zip"])
+    assert.equal(key in result, false);
 });
 
 test("Instagram aceita usuário, arroba e URL somente do próprio domínio", async () => {

@@ -6,10 +6,12 @@ import type {
   VisibilityPause,
   VisibilityPreferences,
 } from "@/api/generator/types/visibility-pause";
-import { InputController, TextareaController } from "@/components/controllers";
+import { CalendarController, TextareaController } from "@/components/controllers";
+import { toDatePtBrInput } from "@/components/controllers/utils";
 import { Modal } from "@/components/ui/modal";
 import { useFormList } from "@/hooks/form";
 import { Button } from "@/registry/new-york-v4/ui/button";
+import { returnDateIso } from "../modules/return-date";
 
 export const visibilityReasons = { full: "Agenda cheia", holiday: "Férias", other: "Outro motivo" };
 const schema = z
@@ -22,8 +24,8 @@ const schema = z
   .refine(
     (data) =>
       !data.date ||
-      (/^\d{4}-\d{2}-\d{2}$/.test(data.date) &&
-        data.date >
+      (Boolean(returnDateIso(data.date)) &&
+        (returnDateIso(data.date) ?? "") >
           new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Sao_Paulo" }).format(new Date())),
     { path: ["date"], message: "Escolha uma data futura." },
   );
@@ -49,8 +51,8 @@ export function ProfileVisibilityDialog({
     defaultValues: {
       reason: (pause?.reason ?? "") as Values["reason"],
       note: pause?.note ?? "",
-      date: pause?.returnDate ?? "",
-      mode: pause?.mode === "auto" ? "auto" : "reminder",
+      date: toDatePtBrInput(pause?.returnDate),
+      mode: pause?.mode === "reminder" ? "reminder" : "auto",
     },
   });
   const reason = hook.watch("reason");
@@ -98,7 +100,7 @@ export function ProfileVisibilityDialog({
               revision: initialPause?.revision ?? 0,
               reason: values.reason,
               note: values.note,
-              returnDate: values.date || null,
+              returnDate: returnDateIso(values.date),
               mode: values.mode,
             });
           })}
@@ -132,10 +134,11 @@ export function ProfileVisibilityDialog({
             />
           ) : null}
           {reason ? (
-            <InputController
+            <CalendarController
               name="date"
-              field="input"
-              type="date"
+              field="calendar"
+              dateDisplayFormat="pt-BR"
+              placeholder="00/00/0000"
               control={hook.control}
               label="Quando pretende voltar? (opcional)"
               disabled={busy}

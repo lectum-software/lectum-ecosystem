@@ -46,6 +46,21 @@ test("visibility intervals, stale writes, reminders, cancellation and blocked au
     assert.deepEqual((await queue.queue(new Set([owner.id])))?.professionalIds, [owner.id]);
     await db.psychologist_profile.update({ where: { id: profileId }, data: { published: false } });
     assert.deepEqual((await queue.queue(new Set([owner.id])))?.professionalIds, []);
+    const { ProfileRepository } = await import(
+      "@/modules/api/private/directory/psychologists/repositories/ProfileRepository"
+    );
+    const directory = new ProfileRepository();
+    assert.equal(await directory.hasPublishedProfile(owner.id), false);
+    assert.equal(await directory.hasPublishedProfile(owner.id, "different-viewer"), false);
+    assert.equal(await directory.hasPublishedProfile(owner.id, owner.id), true);
+    const ownRequest = { p: { id: owner.id }, auth: { id: owner.id } } as Parameters<
+      typeof directory.show
+    >[0];
+    assert.equal((await directory.show(ownRequest))?.id, owner.id);
+    assert.equal(
+      await directory.show({ p: { id: owner.id } } as Parameters<typeof directory.show>[0]),
+      null,
+    );
     const pause = (await currentVisibilityPause(owner.id))!;
     assert.ok(pause);
     assert.equal(pause.reason, null);

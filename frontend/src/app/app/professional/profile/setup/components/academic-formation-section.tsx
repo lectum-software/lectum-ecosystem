@@ -37,28 +37,29 @@ export function AcademicFormationSection({
                 "Instituição",
                 "Ex.: Universidade de São Paulo",
               )}
-              {renderAcademicField(index, "start_year", "Ano de início", "Ex.: 2008")}
-              {renderAcademicField(index, "graduation_year", "Ano de conclusão", "Ex.: 2012")}
-              <label className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5 accent-primary"
-                  checked={Boolean(form.hook.watch(`academic_formations.${index}.ongoing`))}
-                  onChange={(event) => {
-                    form.hook.setValue(
-                      `academic_formations.${index}.ongoing`,
-                      event.target.checked,
-                      { shouldDirty: true, shouldValidate: true },
-                    );
-                    if (event.target.checked)
-                      form.hook.setValue(`academic_formations.${index}.graduation_year`, "", {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                  }}
-                />
-                Em andamento
-              </label>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                {renderAcademicField(index, "graduation_year", "Ano de conclusão", "Ex.: 2012")}
+                <label className="mt-1 flex min-h-5 items-center gap-2 whitespace-nowrap text-sm">
+                  <input
+                    type="checkbox"
+                    className="h-5 w-5 accent-primary"
+                    checked={Boolean(form.hook.watch(`academic_formations.${index}.ongoing`))}
+                    onChange={(event) => {
+                      form.hook.setValue(
+                        `academic_formations.${index}.ongoing`,
+                        event.target.checked,
+                        { shouldDirty: true, shouldValidate: true },
+                      );
+                      if (event.target.checked)
+                        form.hook.setValue(`academic_formations.${index}.graduation_year`, "", {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                    }}
+                  />
+                  Em andamento
+                </label>
+              </div>
             </div>
           </div>
         ))}

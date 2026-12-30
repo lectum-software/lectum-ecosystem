@@ -47,7 +47,7 @@ export const show = async (data: IProfileShowDTO) => {
 
 export const posts = async (data: IProfileListDTO) => {
   const repository = new ProfileRepository();
-  const exists = await repository.hasPublishedProfile(data.p.id);
+  const exists = await repository.hasPublishedProfile(data.p.id, data.auth?.id);
 
   if (!exists) {
     return {
@@ -69,7 +69,7 @@ export const posts = async (data: IProfileListDTO) => {
 
 export const reviews = async (data: IProfileListDTO) => {
   const repository = new ProfileRepository();
-  const exists = await repository.hasPublishedProfile(data.p.id);
+  const exists = await repository.hasPublishedProfile(data.p.id, data.auth?.id);
 
   if (!exists) {
     return {

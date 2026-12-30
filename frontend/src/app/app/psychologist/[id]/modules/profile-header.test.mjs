@@ -57,6 +57,18 @@ const props = {
 const render = (Component, overrides = {}) =>
   renderRelations({ children: createElement(Component, { ...props, ...overrides }) });
 
+test("contato na previa privada preserva visual e impede conversao", () => {
+  let prevented = false;
+  const element = WhatsAppCta({ profile: { ...profile, private_preview: true } });
+  element.props.onClick({
+    preventDefault() {
+      prevented = true;
+    },
+  });
+  assert.equal(prevented, true);
+  assert.equal(element.props["data-profile-whatsapp-cta"], "hero");
+});
+
 test("hero keeps its compact cover, larger circular avatar and no image overlay", () => {
   const html = render(ProfileHero, {
     profile: { ...profile, cover_image_url: "https://example.com/cover.jpg" },

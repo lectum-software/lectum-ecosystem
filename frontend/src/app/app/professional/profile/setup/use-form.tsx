@@ -186,7 +186,7 @@ export const freeProfileSchema = z
             for (const field of ["start_year", "graduation_year"] as const) {
               const year = item[field];
               if (field === "graduation_year" && item.ongoing) continue;
-              if (!year && field === "start_year" && !item.ongoing) continue;
+              if (!year && field === "start_year") continue;
               if (
                 !year ||
                 !/^\d{4}$/.test(year) ||

@@ -126,6 +126,7 @@ export const ProfessionalProfileSetupLogic = () => {
       showHeader={false}
       showMobileNavigation={false}
       showNavigation
+      contentClassName="!pb-[max(1rem,env(safe-area-inset-bottom))]"
     >
       {showProfileVideoTip ? (
         <ActionableCoachMark
@@ -153,7 +154,7 @@ export const ProfessionalProfileSetupLogic = () => {
         onClose={() => setPreviewOpen(false)}
         controller={controller}
       />
-      <section className="mx-auto grid w-full max-w-[394px] gap-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:max-w-3xl">
+      <section className="mx-auto grid w-full max-w-[394px] gap-4 md:max-w-3xl">
         <ProfileActionDialog
           open={leaveGuard.open}
           title="Alterações não salvas"
@@ -241,6 +242,7 @@ export const ProfessionalProfileSetupLogic = () => {
                   <div className="min-w-0 flex-1">{renderField("whatsapp")}</div>
                   <a
                     aria-label="Testar link do WhatsApp"
+                    title="Testar link do WhatsApp"
                     className={cn(
                       "mt-7 inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-border px-3 text-xs font-semibold text-primary transition hover:bg-primary-soft",
                       !whatsappUrl && "pointer-events-none opacity-40",
@@ -250,7 +252,6 @@ export const ProfessionalProfileSetupLogic = () => {
                     target="_blank"
                   >
                     <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                    Testar link
                   </a>
                 </div>
               </div>
@@ -623,16 +624,17 @@ export const ProfessionalProfileSetupLogic = () => {
               <section className="rounded-[var(--lectum-card-radius)] border border-border bg-surface p-5 shadow-[var(--lectum-shadow-soft)]">
                 <div className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface-muted p-4 text-left">
                   <span className="grid min-w-0 gap-2">
-                    <span className="block font-bold text-foreground">
-                      Perfil visível para pacientes
-                    </span>
+                    <span className="block font-bold text-foreground">Visibilidade do perfil</span>
                     <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-success/10 px-2.5 py-1 text-xs font-extrabold text-success">
                       <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                      Visível para pacientes
+                      {profile.data.activation.active
+                        ? "Visível para pacientes"
+                        : "Visibilidade ativada"}
                     </span>
                     <span className="block text-sm leading-5 text-muted">
-                      Em caso de férias ou agenda lotada, desabilite a visibilidade para pausar a
-                      exibição do seu perfil aos pacientes.
+                      {profile.data.activation.active
+                        ? "Em caso de férias ou agenda lotada, desabilite a visibilidade para pausar a exibição do seu perfil aos pacientes."
+                        : "A exibição para pacientes depende de completar as informações obrigatórias."}
                     </span>
                   </span>
                   <button
@@ -662,9 +664,6 @@ export const ProfessionalProfileSetupLogic = () => {
         ) : null}
         {profile.data ? (
           <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 rounded-[var(--lectum-card-radius)] bg-surface p-2 shadow-[var(--lectum-shadow-soft)]">
-            <p className="mb-1 text-center text-xs text-muted" role="status">
-              {form.isDirty ? "Alterações não salvas" : "Salvo"}
-            </p>
             <Button
               className="h-14 w-full rounded-full text-base"
               disabled={isSubmitting || !form.isDirty}

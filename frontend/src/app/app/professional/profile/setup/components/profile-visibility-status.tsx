@@ -64,7 +64,7 @@ export function ProfileVisibilityStatus({
           ) : undefined
         }
       >
-        {!props.published ? (
+        {!props.published && label ? (
           <div className="mt-4 border-t border-danger/20 pt-4">
             {scheduled ? (
               <div className="flex items-start gap-3">
@@ -102,7 +102,7 @@ export function ProfileVisibilityStatus({
                 onClick={() => setReasonOpen(true)}
               >
                 <PencilLine className="h-4 w-4" />
-                {label ? "Alterar" : "Informar motivo ou retorno"}
+                Alterar
               </Button>
               {scheduled ? (
                 <Button

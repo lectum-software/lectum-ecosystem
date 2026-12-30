@@ -26,6 +26,7 @@ it("período acadêmico preserva legado e valida controles novos", () => {
   const ongoing = { ...base, start_year: "2022", ongoing: true, graduation_year: null };
   assert.equal(academicFormationSchema.safeParse(ongoing).success, true);
   assert.equal(normalizeAcademic(ongoing).graduation_year, null);
+  assert.equal(academicFormationSchema.safeParse({ ...ongoing, start_year: null }).success, true);
 });
 
 describe("contato do perfil sem truncamento", () => {

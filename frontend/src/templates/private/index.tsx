@@ -37,10 +37,6 @@ import { COMMUNITY_CREATE_POST_HREF } from "@/utils/community";
 import { markCommunityPublishTipSeen } from "@/utils/community-publish-tip";
 import { recordAppNavigationPoint } from "@/utils/navigation-history";
 import {
-  needsSocialSharingRedirect,
-  SOCIAL_SHARING_PROFILE_PATH,
-} from "@/utils/profile-social-sharing";
-import {
   getProfessionalRegistrationRequirementPath,
   PSYCHOLOGIST_ONBOARDING_PATHS,
 } from "@/utils/psychologist-onboarding";
@@ -148,16 +144,6 @@ const PrivateTemplateContent = ({
     (!registrationCheckReady ||
       (registrationRequirement !== null &&
         !canStayDuringPaidOnboarding(normalizedPathname, registrationRequirement)));
-  const showSharingReminder =
-    hasToken &&
-    !hidrate.isError &&
-    needsSocialSharingRedirect(
-      sessionUser,
-      normalizedPathname,
-      registrationCheckReady,
-      registrationRequirement,
-      isRegistrationManagementPath,
-    );
   const navigationContextPathname = getNavigationContextPathname(normalizedPathname);
   const shouldRenderMobileNavigation =
     shouldShowNavigation &&
@@ -658,17 +644,6 @@ const PrivateTemplateContent = ({
       <NotificationManager />
       <PageShell contentClassName={pageShellClassName} style={pageShellStyle}>
         <CourtesyExpiryBanner enabled={Boolean(hasToken && sessionUser?.role === "psicologo")} />
-        {showSharingReminder ? (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--lectum-card-radius)] border border-border bg-surface px-4 py-3 text-sm">
-            <span>Seu perfil tem informações pendentes.</span>
-            <Link
-              className="inline-flex min-h-11 items-center font-semibold text-primary"
-              href={SOCIAL_SHARING_PROFILE_PATH}
-            >
-              Completar perfil
-            </Link>
-          </div>
-        ) : null}
         {children}
       </PageShell>
       {navigationMarkup}

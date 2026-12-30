@@ -33,6 +33,9 @@ export const WhatsAppCta = ({
           : "relative isolate w-full min-w-0 gap-2 bg-transparent px-3 before:pointer-events-none before:absolute before:inset-x-0 before:inset-y-[2px] before:-z-10 before:rounded-full before:bg-whatsapp-contact before:content-[''] hover:before:bg-whatsapp-contact/90",
       )}
       psychologist={whatsappIdentity}
+      onClick={(event) => {
+        if (profile.private_preview) event.preventDefault();
+      }}
       title={label}
       trackingContext={{
         pageKind: "psychologist_profile",
